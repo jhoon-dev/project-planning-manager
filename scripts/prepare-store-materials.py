@@ -23,8 +23,11 @@ def main():
         raise ValueError('Successful actual packaged-identity evidence is required')
     output = args.output_dir.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    for name in ('listing.ko.md', 'privacy-policy.ko.md', 'submission-checklist.md'):
+    for name in ('listing.ko.md', 'listing.en.md', 'privacy-policy.ko.md', 'privacy-policy.en.md',
+                 'submission-checklist.md', 'submission-checklist.en.md'):
         shutil.copyfile(ROOT / 'docs/store' / name, output / name)
+    for name in ('MSIX-README.txt', 'MSIX-README.ko.txt'):
+        shutil.copyfile(ROOT / 'packaging/msix' / name, output / name)
     shutil.copyfile(ROOT / 'packaging/msix/store-identity.template.json', output / 'store-identity.template.json')
     shutil.copytree(ROOT / 'packaging/msix/Assets', output / 'Assets')
     for name in args.screenshot or ['01-schedule.png']:
