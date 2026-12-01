@@ -1,0 +1,38 @@
+PPM desktop application - Windows x64
+
+PPM uses unmodified Qt 6.8.3 shared libraries (Qt Company and contributors),
+distributed here under the LGPL v3 option. The DLLs can be replaced with compatible
+modified builds. This package does not restrict reverse engineering for debugging
+modifications to these libraries. Qt copyright notices, license texts and the
+upstream SPDX inventory are in licenses/qtbase. Qt's inventory can also describe
+components not used by this application.
+
+The application also embeds the unmodified Korean QtTranslations 6.8.3 catalog
+under the LGPL v3 option. Its fixed source revision, hashes and replacement
+instructions are supplied in licenses/qttranslations.
+
+Qt source, build instructions and license information:
+https://download.qt.io/archive/qt/6.8/6.8.3/submodules/
+https://github.com/qt/qtbase/tree/v6.8.3
+https://doc.qt.io/qt-6.8/windows-deployment.html
+
+The MinGW GCC and winpthreads runtime libraries are dynamically linked. Their
+copyright, exception and license texts are in licenses/runtime. Source releases:
+https://gcc.gnu.org/releases.html
+https://github.com/niXman/mingw-builds-binaries/releases/tag/13.1.0-rt_v11-rev1
+https://www.mingw-w64.org/
+
+The PPM application is distributed under the MIT License. See LICENSE.
+Third-party licenses apply to their respective components.
+
+PPM timezone formula extensions embed immutable transition data derived from
+IANA tzdb 2026f via Python tzdata 2026.6. UTC transition coverage for named zones
+is 1970-01-01 through 2101-01-01 (exclusive). The source/version hashes and IANA,
+Python tzdata and Apache notices are in licenses/timezones. No host timezone or
+network lookup is used to execute these formula extensions.
+
+Application version, source revision, signing status and SHA-256 file inventory
+are recorded in the package's generated manifest and adjacent provenance JSON.
+XML StrConv includes generated Unicode 16.0.0 data. See licenses/unicode/LICENSE.txt
+and licenses/unicode/manifest.json for the Unicode License V3 and provenance.
+
