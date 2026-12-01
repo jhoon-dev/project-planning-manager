@@ -1,5 +1,7 @@
 # Project Planning Manager — English store listing
 
+[한국어](listing.ko.md) · English
+
 **Developer** jhoon-dev · **License** MIT
 
 Store display name: Project Planning Manager. Initial release: free in all supported markets. The application interface currently supports Korean; an English listing does not imply an English application interface.
@@ -28,6 +30,6 @@ Category: Productivity. No advertising or in-app purchases are implemented.
 
 **Support** https://github.com/jhoon-dev/project-planning-manager/issues
 
-**Privacy and legal notices** https://jhoon-dev.github.io/project-planning-manager/
+**Privacy and legal notices** https://jhoon-dev.github.io/project-planning-manager/en/
 
 Platform support and minimum OS must match the actual uploaded package. Windows Store packages are x64 and require Windows 10 build 19041 or later. A Mac App Store build must separately pass signing, sandbox and runtime verification before submission.

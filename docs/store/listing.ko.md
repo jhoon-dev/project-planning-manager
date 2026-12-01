@@ -1,5 +1,7 @@
 # Microsoft Store 한국어 소개 초안
 
+한국어 · [English](listing.en.md)
+
 2026-11-01. 제품명은 Project Planning Manager, 무료이며 지원 가능한 모든 국가에 출시한다. 등급과 제출 상태는 Partner Center에서 관리한다.
 
 **제품명:** Project Planning Manager

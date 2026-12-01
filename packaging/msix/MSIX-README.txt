@@ -8,4 +8,5 @@ External project files and the standalone EXE edition's data are preserved.
 
 Development packages are marked MSIX Development and are not Store submissions.
 Store submission requires the exact identity assigned in Microsoft Partner Center.
-Support and source: https://github.com/jhoon-dev/ProjectPlanningManager
+Support: https://github.com/jhoon-dev/project-planning-manager/issues
+Privacy policy and legal notices: https://jhoon-dev.github.io/project-planning-manager/en/

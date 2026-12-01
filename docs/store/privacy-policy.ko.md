@@ -1,5 +1,7 @@
 # Project Planning Manager 개인정보 처리방침 및 법적 안내
 
+한국어 · [English](privacy-policy.en.md)
+
 개발자 **jhoon-dev** · 갱신일 **2026-12-01**
 
 ## 데스크톱 앱

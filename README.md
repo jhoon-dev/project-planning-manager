@@ -1,5 +1,7 @@
 # Project Planning Manager (PPM)
 
+한국어 · [English](README.en.md)
+
 설비·자동화 구축 프로젝트의 PM 겸 공정 담당자를 위한 일정 관리 데스크톱 앱입니다.
 여러 담당자의 이번 주 실적과 남은 일을 반영하고, 완료일 변화와 인력 중복 배정을 확인해
 다음 주 조정안과 회의 자료를 준비하는 흐름에 집중하고 있습니다.
@@ -41,3 +43,5 @@ Windows/macOS · C++20 / Qt 6.8 · 개발 중. 기본 작업은 계정·서버 �
 개발자 **jhoon-dev** · [문의 및 버그 신고](https://github.com/jhoon-dev/project-planning-manager/issues) ·
 [개인정보 처리방침 및 법적 안내](https://jhoon-dev.github.io/project-planning-manager/) · [MIT 라이선스](LICENSE)
 Windows는 [Microsoft Store](https://apps.microsoft.com/detail/9N0PRBD80X6B)에서 배포합니다. macOS는 TestFlight 내부 테스트 빌드를 제공하며, 정식 Mac App Store 심사는 아직 제출하지 않았습니다. [Mac 배포·검증 절차](docs/store/mac-app-store.md)를 참고하세요.
+
+[배포 문서 · 한국어 및 영어](docs/store/README.md)

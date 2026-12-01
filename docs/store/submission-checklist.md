@@ -1,5 +1,7 @@
 # Microsoft Store 제출 준비와 남은 절차
 
+한국어 · [English](submission-checklist.en.md)
+
 2026-11-27: 소스 `e8c7162f605aeae620f28b7458df0947dc7816ec`의 Windows x64 `1.0.8.0`을 제출 5(`1152921505702520419`)로 올렸으며, 인증 후 `InTheStore`·공개 완료를 확인했다. 기존 제품 `9N0PRBD80X6B`와 identity를 유지했다. 패키지 SHA-256은 `2c0fc5d01a218259ef5fdd4766ea6a27c5acabeb1b26e6ef8b18bfcd8edcbfa3`이다. MakeAppx·독립 파일 해시·EXE/MSIX 버전 일치, 복구 이관 회귀와 [MSIX 설치·업그레이드 CI](https://github.com/jhoon-dev/project-planning-manager/actions/runs/45927859039), [Windows/macOS 전체 CI](https://github.com/jhoon-dev/project-planning-manager/actions/runs/45927859038), 정적 분석·파서/런타임 검증을 통과했다. 로컬 WACK은 별도로 실행하지 않았다.
 
 2026-11-02. Windows 사용자 배포는 **Microsoft Store가 서명·제공하는 MSIX만** 사용한다. EXE/NSIS 설치기와 unsigned 개발 패키지는 배포하지 않는다. 무료·지원 가능한 모든 국가가 출시 방침이다.
@@ -13,7 +15,7 @@
 - `build/msix-development/PPM-development-1.0.2.0-x64-<revision>.msix`: Windows 11 이상 관리자 테스트 전용. 개발 OID와 분리된 identity를 사용한다.
 - `scripts/package-msix.py`: 실제 Partner Center identity를 받아 unsigned Store MSIX를 생성한다. Store에서는 심사 후 Microsoft가 다시 서명하므로 별도 공인 인증서 구매를 요구하지 않는다.
 - `packaging/msix/store-identity.template.json`: 실제 ID 입력용 서식. 빈 값으로는 Store 패키지를 만들 수 없다.
-- `docs/store/listing.ko.md`, `privacy-policy.ko.md`, 벡터 아이콘과 PNG 자산, 실제 앱 화면, 검증 결과.
+- 스토어 소개([한국어](listing.ko.md), [영어](listing.en.md)) 및 개인정보 처리방침([한국어](privacy-policy.ko.md), [영어](privacy-policy.en.md)), 벡터 아이콘과 PNG 자산, 실제 앱 화면, 검증 결과.
 
 Microsoft Store는 단일 아키텍처 `.msix` 제출을 지원한다. 이 파이프라인은 x64 패키지이며 UWP 전용 업로드/심볼 묶음으로 가장하는 빈 `.msixupload`를 만들지 않는다. 2026-11-20부터 Windows 앱 표시와 EXE 파일/제품 버전은 MSIX의 네 자리 버전과 일치시킨다. 이전 0.2.0 표시는 과거 패키지의 불일치 이력이다.
 
