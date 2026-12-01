@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "updates/UpdateController.h"
 #include "persistence/ApplicationStorage.h"
 #include <QDateTime>
@@ -16,7 +17,7 @@ UpdateController::UpdateController(UpdateConfig config, QObject *parent, std::un
     : QObject(parent), config_(std::move(config)), store_(store ? std::move(store) : createStoreUpdateClient()) {
     deadline_.setSingleShot(true);
     connect(&deadline_, &QTimer::timeout, this,
-            [this] { fail("시간이 초과됐습니다. Microsoft Store 연결을 확인하고 다시 시도하세요."); });
+            [this] { fail(uiText("시간이 초과됐습니다. Microsoft Store 연결을 확인하고 다시 시도하세요.")); });
 }
 UpdateController::~UpdateController() {
     ++generation_;
@@ -37,7 +38,7 @@ void UpdateController::setAutomatic(bool enabled) {
     preference.setValue("updates/checkAtStartup", enabled);
     preference.sync();
     if (preference.status() != QSettings::NoError)
-        status_ = "자동 확인 설정을 저장하지 못해 이번 실행에만 적용합니다. 설정 폴더의 권한을 확인하세요.";
+        status_ = uiText("자동 확인 설정을 저장하지 못해 이번 실행에만 적용합니다. 설정 폴더의 권한을 확인하세요.");
     emit changed();
 }
 QString UpdateController::lastChecked() const {
@@ -63,7 +64,7 @@ void UpdateController::cancel() {
     ++generation_;
     deadline_.stop();
     store_->cancel();
-    setState(UpdateState::Cancelled, "업데이트 요청을 취소했습니다.");
+    setState(UpdateState::Cancelled, uiText("업데이트 요청을 취소했습니다."));
 }
 void UpdateController::scheduleStartup(std::function<quintptr()> window) {
     if (startupScheduled_ || config_.channel != UpdateChannel::Store)
@@ -79,16 +80,17 @@ void UpdateController::check(quintptr window) {
         return;
     if (config_.channel == UpdateChannel::MacAppStore) {
         setState(UpdateState::Unsupported,
-                 "Mac App Store에서 업데이트를 관리합니다. App Store를 열어 업데이트를 확인해 주세요.");
+                 uiText("Mac App Store에서 업데이트를 관리합니다. App Store를 열어 업데이트를 확인해 주세요."));
         return;
     }
     if (config_.channel != UpdateChannel::Store) {
-        setState(UpdateState::Unsupported, "개발 실행본입니다. 업데이트는 스토어에서 배포한 앱을 통해 이용해 주세요.");
+        setState(UpdateState::Unsupported,
+                 uiText("개발 실행본입니다. 업데이트는 스토어에서 배포한 앱을 통해 이용해 주세요."));
         return;
     }
     const auto generation = ++generation_;
     deadline_.start(std::clamp(config_.checkTimeoutMs, 1, 15000));
-    setState(UpdateState::Checking, "Microsoft Store에서 새 버전을 확인하고 있습니다…");
+    setState(UpdateState::Checking, uiText("Microsoft Store에서 새 버전을 확인하고 있습니다…"));
     if (generation != generation_)
         return;
     store_->check(window, [this, generation](StoreUpdateResult result) {
@@ -97,12 +99,12 @@ void UpdateController::check(quintptr window) {
         deadline_.stop();
         recordCheck();
         if (!result.success) {
-            fail("Microsoft Store 확인 실패: " + result.error);
+            fail(uiText("Microsoft Store 확인 실패: ") + result.error);
             return;
         }
         setState(result.count ? UpdateState::Available : UpdateState::Current,
-                 result.count ? "Microsoft Store에 이 앱의 업데이트가 있습니다."
-                              : "Microsoft Store에서 제공하는 최신 버전입니다.");
+                 result.count ? uiText("Microsoft Store에 이 앱의 업데이트가 있습니다.")
+                              : uiText("Microsoft Store에서 제공하는 최신 버전입니다."));
     });
 }
 } // namespace ppm

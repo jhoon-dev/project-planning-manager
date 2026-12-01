@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "calculation/ScheduleFormulaScope.h"
 #include "ui/ResourceViewDialog.h"
 #include "domain/FormulaFields.h"
@@ -39,7 +40,7 @@ struct Projection {
 void keys(QComboBox *box, const PlanInput &p, bool empty = false) {
     box->clear();
     if (empty)
-        box->addItem("그룹 없음", QString{});
+        box->addItem(uiText("그룹 없음"), QString{});
     for (const auto &key : resourceViewKeys(p))
         box->addItem(q(resourceViewName(p, key)), q(key));
 }
@@ -60,19 +61,19 @@ std::string filterValue(const PlanInput &p, const std::string &key, const std::s
         return value.toStdString();
     auto s = value.toStdString();
     if (key == "type") {
-        if (s == "인력")
+        if (s == uiText("인력"))
             return "labor";
-        if (s == "장비")
+        if (s == uiText("장비"))
             return "equipment";
     }
     if (key == "assigned") {
-        if (s == "배정됨")
+        if (s == uiText("배정됨"))
             return "yes";
-        if (s == "미배정")
+        if (s == uiText("미배정"))
             return "no";
     }
     if (key == "calendar") {
-        if (s == "프로젝트 기본 달력")
+        if (s == uiText("프로젝트 기본 달력"))
             return {};
         for (const auto &c : p.calendars)
             if (c.name == s)
@@ -93,11 +94,11 @@ std::string filterValue(const PlanInput &p, const std::string &key, const std::s
 } // namespace
 ResourceViewDialog::ResourceViewDialog(Document &doc, QWidget *parent) : QDialog(parent), doc_(doc) {
     setObjectName("resourceViewDialog");
-    setWindowTitle("자원 그룹·필터 · 저장된 보기");
+    setWindowTitle(uiText("자원 그룹·필터 · 저장된 보기"));
     auto *layout = new QVBoxLayout(this);
-    auto *note = new QLabel("자원별 한 행 · 조건은 모두 충족(AND) · 검색/포함은 대소문자를 구분합니다.\n"
-                            "미설정·빈 텍스트·숫자 0을 구분합니다. 미설정은 정렬 마지막이며 동률은 ID 순입니다. "
-                            "기본 가용률을 합산하지 않습니다. 필터 값은 목록 이름 또는 숫자·날짜를 입력하세요.",
+    auto *note = new QLabel(uiText("자원별 한 행 · 조건은 모두 충족(AND) · 검색/포함은 대소문자를 구분합니다.\n"
+                                   "미설정·빈 텍스트·숫자 0을 구분합니다. 미설정은 정렬 마지막이며 동률은 ID 순입니다. "
+                                   "기본 가용률을 합산하지 않습니다. 필터 값은 목록 이름 또는 숫자·날짜를 입력하세요."),
                             this);
     note->setWordWrap(true);
     layout->addWidget(note);
@@ -107,19 +108,19 @@ ResourceViewDialog::ResourceViewDialog(Document &doc, QWidget *parent) : QDialog
     views->addWidget(saved_);
     name_ = new QLineEdit(this);
     name_->setObjectName("resourceViewName");
-    name_->setPlaceholderText("저장할 보기 이름");
+    name_->setPlaceholderText(uiText("저장할 보기 이름"));
     views->addWidget(name_);
-    save_ = new QPushButton("보기 저장·갱신", this);
+    save_ = new QPushButton(uiText("보기 저장·갱신"), this);
     save_->setObjectName("saveResourceView");
     views->addWidget(save_);
-    remove_ = new QPushButton("보기 삭제", this);
+    remove_ = new QPushButton(uiText("보기 삭제"), this);
     remove_->setObjectName("removeResourceView");
     views->addWidget(remove_);
     layout->addLayout(views);
     auto *tools = new QHBoxLayout;
     query_ = new QLineEdit(this);
     query_->setObjectName("resourceViewQuery");
-    query_->setPlaceholderText("자원 이름·ID 검색");
+    query_->setPlaceholderText(uiText("자원 이름·ID 검색"));
     tools->addWidget(query_);
     for (int i = 0; i < 3; ++i) {
         groups_[i] = new QComboBox(this);
@@ -129,21 +130,21 @@ ResourceViewDialog::ResourceViewDialog(Document &doc, QWidget *parent) : QDialog
     sort_ = new QComboBox(this);
     sort_->setObjectName("resourceViewSort");
     tools->addWidget(sort_);
-    descending_ = new QCheckBox("내림차순", this);
+    descending_ = new QCheckBox(uiText("내림차순"), this);
     descending_->setObjectName("resourceViewDescending");
     tools->addWidget(descending_);
     layout->addLayout(tools);
     filters_ = new QTableWidget(0, 3, this);
     filters_->setObjectName("resourceViewFilters");
-    filters_->setHorizontalHeaderLabels({"필드", "조건", "값"});
+    filters_->setHorizontalHeaderLabels({uiText("필드"), uiText("조건"), uiText("값")});
     filters_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     filters_->setMaximumHeight(175);
     layout->addWidget(filters_);
     auto *filterTools = new QHBoxLayout;
-    auto *add = new QPushButton("조건 추가", this);
+    auto *add = new QPushButton(uiText("조건 추가"), this);
     add->setObjectName("addResourceFilter");
     filterTools->addWidget(add);
-    auto *erase = new QPushButton("선택 조건 삭제", this);
+    auto *erase = new QPushButton(uiText("선택 조건 삭제"), this);
     erase->setObjectName("removeResourceFilter");
     filterTools->addWidget(erase);
     layout->addLayout(filterTools);
@@ -158,11 +159,11 @@ ResourceViewDialog::ResourceViewDialog(Document &doc, QWidget *parent) : QDialog
     message_->setWordWrap(true);
     layout->addWidget(message_);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    auto *refresh = buttons->addButton("최신 문서로 다시 열기", QDialogButtonBox::ActionRole);
+    auto *refresh = buttons->addButton(uiText("최신 문서로 다시 열기"), QDialogButtonBox::ActionRole);
     refresh->setObjectName("reloadResourceView");
-    xlsx_ = buttons->addButton("보기 XLSX…", QDialogButtonBox::ActionRole);
+    xlsx_ = buttons->addButton(uiText("보기 XLSX…"), QDialogButtonBox::ActionRole);
     xlsx_->setObjectName("exportResourceViewXlsx");
-    pdf_ = buttons->addButton("보기 PDF…", QDialogButtonBox::ActionRole);
+    pdf_ = buttons->addButton(uiText("보기 PDF…"), QDialogButtonBox::ActionRole);
     pdf_->setObjectName("exportResourceViewPdf");
     layout->addWidget(buttons);
     timer_ = new QTimer(this);
@@ -248,7 +249,7 @@ ResourceViewDialog::ResourceViewDialog(Document &doc, QWidget *parent) : QDialog
         if (control_)
             control_->cancel();
         displayed_.reset();
-        message_->setText("문서·권한이 변경되었습니다. ‘최신 문서로 다시 열기’를 눌러 다시 조회하세요.");
+        message_->setText(uiText("문서·권한이 변경되었습니다. ‘최신 문서로 다시 열기’를 눌러 다시 조회하세요."));
         controls();
     });
     reload();
@@ -280,7 +281,7 @@ void ResourceViewDialog::controls() {
 void ResourceViewDialog::savedChoices(const std::string &id) {
     QSignalBlocker block(saved_);
     saved_->clear();
-    saved_->addItem("새 보기", QString{});
+    saved_->addItem(uiText("새 보기"), QString{});
     if (source_)
         for (const auto &v : source_->savedResourceViews)
             saved_->addItem(q(v.name), q(v.id));
@@ -315,14 +316,14 @@ void ResourceViewDialog::addFilter(const AttributeFilter &f) {
     key->setCurrentIndex(std::max(0, key->findData(q(f.key))));
     filters_->setCellWidget(row, 0, key);
     auto *op = new QComboBox(filters_);
-    for (const auto &v : std::vector<std::pair<QString, QString>>{{"같음", "equals"},
-                                                                  {"표시 이름 포함", "contains"},
-                                                                  {"미설정", "missing"},
-                                                                  {"설정됨", "present"},
-                                                                  {"작음", "lt"},
-                                                                  {"이하", "le"},
-                                                                  {"큼", "gt"},
-                                                                  {"이상", "ge"}})
+    for (const auto &v : std::vector<std::pair<QString, QString>>{{uiText("같음"), "equals"},
+                                                                  {uiText("표시 이름 포함"), "contains"},
+                                                                  {uiText("미설정"), "missing"},
+                                                                  {uiText("설정됨"), "present"},
+                                                                  {uiText("작음"), "lt"},
+                                                                  {uiText("이하"), "le"},
+                                                                  {uiText("큼"), "gt"},
+                                                                  {uiText("이상"), "ge"}})
         op->addItem(v.first, v.second);
     op->setCurrentIndex(std::max(0, op->findData(q(f.operation))));
     filters_->setCellWidget(row, 1, op);
@@ -389,7 +390,7 @@ void ResourceViewDialog::changed() {
     displayed_.reset();
     controls();
     if (current()) {
-        message_->setText("자원 보기 계산 중…");
+        message_->setText(uiText("자원 보기 계산 중…"));
         timer_->start();
     }
 }
@@ -476,7 +477,7 @@ void ResourceViewDialog::preview() {
                 const auto value = columns[c] == "assigned"
                                        ? std::optional<std::string>{assigned.contains(r.id) ? "yes" : "no"}
                                        : resourceViewValue(*source_, r, columns[c]);
-                leaf->setText(c, value ? q(resourceViewText(*source_, columns[c], *value)) : "(미설정)");
+                leaf->setText(c, value ? q(resourceViewText(*source_, columns[c], *value)) : uiText("(미설정)"));
             }
             if (q(r.id) == selected) {
                 tree_->setCurrentItem(leaf);
@@ -492,13 +493,13 @@ void ResourceViewDialog::preview() {
         tree_->setColumnWidth(0, 260);
         tree_->setUpdatesEnabled(true);
         displayed_ = settings;
-        message_->setText(
-            QString("%1 / %2 자원 · %3개 그룹 · %4 · 계산 오류 %5개")
-                .arg(out.rows.size())
-                .arg(source_->resources.size())
-                .arg(nodes.size())
-                .arg(doc_.readOnly() ? "읽기 전용 · 조회/출력 가능" : "보기 저장 가능 · 계산 입력은 변경하지 않음")
-                .arg(errors));
+        message_->setText(QString(uiText("%1 / %2 자원 · %3개 그룹 · %4 · 계산 오류 %5개"))
+                              .arg(out.rows.size())
+                              .arg(source_->resources.size())
+                              .arg(nodes.size())
+                              .arg(doc_.readOnly() ? uiText("읽기 전용 · 조회/출력 가능")
+                                                   : uiText("보기 저장 가능 · 계산 입력은 변경하지 않음"))
+                              .arg(errors));
         controls();
     });
     watcher->setFuture(QtConcurrent::run([source = source_, settings, control = control_] {
@@ -516,12 +517,13 @@ void ResourceViewDialog::preview() {
                     const auto key = "field:" + f->id;
                     const auto &cell = values.cell(g.id, key);
                     out.summaries[g.id][key] = {
-                        cell.value ? q(attributeText(*source, key, *cell.value, FieldScope::Resource)) : "미설정",
+                        cell.value ? q(attributeText(*source, key, *cell.value, FieldScope::Resource))
+                                   : uiText("미설정"),
                         q(cell.origin + " · " + rollUpMethodName(f->xmlRollUp->rollupType) + " · " + cell.issue)};
                 }
 
         } catch (const CalculationCancelled &) {
-            out.error = "조회 취소";
+            out.error = uiText("조회 취소");
         } catch (const std::exception &e) {
             out.error = qErrorText(e);
         }
@@ -531,7 +533,7 @@ void ResourceViewDialog::preview() {
 void ResourceViewDialog::exportView(bool pdf) {
     if (!current() || !displayed_)
         return;
-    auto path = QFileDialog::getSaveFileName(this, pdf ? "자원 보기 PDF" : "자원 보기 XLSX", {},
+    auto path = QFileDialog::getSaveFileName(this, pdf ? uiText("자원 보기 PDF") : uiText("자원 보기 XLSX"), {},
                                              pdf ? "PDF (*.pdf)" : "Excel (*.xlsx)");
     if (path.isEmpty())
         return;
@@ -549,7 +551,7 @@ void ResourceViewDialog::exportView(bool pdf) {
             exportPdf(report, path, ReportFamily::Resources);
         else
             exportXlsx(report, path, ReportFamily::Resources);
-        message_->setText("현재 자원 보기 조건과 같은 고유 자원 행을 내보냈습니다.");
+        message_->setText(uiText("현재 자원 보기 조건과 같은 고유 자원 행을 내보냈습니다."));
     } catch (const std::exception &e) {
         showEditorError(*message_, e);
     }

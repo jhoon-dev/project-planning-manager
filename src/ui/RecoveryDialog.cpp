@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/RecoveryDialog.h"
 #include "ui/EditorUi.h"
@@ -31,12 +32,12 @@ struct Loaded {
 RecoveryDialog::RecoveryDialog(JsonRecoveryStore store, QWidget *parent, std::optional<RecoveryScan> initial)
     : QDialog(parent), store_(std::move(store)) {
     setObjectName("recoveryDialog");
-    setWindowTitle("자동 저장 복구본 선택");
+    setWindowTitle(uiText("자동 저장 복구본 선택"));
     resize(1380, 720);
     auto *layout = new QVBoxLayout(this);
-    auto *hint = new QLabel(
+    auto *hint = new QLabel(uiText(
         "완료·무결성 검사를 통과한 세대를 선택해 새 사본으로 엽니다. 원본을 자동으로 덮어쓰거나 병합하지 "
-        "않습니다.\n복구본은 새 파일 저장 성공 전까지 보존합니다. 실행 중인 다른 앱의 세션은 목록에서 제외합니다.");
+        "않습니다.\n복구본은 새 파일 저장 성공 전까지 보존합니다. 실행 중인 다른 앱의 세션은 목록에서 제외합니다."));
     hint->setWordWrap(true);
     layout->addWidget(hint);
     message_ = new QLabel;
@@ -47,8 +48,9 @@ RecoveryDialog::RecoveryDialog(JsonRecoveryStore store, QWidget *parent, std::op
     layout->addWidget(message_);
     table_ = new QTableWidget(0, 8);
     table_->setObjectName("recoveryList");
-    table_->setHorizontalHeaderLabels({"프로젝트", "복구 시각 UTC", "복구 revision", "명시 저장 revision", "세대",
-                                       "원본 상태", "원본 경로", "문서 ID"});
+    table_->setHorizontalHeaderLabels({uiText("프로젝트"), uiText("복구 시각 UTC"), uiText("복구 revision"),
+                                       uiText("명시 저장 revision"), uiText("세대"), uiText("원본 상태"),
+                                       uiText("원본 경로"), uiText("문서 ID")});
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     table_->setSelectionMode(QAbstractItemView::SingleSelection);
     table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -65,13 +67,13 @@ RecoveryDialog::RecoveryDialog(JsonRecoveryStore store, QWidget *parent, std::op
     layout->addWidget(details_);
     auto *buttons = new QHBoxLayout;
     layout->addLayout(buttons);
-    reload_ = new QPushButton("다시 검색");
+    reload_ = new QPushButton(uiText("다시 검색"));
     reload_->setObjectName("reloadRecovery");
-    discard_ = new QPushButton("선택 세션의 복구본 모두 버리기…");
+    discard_ = new QPushButton(uiText("선택 세션의 복구본 모두 버리기…"));
     discard_->setObjectName("discardRecovery");
-    restore_ = new QPushButton("복구 사본 열기");
+    restore_ = new QPushButton(uiText("복구 사본 열기"));
     restore_->setObjectName("restoreRecovery");
-    auto *later = new QPushButton("나중에");
+    auto *later = new QPushButton(uiText("나중에"));
     later->setObjectName("laterRecovery");
     buttons->addWidget(reload_);
     buttons->addWidget(discard_);
@@ -106,14 +108,14 @@ void RecoveryDialog::populate(RecoveryScan scan) {
             ++invalid;
         else if (first < 0)
             first = i;
-        const QStringList values{c.valid ? q(c.projectName) : "손상/미지원 복구본",
+        const QStringList values{c.valid ? q(c.projectName) : uiText("손상/미지원 복구본"),
                                  q(c.capturedAt),
-                                 c.valid ? QString::number(c.revision) : "미확인",
-                                 !c.valid              ? "미확인"
+                                 c.valid ? QString::number(c.revision) : uiText("미확인"),
+                                 !c.valid              ? uiText("미확인")
                                  : c.lastSavedRevision ? QString::number(*c.lastSavedRevision)
-                                                       : "처음 저장 전",
-                                 c.sequence ? QString::number(c.sequence) : "미확인",
-                                 c.valid ? c.sourceState : "복구 불가 · 진단 확인",
+                                                       : uiText("처음 저장 전"),
+                                 c.sequence ? QString::number(c.sequence) : uiText("미확인"),
+                                 c.valid ? c.sourceState : uiText("복구 불가 · 진단 확인"),
                                  q(c.sourcePath),
                                  q(c.documentId)};
         for (int col = 0; col < values.size(); ++col) {
@@ -126,11 +128,11 @@ void RecoveryDialog::populate(RecoveryScan scan) {
             table_->setItem(i, col, item);
         }
     }
-    message_->setText(QString("복구 세대 %1개 · 손상/미지원 %2개 · 실행 중인 세션 %3개 제외")
+    message_->setText(QString(uiText("복구 세대 %1개 · 손상/미지원 %2개 · 실행 중인 세션 %3개 제외"))
                           .arg(scan_.candidates.size())
                           .arg(invalid)
                           .arg(scan_.activeSessions) +
-                      "\n폴더: " + store_.directory());
+                      uiText("\n폴더: ") + store_.directory());
     if (first >= 0)
         table_->selectRow(first);
     else if (table_->rowCount())
@@ -143,26 +145,27 @@ void RecoveryDialog::select() {
     restore_->setEnabled(!busy_ && selected && scan_.candidates[std::size_t(row)].valid);
     discard_->setEnabled(!busy_ && selected);
     if (!selected) {
-        details_->setText("검증된 복구본을 선택하세요.");
+        details_->setText(uiText("검증된 복구본을 선택하세요."));
         return;
     }
     const auto &c = scan_.candidates[std::size_t(row)];
     details_->setText(
-        "세션 " + c.sessionId +
-        (c.valid ? QString("\n작업 %1개 / 기준선 %2개 / 일정 실적 %3건 / 원가 이력 %4건\n")
-                           .arg(c.tasks)
-                           .arg(c.baselines)
-                           .arg(c.progress)
-                           .arg(c.costs) +
-                       c.differences +
-                       "\n복구 revision은 마지막 완료 체크포인트입니다. 그 이후 입력은 포함되지 않을 수 있습니다."
-                 : "\n" + recoveryError(c)));
+        uiText("세션 ") + c.sessionId +
+        (c.valid
+             ? QString(uiText("\n작업 %1개 / 기준선 %2개 / 일정 실적 %3건 / 원가 이력 %4건\n"))
+                       .arg(c.tasks)
+                       .arg(c.baselines)
+                       .arg(c.progress)
+                       .arg(c.costs) +
+                   c.differences +
+                   uiText("\n복구 revision은 마지막 완료 체크포인트입니다. 그 이후 입력은 포함되지 않을 수 있습니다.")
+             : "\n" + recoveryError(c)));
 }
 void RecoveryDialog::reload() {
     if (busy_)
         return;
     setBusy(true);
-    message_->setText("복구본 검색·무결성 검사 중…");
+    message_->setText(uiText("복구본 검색·무결성 검사 중…"));
     auto *watcher = new QFutureWatcher<Scanned>(this);
     connect(watcher, &QFutureWatcher<Scanned>::finished, this, [this, watcher] {
         auto result = watcher->result();
@@ -190,7 +193,7 @@ void RecoveryDialog::restore() {
     auto candidate = scan_.candidates[std::size_t(row)];
     setBusy(true);
     protectedOperation_ = true;
-    message_->setText("선택한 복구본을 잠그고 다시 검증하는 중…");
+    message_->setText(uiText("선택한 복구본을 잠그고 다시 검증하는 중…"));
     auto *watcher = new QFutureWatcher<Loaded>(this);
     connect(watcher, &QFutureWatcher<Loaded>::finished, this, [this, watcher] {
         auto result = watcher->result();
@@ -219,10 +222,11 @@ void RecoveryDialog::discard() {
     if (busy_ || row < 0 || std::size_t(row) >= scan_.candidates.size())
         return;
     const auto id = scan_.candidates[std::size_t(row)].sessionId;
-    if (QMessageBox::question(this, "복구본 버리기",
-                              "세션 " + id +
-                                  "의 모든 세대 복구본을 삭제합니다. 원본 .ppm 파일은 유지됩니다. 계속하시겠습니까?",
-                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+    if (QMessageBox::question(
+            this, uiText("복구본 버리기"),
+            uiText("세션 ") + id +
+                uiText("의 모든 세대 복구본을 삭제합니다. 원본 .ppm 파일은 유지됩니다. 계속하시겠습니까?"),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
     setBusy(true);
     protectedOperation_ = true;

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "updates/StoreUpdateClient.h"
 #include <QElapsedTimer>
 #include <QTimer>
@@ -120,7 +121,7 @@ private:
         if (callback)
             callback({SUCCEEDED(status), count,
                       SUCCEEDED(status) ? QString{}
-                                        : QString("Store 연결 또는 계정/배포 상태를 확인하세요. HRESULT 0x%1")
+                                        : QString(uiText("Store 연결 또는 계정/배포 상태를 확인하세요. HRESULT 0x%1"))
                                               .arg(quint32(status), 8, 16, QChar('0'))});
     }
     void poll() {
@@ -162,7 +163,7 @@ namespace {
 class UnavailableStoreClient final : public StoreUpdateClient {
 public:
     void check(quintptr, Completion completion) override {
-        completion({false, 0, "이 플랫폼에서는 Microsoft Store를 사용할 수 없습니다."});
+        completion({false, 0, uiText("이 플랫폼에서는 Microsoft Store를 사용할 수 없습니다.")});
     }
     void cancel() override {}
 };

@@ -236,6 +236,9 @@ set_target_properties(PPM PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER app.toolmoa.pp
 set_target_properties(PPM PROPERTIES MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}" MACOSX_BUNDLE_BUNDLE_VERSION "${PPM_MAC_BUILD_NUMBER}")
 if(PPM_MAC_APP_STORE)
   set_target_properties(PPM PROPERTIES MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/packaging/macos/Info.plist.in")
+  target_sources(PPM PRIVATE packaging/macos/ko.lproj/InfoPlist.strings)
+  set_source_files_properties(packaging/macos/ko.lproj/InfoPlist.strings PROPERTIES
+    MACOSX_PACKAGE_LOCATION Resources/ko.lproj)
 endif()
 include(CTest)
 if(BUILD_TESTING OR PPM_BUILD_FUZZERS)

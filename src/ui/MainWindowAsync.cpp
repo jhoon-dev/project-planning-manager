@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/TaskTableModel.h"
@@ -26,7 +27,7 @@ void MainWindow::setupAsyncEditing(QToolBar *tools) {
     };
     editController_->beforeApply = [this] { commitPendingCell(); };
     editController_->captureView = [this] { return captureTaskView(); };
-    cancelEdit_ = new QAction("편집 계산 취소", this);
+    cancelEdit_ = new QAction(uiText("편집 계산 취소"), this);
     cancelEdit_->setObjectName("cancelEdit");
     cancelEdit_->setEnabled(false);
     tools->addAction(cancelEdit_);
@@ -45,7 +46,7 @@ void MainWindow::setupAsyncEditing(QToolBar *tools) {
         if (!control)
             return;
         editProgress_->setText(editController_->label() + (control->cancelRequested.load()
-                                                               ? " · 취소 중…"
+                                                               ? uiText(" · 취소 중…")
                                                                : " · " + QString::number(control->completed.load()) +
                                                                      " / " + QString::number(control->total.load())));
     });
@@ -55,7 +56,7 @@ void MainWindow::setupAsyncEditing(QToolBar *tools) {
         const auto control = editController_->control();
         cancelEdit_->setEnabled(busy && control && !control->cancelRequested.load());
         if (busy) {
-            editProgress_->setText(editController_->label() + " · 계산 중…");
+            editProgress_->setText(editController_->label() + uiText(" · 계산 중…"));
             editProgressTimer_->start();
         } else {
             editProgressTimer_->stop();
@@ -69,7 +70,7 @@ void MainWindow::runAfterEdit(std::function<void()> command) {
     if (editController_ && editController_->busy()) {
         if (!afterEdit_)
             afterEdit_ = std::move(command);
-        statusBar()->showMessage("편집 계산이 성공하면 대기 명령을 실행합니다. 취소하면 명령도 취소됩니다.");
+        statusBar()->showMessage(uiText("편집 계산이 성공하면 대기 명령을 실행합니다. 취소하면 명령도 취소됩니다."));
         return;
     }
     command();
@@ -112,11 +113,11 @@ void MainWindow::submitDialogEdit(QDialog &dialog, QLabel *error, QDialogButtonB
     error->setTextFormat(Qt::PlainText);
     auto *cancel = buttons->findChild<QPushButton *>("cancelDialogEdit");
     if (!cancel) {
-        cancel = buttons->addButton("계산 취소", QDialogButtonBox::ActionRole);
+        cancel = buttons->addButton(uiText("계산 취소"), QDialogButtonBox::ActionRole);
         cancel->setObjectName("cancelDialogEdit");
         alignEditorControl(*cancel, std::max(32, dialog.fontMetrics().height() + 16));
     }
-    error->setText(label + " · 계산 중…");
+    error->setText(label + uiText(" · 계산 중…"));
     setPending(true);
     cancel->setEnabled(true);
     try {
@@ -129,7 +130,7 @@ void MainWindow::submitDialogEdit(QDialog &dialog, QLabel *error, QDialogButtonB
                 if (state == EditState::Applied || state == EditState::NoChange)
                     guard->accept();
                 else
-                    error->setText(message.isEmpty() ? "편집 계산에 실패했습니다. 입력은 변경하지 않았습니다."
+                    error->setText(message.isEmpty() ? uiText("편집 계산에 실패했습니다. 입력은 변경하지 않았습니다.")
                                                      : message);
             });
         // Each attempt owns its cancellation token. An old dialog cannot cancel
@@ -164,7 +165,7 @@ bool MainWindow::editTaskCell(std::string id, int column, const QString &text) {
         else if (column == 1) {
             const auto duration = taskDurationInput(text, taskDayMinutes(*document_.project(), *found));
             if (hasInverseDuration(id)) {
-                submitEdit(DurationEdit{std::move(id), duration}, "고정 공수 기간 역산");
+                submitEdit(DurationEdit{std::move(id), duration}, uiText("고정 공수 기간 역산"));
                 return true;
             }
             document_.setDuration(row, duration);
@@ -204,7 +205,7 @@ void MainWindow::applyGanttEdit(const std::string &id, std::uint64_t revision, c
             if (!document_.calculation() || document_.calculation()->status != CalculationStatus::Valid ||
                 document_.project()->statusAt)
                 throw AppError(ErrorCode::MAINWINDOWASYNC_002, {});
-            submitEdit(GanttTaskEdit{taskId, resize, target}, "간트 공수·날짜 편집",
+            submitEdit(GanttTaskEdit{taskId, resize, target}, uiText("간트 공수·날짜 편집"),
                        [this](EditState state, const QString &) {
                            if (state == EditState::Applied)
                                calculateSchedule();
@@ -230,7 +231,7 @@ void MainWindow::undoEdit(bool redo) {
             return;
         }
         if (document_.historyNeedsWorker(redo)) {
-            submitEdit(HistoryEdit{redo}, redo ? "다시 실행" : "실행 취소");
+            submitEdit(HistoryEdit{redo}, redo ? uiText("다시 실행") : uiText("실행 취소"));
             return;
         }
         if (redo && document_.canRedo())

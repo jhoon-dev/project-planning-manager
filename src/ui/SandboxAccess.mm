@@ -1,4 +1,5 @@
 #include "ui/SandboxAccess.h"
+#include "formatting/QtUiText.h"
 #include "persistence/ApplicationStorage.h"
 #include <QApplication>
 #include <QCryptographicHash>
@@ -81,24 +82,25 @@ bool authorize(QWidget *parent, const QString &path) {
         panel.canChooseDirectories = YES;
         panel.allowsMultipleSelection = NO;
         panel.canCreateDirectories = NO;
-        panel.title = @"PPM 폴더 접근";
-        panel.prompt = @"폴더 선택";
-        panel.message =
-            @"이 프로젝트를 열거나 저장할 폴더를 선택하세요. 선택한 폴더의 접근 권한을 다음 실행에도 사용합니다.";
+        panel.title = [NSString stringWithUTF8String:uiText("PPM 폴더 접근")];
+        panel.prompt = [NSString stringWithUTF8String:uiText("폴더 선택")];
+        panel.message = [NSString stringWithUTF8String:uiText("이 프로젝트를 열거나 저장할 폴더를 선택하세요. 선택한 "
+                                                              "폴더의 접근 권한을 다음 실행에도 사용합니다.")];
         panel.directoryURL = [NSURL fileURLWithPath:native(directory) isDirectory:YES];
         if ([panel runModal] != NSModalResponseOK)
             return false;
         NSURL *chosen = panel.URL;
         const auto authorizedDirectory = canonical(QFileInfo(path).absolutePath());
         if (!chosen || canonical(pathText(chosen.path)) != authorizedDirectory) {
-            QMessageBox::warning(parent, "PPM 폴더 접근", "해당 파일이 있는 폴더를 선택해 주세요.");
+            QMessageBox::warning(parent, uiText("PPM 폴더 접근"), uiText("해당 파일이 있는 폴더를 선택해 주세요."));
             return false;
         }
         NSData *data = bookmark(chosen);
         BOOL stale = NO;
         NSURL *scoped = data ? resolve(data, &stale) : nil;
         if (!scoped || !folders().retain(scoped)) {
-            QMessageBox::warning(parent, "PPM 폴더 접근", "폴더 접근 권한을 저장하지 못했습니다. 다시 시도해 주세요.");
+            QMessageBox::warning(parent, uiText("PPM 폴더 접근"),
+                                 uiText("폴더 접근 권한을 저장하지 못했습니다. 다시 시도해 주세요."));
             return false;
         }
         auto settings = bookmarks();
@@ -108,8 +110,9 @@ bool authorize(QWidget *parent, const QString &path) {
                           QByteArray(static_cast<const char *>(data.bytes), static_cast<qsizetype>(data.length)));
         settings.sync();
         if (settings.status() != QSettings::NoError) {
-            QMessageBox::warning(parent, "PPM 폴더 접근",
-                                 "이번 실행에서는 사용할 수 있지만 다음 실행의 접근 권한을 저장하지 못했습니다.");
+            QMessageBox::warning(
+                parent, uiText("PPM 폴더 접근"),
+                uiText("이번 실행에서는 사용할 수 있지만 다음 실행의 접근 권한을 저장하지 못했습니다."));
         }
         return true;
     }

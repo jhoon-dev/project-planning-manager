@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/AutoSaveController.h"
 #include <QDateTime>
@@ -72,22 +73,22 @@ void AutoSaveController::changed(Document::Event event) {
     if (finished_)
         return;
     if (!enabled_) {
-        setStatus("자동복구 저장 중지 · 기존 복구본 보존");
+        setStatus(uiText("자동복구 저장 중지 · 기존 복구본 보존"));
         return;
     }
     if (!document_.project()) {
-        setStatus("자동복구 저장 대기 · 문서 없음");
+        setStatus(uiText("자동복구 저장 대기 · 문서 없음"));
         return;
     }
     if (document_.readOnly()) {
-        setStatus("읽기 전용 · 자동복구 저장 안 함");
+        setStatus(uiText("읽기 전용 · 자동복구 저장 안 함"));
         return;
     }
     if (!document_.dirty()) {
-        setStatus("명시 저장본과 같은 입력 · 복구본 정리");
+        setStatus(uiText("명시 저장본과 같은 입력 · 복구본 정리"));
         return;
     }
-    setStatus(busy_ ? "자동복구 저장 중 · 새 변경 대기" : "자동복구 저장 대기 · 원본 파일 보존");
+    setStatus(busy_ ? uiText("자동복구 저장 중 · 새 변경 대기") : uiText("자동복구 저장 대기 · 원본 파일 보존"));
     schedule();
 }
 void AutoSaveController::schedule() {
@@ -102,7 +103,7 @@ void AutoSaveController::setEnabled(bool enabled) {
     idle_.stop();
     deadline_.stop();
     if (!enabled_)
-        setStatus("자동복구 저장 중지 · 기존 복구본 보존");
+        setStatus(uiText("자동복구 저장 중지 · 기존 복구본 보존"));
     else
         changed(Document::Event::Edited);
 }
@@ -125,7 +126,7 @@ void AutoSaveController::checkpointNow() {
         const auto revision = document_.project()->revision, serial = serial_;
         auto session = session_;
         busy_ = true;
-        setStatus("자동복구 저장 중 · revision " + QString::number(revision));
+        setStatus(uiText("자동복구 저장 중 · revision ") + QString::number(revision));
         auto *watcher = new QFutureWatcher<Result>(this);
         connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher, session, serial, revision] {
             auto result = watcher->result();
@@ -133,14 +134,15 @@ void AutoSaveController::checkpointNow() {
             busy_ = false;
             if (session_ == session && !session->retired()) {
                 if (!result.error.isEmpty())
-                    setStatus("자동복구 저장 실패 · " + result.error);
+                    setStatus(uiText("자동복구 저장 실패 · ") + result.error);
                 else {
                     storedSerial_ = serial;
-                    setStatus((enabled_ ? "자동복구 저장됨" : "자동복구 중지 · 마지막 복구본") +
-                              QString(" · r%1 / 세대 %2").arg(revision).arg(result.sequence) +
+                    setStatus((enabled_ ? uiText("자동복구 저장됨") : uiText("자동복구 중지 · 마지막 복구본")) +
+                              QString(uiText(" · r%1 / 세대 %2")).arg(revision).arg(result.sequence) +
                               (document_.project() && document_.project()->revision != revision
-                                   ? " · 현재 r" + QString::number(document_.project()->revision) + " 새 변경 대기"
-                                   : " · 명시 저장과 별도"));
+                                   ? uiText(" · 현재 r") + QString::number(document_.project()->revision) +
+                                         uiText(" 새 변경 대기")
+                                   : uiText(" · 명시 저장과 별도")));
                 }
             }
             if (!result.error.isEmpty() && session_ == session)
@@ -160,7 +162,7 @@ void AutoSaveController::checkpointNow() {
             return out;
         }));
     } catch (const std::exception &e) {
-        setStatus("자동복구 저장 실패 · " + qErrorText(e));
+        setStatus(uiText("자동복구 저장 실패 · ") + qErrorText(e));
         deadline_.start(intervalMs_);
     }
 }

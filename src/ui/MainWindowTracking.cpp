@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/EditorUi.h"
@@ -46,12 +47,13 @@ void MainWindow::refreshTracking() {
     weeklyUpdate_->setEnabled(p.has_value());
     const QSignalBlocker block(baselineChoice_);
     baselineChoice_->clear();
-    baselineChoice_->addItem("간트: 기준선 없음", QString{});
+    baselineChoice_->addItem(uiText("간트: 기준선 없음"), QString{});
     if (p)
         for (const auto &b : p->baselines) {
             baselineChoice_->addItem("v" + QString::number(b.version) + " · " + qs(b.name), qs(b.id));
             baselineChoice_->setItemData(baselineChoice_->count() - 1,
-                                         "승인자: " + qs(b.approvedBy) + "\n사유: " + qs(b.reason), Qt::ToolTipRole);
+                                         uiText("승인자: ") + qs(b.approvedBy) + uiText("\n사유: ") + qs(b.reason),
+                                         Qt::ToolTipRole);
         }
     const auto i = baselineChoice_->findData(qs(selectedBaseline_));
     baselineChoice_->setCurrentIndex(std::max(0, i));
@@ -63,22 +65,23 @@ void MainWindow::saveBaseline() {
     if (!document_.project() || document_.readOnly() || baselinePreparing_)
         return;
     QDialog dialog(this);
-    dialog.setWindowTitle("기준선 저장");
+    dialog.setWindowTitle(uiText("기준선 저장"));
     dialog.setObjectName("baselineDialog");
     dialog.resize(500, 270);
     auto *layout = new QFormLayout(&dialog);
-    layout->addRow(new QLabel("현재 계획의 입력·달력·WBS·계산 결과를 새 버전으로 고정합니다.\n기존 기준선은 유지되며 "
-                              "실적은 별도 이력으로 관리합니다.",
-                              &dialog));
+    layout->addRow(
+        new QLabel(uiText("현재 계획의 입력·달력·WBS·계산 결과를 새 버전으로 고정합니다.\n기존 기준선은 유지되며 "
+                          "실적은 별도 이력으로 관리합니다."),
+                   &dialog));
     auto *name = new QLineEdit(&dialog);
     name->setObjectName("baselineName");
     auto *author = new QLineEdit(&dialog);
     author->setObjectName("baselineApprover");
     auto *reason = new QLineEdit(&dialog);
     reason->setObjectName("baselineReason");
-    layout->addRow("기준선 이름", name);
-    layout->addRow("승인자", author);
-    layout->addRow("승인/변경 사유", reason);
+    layout->addRow(uiText("기준선 이름"), name);
+    layout->addRow(uiText("승인자"), author);
+    layout->addRow(uiText("승인/변경 사유"), reason);
     auto *error = new QLabel(&dialog);
     error->setTextFormat(Qt::PlainText);
     layout->addRow(error);
@@ -88,7 +91,7 @@ void MainWindow::saveBaseline() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
         if (name->text().trimmed().isEmpty() || author->text().trimmed().isEmpty() ||
             reason->text().trimmed().isEmpty()) {
-            error->setText("이름·승인자·사유를 모두 입력하세요.");
+            error->setText(uiText("이름·승인자·사유를 모두 입력하세요."));
             return;
         }
         dialog.accept();
@@ -101,14 +104,14 @@ void MainWindow::saveBaseline() {
     baselinePreparing_ = true;
     refreshTracking();
     try {
-        submitEdit(BaselineEdit{n, a, r, utc}, "기준선 승인 준비·검증",
+        submitEdit(BaselineEdit{n, a, r, utc}, uiText("기준선 승인 준비·검증"),
                    [this](EditState state, const QString &message) {
                        baselinePreparing_ = false;
                        if (state == EditState::Applied)
                            selectedBaseline_ = document_.project()->baselines.back().id;
                        refresh();
                        if (state == EditState::Failed)
-                           QMessageBox::warning(this, "기준선 저장 실패", message);
+                           QMessageBox::warning(this, uiText("기준선 저장 실패"), message);
                    });
     } catch (const std::exception &e) {
         baselinePreparing_ = false;
@@ -120,7 +123,7 @@ void MainWindow::editStatusAt() {
     if (!document_.project() || document_.readOnly())
         return;
     QDialog dialog(this);
-    dialog.setWindowTitle("상태일 설정");
+    dialog.setWindowTitle(uiText("상태일 설정"));
     dialog.setObjectName("statusDialog");
     auto *layout = new QFormLayout(&dialog);
     auto *date = new QDateTimeEdit(&dialog);
@@ -133,12 +136,12 @@ void MainWindow::editStatusAt() {
     const auto s = document_.project()->statusAt.value_or(document_.project()->startDate + " 18:00");
     date->setDateTime(QDateTime(QDate::fromString(qs(s).left(10), Qt::ISODate),
                                 QTime::fromString(qs(s).mid(11), "HH:mm"), QTimeZone::UTC));
-    layout->addRow("현지 상태일·시각", date);
-    auto *clear = new QCheckBox("상태일 해제 · 현재 계획 모드 (보고 이력은 보존)", &dialog);
+    layout->addRow(uiText("현지 상태일·시각"), date);
+    auto *clear = new QCheckBox(uiText("상태일 해제 · 현재 계획 모드 (보고 이력은 보존)"), &dialog);
     clear->setObjectName("clearStatusAt");
     layout->addRow(clear);
     layout->addRow(new QLabel(
-        "미완료 잔여 작업을 이 시각 이후로 재예측합니다.\n과거 상태일을 선택하면 그때까지의 보고만 사용합니다.",
+        uiText("미완료 잔여 작업을 이 시각 이후로 재예측합니다.\n과거 상태일을 선택하면 그때까지의 보고만 사용합니다."),
         &dialog));
     auto *error = new QLabel(&dialog);
     error->setTextFormat(Qt::PlainText);
@@ -200,18 +203,18 @@ bool MainWindow::editTaskProgress(const std::string &id, QWidget *parent, bool c
     QDialog dialog(parent);
     dialog.setObjectName("progressDialog");
     dialog.setProperty("progressTaskId", qs(taskId));
-    dialog.setWindowTitle("작업 실적 입력 · 새 보고/정정");
+    dialog.setWindowTitle(uiText("작업 실적 입력 · 새 보고/정정"));
     dialog.resize(960, 620);
     auto *layout = new QFormLayout(&dialog);
-    auto *heading = new QLabel(qs(task->name) + " · 상태일 " + qs(*p.statusAt), &dialog);
+    auto *heading = new QLabel(qs(task->name) + uiText(" · 상태일 ") + qs(*p.statusAt), &dialog);
     heading->setTextFormat(Qt::PlainText);
     layout->addRow(heading);
     auto *start = new QLineEdit(previous && previous->actualStart ? qs(*previous->actualStart) : "", &dialog);
     start->setObjectName("actualStart");
     auto *finish = new QLineEdit(previous && previous->actualFinish ? qs(*previous->actualFinish) : "", &dialog);
     finish->setObjectName("actualFinish");
-    start->setPlaceholderText("YYYY-MM-DD HH:mm · 미착수면 빈칸");
-    finish->setPlaceholderText("YYYY-MM-DD HH:mm · 미완료면 빈칸");
+    start->setPlaceholderText(uiText("YYYY-MM-DD HH:mm · 미착수면 빈칸"));
+    finish->setPlaceholderText(uiText("YYYY-MM-DD HH:mm · 미완료면 빈칸"));
     const auto dayMinutes = taskDayMinutes(p, *task);
     auto *durationHint = new QLabel(taskDurationHelp(p, *task), &dialog);
     durationHint->setObjectName("progressDurationHelp");
@@ -225,49 +228,51 @@ bool MainWindow::editTaskProgress(const std::string &id, QWidget *parent, bool c
     remaining->setText(
         taskDurationText(previous ? previous->remainingMinutes : task->durationMinutes.value_or(0), dayMinutes));
     for (auto *field : {actual, remaining}) {
-        field->setPlaceholderText("예: 2d / 16h / 960m · 숫자=일");
+        field->setPlaceholderText(uiText("예: 2d / 16h / 960m · 숫자=일"));
         field->setToolTip(taskDurationHelp(p, *task));
     }
     if (workBased) {
         remaining->setText("0d");
         remaining->setEnabled(false);
-        remaining->setToolTip("공수 기준 작업은 명시 잔여 공수로 예측합니다. 잔여 기간을 공수로 역산하지 않습니다.");
+        remaining->setToolTip(
+            uiText("공수 기준 작업은 명시 잔여 공수로 예측합니다. 잔여 기간을 공수로 역산하지 않습니다."));
     }
     auto *reporter = new QLineEdit(previous ? qs(previous->reporter) : "", &dialog);
     reporter->setObjectName("progressReporter");
     auto *reason = new QLineEdit(&dialog);
     reason->setObjectName("progressReason");
-    layout->addRow("실제 시작", start);
-    layout->addRow("실제 완료", finish);
-    layout->addRow("실제 소요 기간", actual);
-    layout->addRow("잔여 기간", remaining);
+    layout->addRow(uiText("실제 시작"), start);
+    layout->addRow(uiText("실제 완료"), finish);
+    layout->addRow(uiText("실제 소요 기간"), actual);
+    layout->addRow(uiText("잔여 기간"), remaining);
     auto *remainingWork =
         new QLineEdit(previous && previous->remainingWorkUnitMinutes
                           ? QString::number(double(*previous->remainingWorkUnitMinutes) / 6000.0, 'f', 4)
                           : QString{},
                       &dialog);
     remainingWork->setObjectName("remainingWorkHours");
-    remainingWork->setPlaceholderText("공수 기준 작업은 필수 · 완료는 0 · 실제 공수와 구분");
+    remainingWork->setPlaceholderText(uiText("공수 기준 작업은 필수 · 완료는 0 · 실제 공수와 구분"));
     if (isEffort(p))
-        layout->addRow("명시적 잔여 공수(h)", remainingWork);
+        layout->addRow(uiText("명시적 잔여 공수(h)"), remainingWork);
     else
         remainingWork->hide();
-    layout->addRow("보고자", reporter);
-    layout->addRow("보고/정정 사유", reason);
+    layout->addRow(uiText("보고자"), reporter);
+    layout->addRow(uiText("보고/정정 사유"), reason);
     auto *progressNote = new QLabel(
-        workBased
-            ? "공수 기준: 잔여 기간은 사용하지 않습니다. 명시 잔여 공수로 예측하며 기간 진척률은 미산정입니다.\n완료는 "
-              "실제 시작·완료와 잔여 공수 0을 함께 보고합니다. 기존 보고는 이력으로 보존됩니다."
-            : "완료는 실제 시작·완료와 잔여 0을 함께 입력합니다.\n기간 진척은 실제 소요/(실제 "
-              "소요+잔여)입니다. 기존 보고는 이력으로 보존됩니다.",
+        workBased ? uiText("공수 기준: 잔여 기간은 사용하지 않습니다. 명시 잔여 공수로 예측하며 기간 진척률은 "
+                           "미산정입니다.\n완료는 "
+                           "실제 시작·완료와 잔여 공수 0을 함께 보고합니다. 기존 보고는 이력으로 보존됩니다.")
+                  : uiText("완료는 실제 시작·완료와 잔여 0을 함께 입력합니다.\n기간 진척은 실제 소요/(실제 "
+                           "소요+잔여)입니다. 기존 보고는 이력으로 보존됩니다."),
         &dialog);
     progressNote->setWordWrap(true);
     layout->addRow(progressNote);
     auto *history = new QTableWidget(0, 9, &dialog);
     history->setObjectName("progressHistory");
     history->setMaximumHeight(180);
-    history->setHorizontalHeaderLabels({"상태일", "실제 시작", "실제 완료", "실제(d/h/m)", "잔여(d/h/m)", "보고자",
-                                        "사유", "기록(UTC)", "명시 잔여 공수(h)"});
+    history->setHorizontalHeaderLabels({uiText("상태일"), uiText("실제 시작"), uiText("실제 완료"),
+                                        uiText("실제(d/h/m)"), uiText("잔여(d/h/m)"), uiText("보고자"), uiText("사유"),
+                                        uiText("기록(UTC)"), uiText("명시 잔여 공수(h)")});
     history->setEditTriggers(QAbstractItemView::NoEditTriggers);
     history->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     for (const auto &e : p.progress)
@@ -284,17 +289,18 @@ bool MainWindow::editTaskProgress(const std::string &id, QWidget *parent, bool c
                                qs(e.recordedAt),
                                e.remainingWorkUnitMinutes
                                    ? QString::number(double(*e.remainingWorkUnitMinutes) / 6000.0, 'f', 4)
-                                   : "미보고"};
+                                   : uiText("미보고")};
             for (int col = 0; col < values.size(); ++col) {
                 auto *item = new QTableWidgetItem(values[col]);
-                item->setToolTip("ID: " + qs(e.id) + "\n이전 보고: " + qs(e.previousEntryId) + "\n원본 문서: " +
-                                 qs(e.sourceDocumentId) + "\n기간 표시는 현재 작업 달력 기준 · 실제 " +
-                                 QString::number(e.actualDurationMinutes) + "분 / 잔여 " +
-                                 QString::number(e.remainingMinutes) + "분");
+                item->setToolTip("ID: " + qs(e.id) + uiText("\n이전 보고: ") + qs(e.previousEntryId) +
+                                 uiText("\n원본 문서: ") + qs(e.sourceDocumentId) +
+                                 uiText("\n기간 표시는 현재 작업 달력 기준 · 실제 ") +
+                                 QString::number(e.actualDurationMinutes) + uiText("분 / 잔여 ") +
+                                 QString::number(e.remainingMinutes) + uiText("분"));
                 history->setItem(row, col, item);
             }
         }
-    layout->addRow("보고 이력", history);
+    layout->addRow(uiText("보고 이력"), history);
     auto *error = new QLabel(&dialog);
     error->setTextFormat(Qt::PlainText);
     error->setWordWrap(true);
@@ -302,8 +308,8 @@ bool MainWindow::editTaskProgress(const std::string &id, QWidget *parent, bool c
     layout->addRow(error);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
     if (continueNext) {
-        buttons->button(QDialogButtonBox::Save)->setText("저장 후 다음 대상");
-        buttons->button(QDialogButtonBox::Cancel)->setText("목록으로 (초안 취소)");
+        buttons->button(QDialogButtonBox::Save)->setText(uiText("저장 후 다음 대상"));
+        buttons->button(QDialogButtonBox::Cancel)->setText(uiText("목록으로 (초안 취소)"));
     }
     layout->addRow(buttons);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -337,7 +343,7 @@ bool MainWindow::editTaskProgress(const std::string &id, QWidget *parent, bool c
             if (workBased && e.actualFinish)
                 e.remainingWorkUnitMinutes = 0;
             submitDialogEdit(
-                dialog, error, buttons, ProgressEdit{std::move(e)}, "실적 계획 기간 계산", [=](bool pending) {
+                dialog, error, buttons, ProgressEdit{std::move(e)}, uiText("실적 계획 기간 계산"), [=](bool pending) {
                     for (QWidget *field :
                          std::initializer_list<QWidget *>{start, finish, actual, reporter, reason, remainingWork})
                         field->setEnabled(!pending);

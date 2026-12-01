@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ResourcePlanDialog.h"
 #include "ui/EditorUi.h"
 #include "domain/Classification.h"
@@ -39,7 +40,7 @@ std::optional<std::int64_t> integer(const QString &text) {
     const auto v = text.toLongLong(&ok);
     if (!ok || v < 0 || v > maxMoney)
         throw AppError(Diagnostic{
-            "RESOURCE_PLAN_INVALID", {"수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요."}, {}});
+            "RESOURCE_PLAN_INVALID", {uiText("수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요.")}, {}});
     return v;
 }
 std::optional<std::int64_t> quantity(const QString &text) {
@@ -48,7 +49,7 @@ std::optional<std::int64_t> quantity(const QString &text) {
     const auto v = parseFieldNumber(s(text));
     if (v < 0 || v % 1000 || v / 1000 > 1000000000000LL)
         throw AppError(Diagnostic{
-            "RESOURCE_PLAN_INVALID", {"수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요."}, {}});
+            "RESOURCE_PLAN_INVALID", {uiText("수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요.")}, {}});
     return v / 1000;
 }
 QString qty(std::optional<std::int64_t> v) {
@@ -66,7 +67,7 @@ QComboBox *choice(QTableWidget *t, int r, int c, const Choices &items, const QSt
     if (index >= 0)
         box->setCurrentIndex(index);
     else if (!selected.isEmpty()) {
-        box->addItem("참조 없음 [" + selected + "]", selected);
+        box->addItem(uiText("참조 없음 [") + selected + "]", selected);
         box->setCurrentIndex(box->count() - 1);
     }
     t->setCellWidget(r, c, box);
@@ -84,7 +85,7 @@ QString identity(QTableWidget *t, int r) {
 } // namespace
 ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QDialog(parent) {
     setObjectName("resourcePlanDialog");
-    setWindowTitle("자재·비용계정·역할 계획");
+    setWindowTitle(uiText("자재·비용계정·역할 계획"));
     resize(1040, 720);
     const auto snapshot = document.project();
     if (!snapshot)
@@ -92,40 +93,47 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
     const auto session = document.sessionGeneration(), revision = snapshot->revision;
     auto *layout = new QVBoxLayout(this);
     auto *note = new QLabel(
-        "수량: 소수 3자리 · 금액: " + q(snapshot->currency) +
-            " 최소 단위 정수 · 빈 단가·재고·금액은 미정입니다. 개시 시각이 비면 프로젝트 시작일09:00입니다.\n"
-            "비용은 작업 고정비·자원비에 추가 합산합니다. 고정비가 없다면 원가 메뉴에서 명시적으로 0을 입력하세요.\n"
-            "역할 수요는 공수 계산 프로필을 사용합니다. 역할 연결은 실제 배정을 관리합니다. 기존 수동 배정과 중복 "
-            "연결할 수 없습니다. 모든 변경은 함께 "
-            "저장됩니다.",
+        uiText("수량: 소수 3자리 · 금액: ") + q(snapshot->currency) +
+            uiText(
+                " 최소 단위 정수 · 빈 단가·재고·금액은 미정입니다. 개시 시각이 비면 프로젝트 시작일09:00입니다.\n"
+                "비용은 작업 고정비·자원비에 추가 합산합니다. 고정비가 없다면 원가 메뉴에서 명시적으로 0을 "
+                "입력하세요.\n"
+                "역할 수요는 공수 계산 프로필을 사용합니다. 역할 연결은 실제 배정을 관리합니다. 기존 수동 배정과 중복 "
+                "연결할 수 없습니다. 모든 변경은 함께 "
+                "저장됩니다."),
         this);
     note->setWordWrap(true);
     layout->addWidget(note);
-    auto *automatic = new QCheckBox("평준화 시 자재 입고 대기에 맞춰 작업 날짜 자동 지연", this);
+    auto *automatic = new QCheckBox(uiText("평준화 시 자재 입고 대기에 맞춰 작업 날짜 자동 지연"), this);
     automatic->setObjectName("autoDelayForReceipts");
     automatic->setChecked(snapshot->resourcePlan.autoDelayForReceipts);
     automatic->setEnabled(!document.readOnly());
-    automatic->setToolTip("계획 일정의 평준화 비교·채택에 적용합니다. 작업 우선순위대로 재고를 예약하며 실제 소모·잔여 "
-                          "예측은 추정하지 않습니다.");
+    automatic->setToolTip(
+        uiText("계획 일정의 평준화 비교·채택에 적용합니다. 작업 우선순위대로 재고를 예약하며 실제 소모·잔여 "
+               "예측은 추정하지 않습니다."));
     layout->addWidget(automatic);
-    auto *remainingAutomatic = new QCheckBox("잔여 평준화에 확인된 실제 자재 재고·잔여 소모 적용", this);
+    auto *remainingAutomatic = new QCheckBox(uiText("잔여 평준화에 확인된 실제 자재 재고·잔여 소모 적용"), this);
     remainingAutomatic->setObjectName("autoDelayRemainingForReceipts");
     remainingAutomatic->setChecked(snapshot->resourcePlan.autoDelayRemainingForReceipts);
     remainingAutomatic->setEnabled(!document.readOnly());
-    remainingAutomatic->setToolTip("실제 자재 원장에서 현재 상태일 재고·잔여 소모를 확인해 제출한 뒤 비교·채택합니다.");
+    remainingAutomatic->setToolTip(
+        uiText("실제 자재 원장에서 현재 상태일 재고·잔여 소모를 확인해 제출한 뒤 비교·채택합니다."));
     layout->addWidget(remainingAutomatic);
     auto *tabs = new QTabWidget(this);
     layout->addWidget(tabs, 1);
     auto sharedTables = std::make_shared<std::array<QTableWidget *, 6>>();
     auto &tables = *sharedTables;
-    const std::array<QString, 6> names = {"자재", "작업별 자재 소모", "비용·계정",
-                                          "역할", "역할 수요·연결",   "계획 입고"};
+    const std::array<QString, 6> names = {uiText("자재"), uiText("작업별 자재 소모"), uiText("비용·계정"),
+                                          uiText("역할"), uiText("역할 수요·연결"),   uiText("계획 입고")};
     const std::array<QStringList, 6> headers = {
-        QStringList{"이름", "단위", "단가", "개시 재고", "개시 시각"}, QStringList{"작업", "자재", "수량", "발생 방식"},
-        QStringList{"항목", "작업", "비용계정", "금액", "발생 방식"},  QStringList{"역할 이름", "종류"},
-        QStringList{"작업", "역할", "구체 자원", "배정률(%)"},         QStringList{"자재", "입고 시각", "입고 수량"}};
-    const Choices accruals = {{"시작", "start"}, {"완료", "finish"}, {"균등", "uniform"}};
-    Choices tasks, resources = {{"미연결 (일정 미완성)", ""}};
+        QStringList{uiText("이름"), uiText("단위"), uiText("단가"), uiText("개시 재고"), uiText("개시 시각")},
+        QStringList{uiText("작업"), uiText("자재"), uiText("수량"), uiText("발생 방식")},
+        QStringList{uiText("항목"), uiText("작업"), uiText("비용계정"), uiText("금액"), uiText("발생 방식")},
+        QStringList{uiText("역할 이름"), uiText("종류")},
+        QStringList{uiText("작업"), uiText("역할"), uiText("구체 자원"), uiText("배정률(%)")},
+        QStringList{uiText("자재"), uiText("입고 시각"), uiText("입고 수량")}};
+    const Choices accruals = {{uiText("시작"), "start"}, {uiText("완료"), "finish"}, {uiText("균등"), "uniform"}};
+    Choices tasks, resources = {{uiText("미연결 (일정 미완성)"), ""}};
     for (const auto &t : snapshot->tasks)
         tasks.emplace_back(q(t.name) + " [" + q(t.id) + "]", q(t.id));
     for (const auto &r : snapshot->resources)
@@ -151,8 +159,8 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
         const int r = append(n, id());
         auto *t = (*sharedTables)[n];
         if (n == 0) {
-            cell(t, r, 0, "새 자재");
-            cell(t, r, 1, "개");
+            cell(t, r, 0, uiText("새 자재"));
+            cell(t, r, 1, uiText("개"));
         }
         if (n == 1) {
             choice(t, r, 0, tasks, {});
@@ -161,14 +169,14 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
             choice(t, r, 3, accruals, "start");
         }
         if (n == 2) {
-            cell(t, r, 0, "새 비용");
+            cell(t, r, 0, uiText("새 비용"));
             choice(t, r, 1, tasks, {});
-            cell(t, r, 2, "직접비");
+            cell(t, r, 2, uiText("직접비"));
             choice(t, r, 4, accruals, "uniform");
         }
         if (n == 3) {
-            cell(t, r, 0, "새 역할");
-            choice(t, r, 1, {{"인력", "labor"}, {"장비", "equipment"}}, "labor");
+            cell(t, r, 0, uiText("새 역할"));
+            choice(t, r, 1, {{uiText("인력"), "labor"}, {uiText("장비"), "equipment"}}, "labor");
         }
         if (n == 4) {
             choice(t, r, 0, tasks, {});
@@ -195,10 +203,10 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
         box->addWidget(t, 1);
         auto *buttons = new QHBoxLayout;
         box->addLayout(buttons);
-        auto *add = new QPushButton("추가", page);
+        auto *add = new QPushButton(uiText("추가"), page);
         add->setObjectName("resourcePlanAdd" + QString::number(n));
         buttons->addWidget(add);
-        auto *remove = new QPushButton("선택 행 삭제", page);
+        auto *remove = new QPushButton(uiText("선택 행 삭제"), page);
         remove->setObjectName("resourcePlanRemove" + QString::number(n));
         buttons->addWidget(remove);
         connect(add, &QPushButton::clicked, this, [=] { row(n); });
@@ -237,7 +245,7 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
     for (const auto &role : snapshot->resourcePlan.roles) {
         auto r = append(3, q(role.id));
         cell(tables[3], r, 0, q(role.name));
-        choice(tables[3], r, 1, {{"인력", "labor"}, {"장비", "equipment"}}, q(role.type));
+        choice(tables[3], r, 1, {{uiText("인력"), "labor"}, {uiText("장비"), "equipment"}}, q(role.type));
     }
     for (const auto &d : snapshot->resourcePlan.demands) {
         auto r = append(4, q(d.id));
@@ -302,9 +310,10 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
                 for (int r = 0; r < tables[1]->rowCount(); ++r) {
                     const auto v = quantity(value(tables[1], r, 2));
                     if (!v)
-                        throw AppError(Diagnostic{"RESOURCE_PLAN_INVALID",
-                                                  {"수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요."},
-                                                  {}});
+                        throw AppError(
+                            Diagnostic{"RESOURCE_PLAN_INVALID",
+                                       {uiText("수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요.")},
+                                       {}});
                     plan.uses.push_back({s(identity(tables[1], r)), ref(tables[1], r, 0), ref(tables[1], r, 1), *v,
                                          ref(tables[1], r, 3)});
                 }
@@ -317,16 +326,17 @@ ResourcePlanDialog::ResourcePlanDialog(Document &document, QWidget *parent) : QD
                 for (int r = 0; r < tables[4]->rowCount(); ++r) {
                     const auto units = integer(value(tables[4], r, 3));
                     if (!units || *units > 100000)
-                        throw AppError(Diagnostic{"RESOURCE_PLAN_INVALID",
-                                                  {"수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요."},
-                                                  {}});
+                        throw AppError(
+                            Diagnostic{"RESOURCE_PLAN_INVALID",
+                                       {uiText("수량은 소수 3자리, 금액·배정률은 허용 범위의 정수로 입력하세요.")},
+                                       {}});
                     plan.demands.push_back({s(identity(tables[4], r)), ref(tables[4], r, 0), ref(tables[4], r, 1),
                                             ref(tables[4], r, 2), int(*units)});
                 }
                 for (int r = 0; r < tables[5]->rowCount(); ++r) {
                     const auto amount = quantity(value(tables[5], r, 2));
                     if (!amount)
-                        throw AppError(Diagnostic{"RESOURCE_PLAN_INVALID", {"입고 수량을 입력하세요."}, {}});
+                        throw AppError(Diagnostic{"RESOURCE_PLAN_INVALID", {uiText("입고 수량을 입력하세요.")}, {}});
                     plan.receipts.push_back(
                         {s(identity(tables[5], r)), ref(tables[5], r, 0), s(value(tables[5], r, 1)), *amount});
                 }

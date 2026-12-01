@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerFinancialEditDialog.h"
 #include "domain/XerFinancialAllocation.h"
 #include "persistence/XerFinancialJson.h"
@@ -51,7 +52,7 @@ class DraftModel final : public QAbstractTableModel {
     }
     QString resource(const std::string &id) const {
         const auto it = resources_.find(id);
-        return it == resources_.end() ? QString("작업 요약/직접비") : it->second;
+        return it == resources_.end() ? QString(uiText("작업 요약/직접비")) : it->second;
     }
 
 public:
@@ -77,12 +78,23 @@ public:
             return {};
         if (o == Qt::Vertical)
             return c + 1;
-        const QStringList a{"작업", "누계 AC"},
-            b{"작업", "자원", "정규 공수 h/u", "초과 공수 h/u", "정규 원가", "초과 원가"},
-            d{"작업",        "자원/구분",   "시작 YYYY-MM-DD HH:mm", "종료 YYYY-MM-DD HH:mm",
-              "공수 h/u",    "자원 원가",   "요약 인력 공수 h/u",    "요약 장비 공수 h/u",
-              "요약 인건비", "요약 장비비", "요약 자재비",           "경비/직접비",
-              "외부 EV",     "외부 PV"};
+        const QStringList a{uiText("작업"), uiText("누계 AC")},
+            b{uiText("작업"),          uiText("자원"),      uiText("정규 공수 h/u"),
+              uiText("초과 공수 h/u"), uiText("정규 원가"), uiText("초과 원가")},
+            d{uiText("작업"),
+              uiText("자원/구분"),
+              uiText("시작 YYYY-MM-DD HH:mm"),
+              uiText("종료 YYYY-MM-DD HH:mm"),
+              uiText("공수 h/u"),
+              uiText("자원 원가"),
+              uiText("요약 인력 공수 h/u"),
+              uiText("요약 장비 공수 h/u"),
+              uiText("요약 인건비"),
+              uiText("요약 장비비"),
+              uiText("요약 자재비"),
+              uiText("경비/직접비"),
+              uiText("외부 EV"),
+              uiText("외부 PV")};
         return (kind_ == 0 ? a : kind_ == 1 ? b : d).value(c);
     }
     Qt::ItemFlags flags(const QModelIndex &i) const override {
@@ -206,13 +218,14 @@ struct XerFinancialEditDialog::Impl {
         session = doc.sessionGeneration();
         sourceCurrent = activeXerFinancials(source) && xerFinancialsCurrent(source);
         auto *body = new QVBoxLayout(&dialog);
-        note =
-            new QLabel("원본은 보존하며 집계 정정·배분을 새 이력으로 제출합니다. 누계 AC에는 날짜 배분액이 포함됩니다. "
-                       "외부 EV/PV는 내부 EVM에 합산하지 않습니다.\n공수는 h 또는 정확한 정수 u(6000u=1h), 금액은 표시 "
-                       "통화 기준입니다. 빈칸은 미보고, 0은 명시 0입니다.\n날짜 배분은 선택 기간 전체를 지정한 "
-                       "비중으로 나눕니다. 휴일도 명시한 날짜에 포함되며 제출 후에는 새 정정으로 변경합니다.",
-                       &dialog);
-        note->setText("상태일 " + q(draft.statusAt) + " · 통화 " + q(draft.currency) + "\n" + note->text());
+        note = new QLabel(
+            uiText("원본은 보존하며 집계 정정·배분을 새 이력으로 제출합니다. 누계 AC에는 날짜 배분액이 포함됩니다. "
+                   "외부 EV/PV는 내부 EVM에 합산하지 않습니다.\n공수는 h 또는 정확한 정수 u(6000u=1h), 금액은 표시 "
+                   "통화 기준입니다. 빈칸은 미보고, 0은 명시 0입니다.\n날짜 배분은 선택 기간 전체를 지정한 "
+                   "비중으로 나눕니다. 휴일도 명시한 날짜에 포함되며 제출 후에는 새 정정으로 변경합니다."),
+            &dialog);
+        note->setText(uiText("상태일 ") + q(draft.statusAt) + uiText(" · 통화 ") + q(draft.currency) + "\n" +
+                      note->text());
         note->setTextFormat(Qt::PlainText);
         note->setWordWrap(true);
         body->addWidget(note);
@@ -221,7 +234,8 @@ struct XerFinancialEditDialog::Impl {
         body->addWidget(tabs, 1);
         auto changed = [this] { invalidate(); };
         auto error = [this](const std::exception &e) { showEditorError(*message, e); };
-        const QStringList titles{"작업 누계 AC", "배정 정규·초과근무 누계", "재무기간 집계", "날짜별 배분 미리보기"};
+        const QStringList titles{uiText("작업 누계 AC"), uiText("배정 정규·초과근무 누계"), uiText("재무기간 집계"),
+                                 uiText("날짜별 배분 미리보기")};
         QTableView **views[] = {&tasks, &assignments, &periods};
         for (int k = 0; k < 3; ++k) {
             auto *v = new QTableView(tabs);
@@ -238,7 +252,8 @@ struct XerFinancialEditDialog::Impl {
         }
         result = new QTableWidget(0, 4, tabs);
         result->setObjectName("xerEditPreviewRows");
-        result->setHorizontalHeaderLabels({"작업 / 자원", "실제 날짜", "공수 u", "원가"});
+        result->setHorizontalHeaderLabels(
+            {uiText("작업 / 자원"), uiText("실제 날짜"), uiText("공수 u"), uiText("원가")});
         result->setEditTriggers(QAbstractItemView::NoEditTriggers);
         result->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         tabs->addTab(result, titles[3]);
@@ -247,27 +262,27 @@ struct XerFinancialEditDialog::Impl {
         finish = new QLineEdit(start->text(), &dialog);
         start->setObjectName("xerNewPeriodStart");
         finish->setObjectName("xerNewPeriodFinish");
-        dates->addWidget(new QLabel("새 기간 시작/종료 날짜", &dialog));
+        dates->addWidget(new QLabel(uiText("새 기간 시작/종료 날짜"), &dialog));
         dates->addWidget(start);
         dates->addWidget(finish);
-        auto *add = new QPushButton("배정 잔량 기간 추가", &dialog);
+        auto *add = new QPushButton(uiText("배정 잔량 기간 추가"), &dialog);
         add->setObjectName("xerAddResidualPeriod");
         dates->addWidget(add);
-        auto *direct = new QPushButton("작업 직접비 잔량 기간 추가", &dialog);
+        auto *direct = new QPushButton(uiText("작업 직접비 잔량 기간 추가"), &dialog);
         direct->setObjectName("xerAddDirectPeriod");
         dates->addWidget(direct);
         body->addLayout(dates);
         auto *allocation = new QHBoxLayout;
         days = new QPlainTextEdit(&dialog);
         days->setObjectName("xerAllocationDays");
-        days->setPlaceholderText("재무기간 행 선택 후 날짜,비중 입력 · 한 줄에 "
-                                 "하나\n2026-10-19,1\n2026-10-20,2\n빈칸으로 적용하면 날짜 배분 철회");
+        days->setPlaceholderText(uiText("재무기간 행 선택 후 날짜,비중 입력 · 한 줄에 "
+                                        "하나\n2026-10-19,1\n2026-10-20,2\n빈칸으로 적용하면 날짜 배분 철회"));
         days->setMaximumHeight(100);
         allocation->addWidget(days, 1);
         auto *buttons = new QVBoxLayout;
-        auto *equal = new QPushButton("선택 기간의 모든 날짜에 균등 배분", &dialog);
+        auto *equal = new QPushButton(uiText("선택 기간의 모든 날짜에 균등 배분"), &dialog);
         equal->setObjectName("xerEqualDays");
-        auto *set = new QPushButton("선택 기간의 날짜·비중 적용", &dialog);
+        auto *set = new QPushButton(uiText("선택 기간의 날짜·비중 적용"), &dialog);
         set->setObjectName("xerSetDays");
         buttons->addWidget(equal);
         buttons->addWidget(set);
@@ -278,8 +293,8 @@ struct XerFinancialEditDialog::Impl {
         reporter->setObjectName("xerEditReporter");
         reason = new QLineEdit(&dialog);
         reason->setObjectName("xerEditReason");
-        form->addRow("작성자", reporter);
-        form->addRow("정정 / 배분 사유", reason);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("정정 / 배분 사유"), reason);
         body->addLayout(form);
         message = new QLabel(&dialog);
         message->setObjectName("xerEditMessage");
@@ -287,13 +302,13 @@ struct XerFinancialEditDialog::Impl {
         message->setWordWrap(true);
         body->addWidget(message);
         auto *actions = new QHBoxLayout;
-        preview = new QPushButton("검증·배분 미리보기", &dialog);
+        preview = new QPushButton(uiText("검증·배분 미리보기"), &dialog);
         preview->setObjectName("xerEditPreview");
-        submit = new QPushButton("미리본 집계·배분 제출", &dialog);
+        submit = new QPushButton(uiText("미리본 집계·배분 제출"), &dialog);
         submit->setObjectName("xerEditSubmit");
-        cancel = new QPushButton("준비 취소", &dialog);
+        cancel = new QPushButton(uiText("준비 취소"), &dialog);
         cancel->setObjectName("xerEditCancel");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         actions->addWidget(preview);
         actions->addWidget(submit);
         actions->addWidget(cancel);
@@ -326,7 +341,7 @@ struct XerFinancialEditDialog::Impl {
         QObject::connect(set, &QPushButton::clicked, &dialog, [this] {
             try {
                 saveDays();
-                message->setText("날짜·비중을 초안에 적용했습니다. 미리보기를 확인하세요.");
+                message->setText(uiText("날짜·비중을 초안에 적용했습니다. 미리보기를 확인하세요."));
                 invalidate();
             } catch (const std::exception &e) {
                 showEditorError(*message, e);
@@ -335,12 +350,12 @@ struct XerFinancialEditDialog::Impl {
         QObject::connect(equal, &QPushButton::clicked, &dialog, [this] {
             try {
                 if (selected < 0)
-                    throw std::runtime_error("재무기간 행을 먼저 선택하세요.");
+                    throw std::runtime_error(uiText("재무기간 행을 먼저 선택하세요."));
                 const auto &p = draft.periods.at(std::size_t(selected));
                 auto a = QDate::fromString(q(p.start.substr(0, 10)), Qt::ISODate),
                      b = QDate::fromString(q(p.finish.substr(0, 10)), Qt::ISODate);
                 if (!a.isValid() || !b.isValid() || a > b || a.daysTo(b) >= 366)
-                    throw std::runtime_error("균등 배분은 유효한 366일 이하 기간을 선택하세요.");
+                    throw std::runtime_error(uiText("균등 배분은 유효한 366일 이하 기간을 선택하세요."));
                 QStringList text;
                 for (; a <= b; a = a.addDays(1))
                     text << a.toString(Qt::ISODate) + ",1";
@@ -354,7 +369,7 @@ struct XerFinancialEditDialog::Impl {
             try {
                 const auto row = assignments->currentIndex().row();
                 if (row < 0)
-                    throw std::runtime_error("배정 누계 탭에서 배정을 선택하세요.");
+                    throw std::runtime_error(uiText("배정 누계 탭에서 배정을 선택하세요."));
                 const auto &a = draft.assignments.at(std::size_t(row));
                 XerFinancialPeriod p;
                 p.taskId = a.taskId;
@@ -373,7 +388,7 @@ struct XerFinancialEditDialog::Impl {
                             *p.actualMinor -= e.actualMinor.value_or(0);
                     }
                 if ((p.work && *p.work < 0) || (p.actualMinor && *p.actualMinor < 0) || (!p.work && !p.actualMinor))
-                    throw std::runtime_error("먼저 누계와 기간 합계를 확인하세요.");
+                    throw std::runtime_error(uiText("먼저 누계와 기간 합계를 확인하세요."));
                 auto proposal = draft;
                 proposal.periods.push_back(p);
                 validateXerFinancials(proposal);
@@ -389,10 +404,10 @@ struct XerFinancialEditDialog::Impl {
             try {
                 const auto row = tasks->currentIndex().row();
                 if (row < 0)
-                    throw std::runtime_error("작업 누계 탭에서 작업을 선택하세요.");
+                    throw std::runtime_error(uiText("작업 누계 탭에서 작업을 선택하세요."));
                 const auto &t = draft.tasks.at(std::size_t(row));
                 if (!t.actualMinor)
-                    throw std::runtime_error("먼저 작업 누계 AC를 입력하세요.");
+                    throw std::runtime_error(uiText("먼저 작업 누계 AC를 입력하세요."));
                 XerFinancialPeriod p;
                 p.taskId = t.id;
                 p.start = str(start->text().trimmed()) + " 00:00";
@@ -424,12 +439,13 @@ struct XerFinancialEditDialog::Impl {
                 if (control)
                     control->cancel();
                 prepared.reset();
-                message->setText("문서/저장 상태가 바뀌었습니다. 창을 다시 열어 최신 입력을 확인하세요.");
+                message->setText(uiText("문서/저장 상태가 바뀌었습니다. 창을 다시 열어 최신 입력을 확인하세요."));
                 controls();
             }
         });
         if (!current())
-            message->setText("현재 문서와 집계가 다릅니다. 파일 → XER 원본·현재 원장 병합에서 대조한 뒤 편집하세요.");
+            message->setText(
+                uiText("현재 문서와 집계가 다릅니다. 파일 → XER 원본·현재 원장 병합에서 대조한 뒤 편집하세요."));
         controls();
         dialog.resize(1100, 820);
         prepareEditorDialog(dialog);
@@ -460,7 +476,7 @@ struct XerFinancialEditDialog::Impl {
         if (prepared) {
             result->setRowCount(0);
         }
-        message->setText("초안이 변경되었습니다. 미리보기를 검증한 뒤 제출하세요.");
+        message->setText(uiText("초안이 변경되었습니다. 미리보기를 검증한 뒤 제출하세요."));
         prepared.reset();
         if (submit)
             submit->setEnabled(false);
@@ -488,7 +504,7 @@ struct XerFinancialEditDialog::Impl {
             bool ok = false;
             const auto w = fields.value(1).toLongLong(&ok);
             if (fields.size() != 2 || !ok || w < 1 || w > 1000000 || a.days.size() >= 1000)
-                throw std::runtime_error("날짜,양의 정수 비중(1~1000000)을 한 줄에 하나씩 입력하세요.");
+                throw std::runtime_error(uiText("날짜,양의 정수 비중(1~1000000)을 한 줄에 하나씩 입력하세요."));
             a.days.push_back({str(fields[0].trimmed()), w});
         }
         std::erase_if(allocations, [&](const auto &old) { return old.periodIndex == a.periodIndex; });
@@ -507,7 +523,7 @@ struct XerFinancialEditDialog::Impl {
             control = std::make_shared<CalculationControl>();
             busy = true;
             controls();
-            message->setText("집계 대사와 날짜 배분을 검증하고 있습니다…");
+            message->setText(uiText("집계 대사와 날짜 배분을 검증하고 있습니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Preview>>(&dialog);
             QObject::connect(watcher, &QFutureWatcher<std::shared_ptr<Preview>>::finished, &dialog, [this, watcher] {
                 auto p = watcher->result();
@@ -526,9 +542,9 @@ struct XerFinancialEditDialog::Impl {
                         (void)key;
                         const QStringList values{
                             taskNames[e.taskId] + " / " +
-                                (e.resourceId.empty() ? QString("작업 직접비") : resourceNames[e.resourceId]),
-                            q(e.date), e.workUnitMinutes ? QString::number(*e.workUnitMinutes) : "미보고",
-                            moneyui::format(e.actualMinor, draft.currency, "미보고")};
+                                (e.resourceId.empty() ? QString(uiText("작업 직접비")) : resourceNames[e.resourceId]),
+                            q(e.date), e.workUnitMinutes ? QString::number(*e.workUnitMinutes) : uiText("미보고"),
+                            moneyui::format(e.actualMinor, draft.currency, uiText("미보고"))};
                         for (int c = 0; c < 4; ++c)
                             result->setItem(row, c, new QTableWidgetItem(values[c]));
                         ++row;
@@ -539,15 +555,15 @@ struct XerFinancialEditDialog::Impl {
                         totals << q(t.name).left(60) + "=" + moneyui::format(t.actualMinor, draft.currency);
                     }
                     if (draft.tasks.size() > 3)
-                        totals << "전체 작업 누계는 작업 누계 AC 탭에서 확인";
-                    message->setText("검증 완료 · " + QString::number(row) +
-                                     "개 날짜 행 · 누계 AC(배분액 포함): " + totals.join(" / ") +
-                                     "\n기존 날짜는 정정하며 철회된 날짜는 미보고 기록으로 남깁니다.");
+                        totals << uiText("전체 작업 누계는 작업 누계 AC 탭에서 확인");
+                    message->setText(uiText("검증 완료 · ") + QString::number(row) +
+                                     uiText("개 날짜 행 · 누계 AC(배분액 포함): ") + totals.join(" / ") +
+                                     uiText("\n기존 날짜는 정정하며 철회된 날짜는 미보고 기록으로 남깁니다."));
                     tabs->setCurrentIndex(3);
                 } else {
                     prepared.reset();
                     message->setText(p->edit->failure() ? q(diagnosticMessage(*p->edit->failure()))
-                                                        : "취소되었거나 문서가 변경되어 제출하지 않았습니다.");
+                                                        : uiText("취소되었거나 문서가 변경되어 제출하지 않았습니다."));
                 }
                 controls();
             });
@@ -572,17 +588,17 @@ struct XerFinancialEditDialog::Impl {
         committing = false;
         prepared.reset();
         if (state == EditState::Applied) {
-            message->setText("집계·날짜 배분을 제출했습니다. 원본과 이전 보고는 보존됩니다.");
+            message->setText(uiText("집계·날짜 배분을 제출했습니다. 원본과 이전 보고는 보존됩니다."));
             dialog.accept();
         } else {
-            message->setText("문서 변경 또는 취소로 제출하지 않았습니다. 다시 열어 주세요.");
+            message->setText(uiText("문서 변경 또는 취소로 제출하지 않았습니다. 다시 열어 주세요."));
             controls();
         }
     }
 };
 XerFinancialEditDialog::XerFinancialEditDialog(Document &d, QWidget *parent) : QDialog(parent) {
     setObjectName("xerFinancialEditDialog");
-    setWindowTitle("XER 집계 편집·날짜별 배분");
+    setWindowTitle(uiText("XER 집계 편집·날짜별 배분"));
     impl_ = std::make_unique<Impl>(*this, d);
 }
 XerFinancialEditDialog::~XerFinancialEditDialog() = default;

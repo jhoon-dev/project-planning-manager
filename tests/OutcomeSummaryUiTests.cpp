@@ -60,13 +60,13 @@ class OutcomeSummaryUiTests : public QObject {
     Q_OBJECT
 private slots:
     void initTestCase() {
-        ppm::installUiTranslations(*qApp);
+        ppm::installUiTranslations(*qApp, ppm::UiLanguage::Korean);
     }
     void standardButtonsAreKoreanWithoutExternalTranslations() {
         const auto locale = QLocale();
         const auto restore = qScopeGuard([&] { QLocale::setDefault(locale); });
         QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
-        ppm::installUiTranslations(*qApp);
+        ppm::installUiTranslations(*qApp, ppm::UiLanguage::Korean);
         QDialogButtonBox buttons(QDialogButtonBox::Close | QDialogButtonBox::Save | QDialogButtonBox::Cancel |
                                  QDialogButtonBox::Ok | QDialogButtonBox::Apply);
         QCOMPARE(buttons.button(QDialogButtonBox::Close)->text(), QString("닫기"));

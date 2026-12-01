@@ -24,7 +24,7 @@ int main(int argc, char *argv[]) {
     try {
         recoveryWarnings = ppm::migrateApplicationStorage();
     } catch (const std::exception &error) {
-        QMessageBox::warning(nullptr, "PPM 데이터 이관", QString::fromUtf8(error.what()));
+        QMessageBox::warning(nullptr, ppm::uiText("PPM 데이터 이관"), QString::fromUtf8(error.what()));
         return 1;
     }
     ppm::restoreSandboxFolders();
@@ -35,9 +35,10 @@ int main(int argc, char *argv[]) {
     workspace.setUpdates(&updates);
     auto *window = workspace.newWindow();
     if (!recoveryWarnings.isEmpty()) {
-        auto *warning = new QMessageBox(QMessageBox::Warning, "이전 복구본 이관",
-                                        "이전 복구본을 이관하는 중 문제가 발생했습니다. 원본은 보존했습니다.",
-                                        QMessageBox::Ok, window);
+        auto *warning =
+            new QMessageBox(QMessageBox::Warning, ppm::uiText("이전 복구본 이관"),
+                            ppm::uiText("이전 복구본을 이관하는 중 문제가 발생했습니다. 원본은 보존했습니다."),
+                            QMessageBox::Ok, window);
         warning->setModal(false);
         warning->setAttribute(Qt::WA_DeleteOnClose);
         warning->setDetailedText(recoveryWarnings.join("\n\n"));

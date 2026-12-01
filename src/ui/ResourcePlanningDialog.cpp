@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ResourcePlanningDialog.h"
 #include "ui/EditorUi.h"
 #include "application/Document.h"
@@ -72,12 +73,13 @@ struct ResourcePlanningDialog::Impl {
     Impl(ResourcePlanningDialog &d, Document &document) : dialog(d), doc(document) {
         auto *layout = new QVBoxLayout(&dialog);
         auto *note = new QLabel(
-            "생산성은 물량/자원시간입니다. 단가·등급·가용량에서 추정하지 않습니다. 물량은 소수3자리이며 "
-            "필요 공수는1/100 자원분으로 올림합니다.\n고정 기간은 기간을 유지합니다. 고정 공수·단위의 단일 자원은 "
-            "배정률/곡선 유지와 기간 역산을 "
-            "선택할 수 있습니다. 다중 자원은 기간 유지로 선택 공수를 배분하며 다른 자원의 공수를 보존합니다.\n"
-            "계획만 편집하고 관측 원장·기준선·기존 시나리오는 유지합니다. 과거 산정/외부 곡선은 당시 정의이며 수동 "
-            "편집·달력 변경 뒤에는 다시 검토하세요.",
+            uiText(
+                "생산성은 물량/자원시간입니다. 단가·등급·가용량에서 추정하지 않습니다. 물량은 소수3자리이며 "
+                "필요 공수는1/100 자원분으로 올림합니다.\n고정 기간은 기간을 유지합니다. 고정 공수·단위의 단일 자원은 "
+                "배정률/곡선 유지와 기간 역산을 "
+                "선택할 수 있습니다. 다중 자원은 기간 유지로 선택 공수를 배분하며 다른 자원의 공수를 보존합니다.\n"
+                "계획만 편집하고 관측 원장·기준선·기존 시나리오는 유지합니다. 과거 산정/외부 곡선은 당시 정의이며 수동 "
+                "편집·달력 변경 뒤에는 다시 검토하세요."),
             &dialog);
         note->setWordWrap(true);
         layout->addWidget(note);
@@ -97,47 +99,47 @@ struct ResourcePlanningDialog::Impl {
         auto *form = new QFormLayout(production);
         resource = new QComboBox(production);
         resource->setObjectName("productivityResource");
-        form->addRow("생산성 정의 자원", resource);
+        form->addRow(uiText("생산성 정의 자원"), resource);
         unit = line("productivityUnit", 64);
         rate = line("productivityRate", 24);
         date = line("productivityDate", 10);
         reference = line("productivityReference");
-        form->addRow("물량 단위", unit);
-        form->addRow("자원1단위·1시간당 물량", rate);
-        form->addRow("기준일", date);
-        form->addRow("측정/가정 근거", reference);
+        form->addRow(uiText("물량 단위"), unit);
+        form->addRow(uiText("자원1단위·1시간당 물량"), rate);
+        form->addRow(uiText("기준일"), date);
+        form->addRow(uiText("측정/가정 근거"), reference);
         auto *rateButtons = new QWidget(production);
         auto *rateRow = new QHBoxLayout(rateButtons);
         rateRow->setContentsMargins(0, 0, 0, 0);
-        saveRate = new QPushButton("생산성 정의 저장", rateButtons);
+        saveRate = new QPushButton(uiText("생산성 정의 저장"), rateButtons);
         saveRate->setObjectName("saveProductivityRate");
         rateRow->addWidget(saveRate);
-        clearRate = new QPushButton("정의 해제", rateButtons);
+        clearRate = new QPushButton(uiText("정의 해제"), rateButtons);
         clearRate->setObjectName("clearProductivityRate");
         rateRow->addWidget(clearRate);
         form->addRow(rateButtons);
         quantity = line("productivityQuantity", 24);
-        form->addRow("선택 배정의 작업 물량", quantity);
-        keepDuration = new QCheckBox("현재 계산 기간 유지 · 필요 배정률로 반영", production);
+        form->addRow(uiText("선택 배정의 작업 물량"), quantity);
+        keepDuration = new QCheckBox(uiText("현재 계산 기간 유지 · 필요 배정률로 반영"), production);
         keepDuration->setObjectName("productivityKeepDuration");
         form->addRow(keepDuration);
-        clearEstimate = new QPushButton("선택 배정의 산정 기록만 해제", production);
+        clearEstimate = new QPushButton(uiText("선택 배정의 산정 기록만 해제"), production);
         clearEstimate->setObjectName("clearProductivityEstimate");
         form->addRow(clearEstimate);
-        tabs->addTab(production, "물량·생산성 → 계획 공수");
+        tabs->addTab(production, uiText("물량·생산성 → 계획 공수"));
         auto *curves = new QWidget(tabs);
         auto *curvesLayout = new QVBoxLayout(curves);
         preset = new QComboBox(curves);
         preset->setObjectName("nativeCurvePreset");
         preset->addItems({"MS Flat", "MS Back Loaded", "MS Front Loaded", "MS Double Peak", "MS Early Peak",
-                          "MS Late Peak", "MS Bell", "MS Turtle", "사용자 21지점"});
+                          "MS Late Peak", "MS Bell", "MS Turtle", uiText("사용자 21지점")});
         curvesLayout->addWidget(preset);
         curveName = line("nativeCurveName", 1024);
-        curveName->setPlaceholderText("곡선 이름 / 원본 정의 이름");
+        curveName->setPlaceholderText(uiText("곡선 이름 / 원본 정의 이름"));
         curvesLayout->addWidget(curveName);
         points = new QTableWidget(21, 2, curves);
         points->setObjectName("nativeCurvePoints");
-        points->setHorizontalHeaderLabels({"기간 지점(%)", "구간 공수 비중(%)"});
+        points->setHorizontalHeaderLabels({uiText("기간 지점(%)"), uiText("구간 공수 비중(%)")});
         points->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         for (int i = 0; i <= 20; ++i) {
             auto *x = new QTableWidgetItem(QString::number(i * 5));
@@ -146,17 +148,17 @@ struct ResourcePlanningDialog::Impl {
             points->setItem(i, 1, new QTableWidgetItem(i ? "5.00" : "0.00"));
         }
         curvesLayout->addWidget(points, 1);
-        auto *hint =
-            new QLabel("0% 지점은0, 나머지20개 비중의 합계는100%입니다. XML은 계획 시간대별 공수, XER은21지점 분포를 "
-                       "교환합니다. 시간대별 실제공수는 계획 곡선으로 채택하지 않습니다. P6 투영의 세부 배정률 차이는 "
-                       "교환 진단에 표시합니다.",
-                       curves);
+        auto *hint = new QLabel(
+            uiText("0% 지점은0, 나머지20개 비중의 합계는100%입니다. XML은 계획 시간대별 공수, XER은21지점 분포를 "
+                   "교환합니다. 시간대별 실제공수는 계획 곡선으로 채택하지 않습니다. P6 투영의 세부 배정률 차이는 "
+                   "교환 진단에 표시합니다."),
+            curves);
         hint->setWordWrap(true);
         curvesLayout->addWidget(hint);
-        clearCurve = new QPushButton("원본 곡선 기록만 해제 · 계획 구간 유지", curves);
+        clearCurve = new QPushButton(uiText("원본 곡선 기록만 해제 · 계획 구간 유지"), curves);
         clearCurve->setObjectName("clearNativeCurve");
         curvesLayout->addWidget(clearCurve);
-        tabs->addTab(curves, "외부 고유 곡선·21지점");
+        tabs->addTab(curves, uiText("외부 고유 곡선·21지점"));
         history = new QLabel(&dialog);
         history->setObjectName("resourcePlanningHistory");
         history->setWordWrap(true);
@@ -165,11 +167,11 @@ struct ResourcePlanningDialog::Impl {
         auto *common = new QFormLayout;
         reporter = line("resourcePlanningReporter", 1024);
         reason = line("resourcePlanningReason");
-        common->addRow("작성자", reporter);
-        common->addRow("적용 근거/사유", reason);
+        common->addRow(uiText("작성자"), reporter);
+        common->addRow(uiText("적용 근거/사유"), reason);
         layout->addLayout(common);
-        confirm =
-            new QCheckBox("원래/변경 계획 공수·기간과 산정/곡선 근거를 검토했고 계획 변경을 확인했습니다.", &dialog);
+        confirm = new QCheckBox(
+            uiText("원래/변경 계획 공수·기간과 산정/곡선 근거를 검토했고 계획 변경을 확인했습니다."), &dialog);
         confirm->setObjectName("resourcePlanningConfirm");
         layout->addWidget(confirm);
         message = new QLabel(&dialog);
@@ -178,13 +180,13 @@ struct ResourcePlanningDialog::Impl {
         message->setWordWrap(true);
         layout->addWidget(message);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-        reload = buttons->addButton("최신 문서 불러오기", QDialogButtonBox::ActionRole);
+        reload = buttons->addButton(uiText("최신 문서 불러오기"), QDialogButtonBox::ActionRole);
         reload->setObjectName("reloadResourcePlanning");
-        analyze = buttons->addButton("검산 미리보기", QDialogButtonBox::ActionRole);
+        analyze = buttons->addButton(uiText("검산 미리보기"), QDialogButtonBox::ActionRole);
         analyze->setObjectName("previewResourcePlanning");
-        submit = buttons->addButton("검토한 계획 적용", QDialogButtonBox::ActionRole);
+        submit = buttons->addButton(uiText("검토한 계획 적용"), QDialogButtonBox::ActionRole);
         submit->setObjectName("applyResourcePlanning");
-        cancel = buttons->addButton("계산 취소", QDialogButtonBox::ActionRole);
+        cancel = buttons->addButton(uiText("계산 취소"), QDialogButtonBox::ActionRole);
         cancel->setObjectName("cancelResourcePlanning");
         layout->addWidget(buttons);
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -241,7 +243,7 @@ struct ResourcePlanningDialog::Impl {
                 if (control)
                     control->cancel();
                 prepared.reset();
-                message->setText("문서·권한이 바뀌었습니다. 최신 문서를 불러와 다시 검토하세요.");
+                message->setText(uiText("문서·권한이 바뀌었습니다. 최신 문서를 불러와 다시 검토하세요."));
                 controls();
             }
         });
@@ -338,18 +340,18 @@ struct ResourcePlanningDialog::Impl {
             QString text;
             if (a->productivityEstimate) {
                 const auto &e = *a->productivityEstimate;
-                text = QString("저장 산정 · 물량 %1 %2 / 시간당 %3 · 공수 %4 h · %5 · %6\n")
+                text = QString(uiText("저장 산정 · 물량 %1 %2 / 시간당 %3 · 공수 %4 h · %5 · %6\n"))
                            .arg(e.quantityMilli / 1000.0)
                            .arg(q(e.rate.unit))
                            .arg(e.rate.quantityMilliPerHour / 1000.0)
                            .arg(q(plannedWorkHours(e.workUnitMinutes)),
-                                (e.application == "duration-rates-v1" ? QString("기간 유지")
-                                                                      : QString("배정률 유지·기간 역산")),
+                                (e.application == "duration-rates-v1" ? QString(uiText("기간 유지"))
+                                                                      : QString(uiText("배정률 유지·기간 역산"))),
                                 q(e.reason));
             }
             if (a->nativeCurve) {
                 const auto &c = *a->nativeCurve;
-                text += QString("보존 곡선 · %1 · 원본 ID %2 · %3 · 당시 기간 %4분/공수 %5 h")
+                text += QString(uiText("보존 곡선 · %1 · 원본 ID %2 · %3 · 당시 기간 %4분/공수 %5 h"))
                             .arg(q(c.source), q(c.externalId), q(c.name))
                             .arg(c.durationMinutes)
                             .arg(q(plannedWorkHours(c.workUnitMinutes)));
@@ -392,9 +394,10 @@ struct ResourcePlanningDialog::Impl {
         loadRate();
         loadAssignment();
         loading = false;
-        message->setText(doc.readOnly()
-                             ? "읽기 전용 · 생산성/원본 곡선/산정 기록 조회"
-                             : "생산성 정의는 기존 계획을 바꾸지 않습니다. 물량 또는 곡선을 검산한 뒤 적용하세요.");
+        message->setText(
+            doc.readOnly()
+                ? uiText("읽기 전용 · 생산성/원본 곡선/산정 기록 조회")
+                : uiText("생산성 정의는 기존 계획을 바꾸지 않습니다. 물량 또는 곡선을 검산한 뒤 적용하세요."));
         controls();
     }
     void commit() {
@@ -407,7 +410,7 @@ struct ResourcePlanningDialog::Impl {
         if (state == EditState::Applied || state == EditState::NoChange)
             load();
         else {
-            message->setText("문서·권한 변경/취소로 적용하지 않았습니다.");
+            message->setText(uiText("문서·권한 변경/취소로 적용하지 않았습니다."));
             controls();
         }
     }
@@ -442,11 +445,11 @@ struct ResourcePlanningDialog::Impl {
                          curveDecimal(rate->text(), 1000, 1000000000) != r->productivity->quantityMilliPerHour ||
                          date->text().toStdString() != r->productivity->effectiveDate ||
                          reference->text().trimmed().toStdString() != r->productivity->reference))
-                        throw AppError(
-                            Diagnostic{"RESOURCE_PLANNING_INVALID",
-                                       {"화면의 생산성 정의가 저장값과 다릅니다. 정의를 먼저 저장한 뒤 산정하세요."},
-                                       {},
-                                       "RESOURCE_PLANNING_INVALID"});
+                        throw AppError(Diagnostic{
+                            "RESOURCE_PLANNING_INVALID",
+                            {uiText("화면의 생산성 정의가 저장값과 다릅니다. 정의를 먼저 저장한 뒤 산정하세요.")},
+                            {},
+                            "RESOURCE_PLANNING_INVALID"});
                     s.quantityMilli = curveDecimal(quantity->text(), 1000, 1000000000);
                 }
                 if (action == "curve" && !clear) {
@@ -471,7 +474,7 @@ struct ResourcePlanningDialog::Impl {
             control = std::make_shared<CalculationControl>();
             busy = true;
             controls();
-            message->setText("계획 공수·달력·구간·보존 범위 검산 중…");
+            message->setText(uiText("계획 공수·달력·구간·보존 범위 검산 중…"));
             auto *watcher = new QFutureWatcher<Preview>(&dialog);
             const bool immediate = action == "rate" || clear;
             QObject::connect(watcher, &QFutureWatcher<Preview>::finished, &dialog, [this, watcher, immediate] {
@@ -479,7 +482,7 @@ struct ResourcePlanningDialog::Impl {
                 watcher->deleteLater();
                 busy = false;
                 if (!current() || control->cancelRequested.load()) {
-                    message->setText("문서 변경 또는 취소로 적용하지 않았습니다.");
+                    message->setText(uiText("문서 변경 또는 취소로 적용하지 않았습니다."));
                     controls();
                     return;
                 }
@@ -487,13 +490,13 @@ struct ResourcePlanningDialog::Impl {
                     showEditorError(*message, AppError(*result.edit->failure()));
                 else if (result.edit->state() == EditState::Ready || result.edit->state() == EditState::NoChange) {
                     prepared = result.edit;
-                    message->setText("검산 완료 · 아직 문서에 적용하지 않았습니다.\n" + result.summary);
+                    message->setText(uiText("검산 완료 · 아직 문서에 적용하지 않았습니다.\n") + result.summary);
                     if (immediate) {
                         commit();
                         return;
                     }
                 } else
-                    message->setText("검산을 취소했습니다.");
+                    message->setText(uiText("검산을 취소했습니다."));
                 controls();
             });
             watcher->setFuture(QtConcurrent::run([request = std::move(request), before, s, control = control,
@@ -505,11 +508,12 @@ struct ResourcePlanningDialog::Impl {
                         EvaluationScope scope(control);
                         const auto a = value(*before, s.taskId, s.resourceId),
                                    b = value(*out.edit->previewProject(), s.taskId, s.resourceId);
-                        out.summary = QString("선택 자원 계획 공수 %1 → %2 h · 계산 기간 %3 → %4분\n계획 완료 %5 → %6")
-                                          .arg(q(plannedWorkHours(a.work)), q(plannedWorkHours(b.work)))
-                                          .arg(a.duration)
-                                          .arg(b.duration)
-                                          .arg(a.finish, b.finish);
+                        out.summary =
+                            QString(uiText("선택 자원 계획 공수 %1 → %2 h · 계산 기간 %3 → %4분\n계획 완료 %5 → %6"))
+                                .arg(q(plannedWorkHours(a.work)), q(plannedWorkHours(b.work)))
+                                .arg(a.duration)
+                                .arg(b.duration)
+                                .arg(a.finish, b.finish);
                     } catch (const std::exception &e) {
                         out.summary = qErrorText(e);
                     }
@@ -524,7 +528,7 @@ struct ResourcePlanningDialog::Impl {
 };
 ResourcePlanningDialog::ResourcePlanningDialog(Document &doc, QWidget *parent) : QDialog(parent) {
     setObjectName("resourcePlanningDialog");
-    setWindowTitle("자원 생산성·외부 고유 곡선");
+    setWindowTitle(uiText("자원 생산성·외부 고유 곡선"));
     impl_ = std::make_unique<Impl>(*this, doc);
 }
 ResourcePlanningDialog::~ResourcePlanningDialog() = default;

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/AutoSaveController.h"
@@ -20,8 +21,10 @@ void MainWindow::updateHistoryActions() {
     const bool pending = editController_ && editController_->busy();
     undo_->setEnabled(pending || document_.canUndo());
     redo_->setEnabled(pending || document_.canRedo());
-    undo_->setText(document_.canUndo() ? "실행 취소: " + QString::fromStdString(document_.undoLabel()) : "실행 취소");
-    redo_->setText(document_.canRedo() ? "다시 실행: " + QString::fromStdString(document_.redoLabel()) : "다시 실행");
+    undo_->setText(document_.canUndo() ? uiText("실행 취소: ") + QString::fromStdString(document_.undoLabel())
+                                       : uiText("실행 취소"));
+    redo_->setText(document_.canRedo() ? uiText("다시 실행: ") + QString::fromStdString(document_.redoLabel())
+                                       : uiText("다시 실행"));
     undo_->setToolTip(QString::fromStdString(document_.historyNotice()));
     redo_->setToolTip(QString::fromStdString(document_.historyNotice()));
     setWindowModified(document_.dirty());
@@ -32,16 +35,16 @@ void MainWindow::updateHistoryActions() {
                                  !document_.readOnly());
 }
 void MainWindow::setupRecovery(JsonRecoveryStore *store) {
-    auto *menu = menuBar()->addMenu("자동 저장·복구(&A)");
+    auto *menu = menuBar()->addMenu(uiText("자동 저장·복구(&A)"));
     connect(menu, &QMenu::aboutToShow, this, &MainWindow::commitPendingCell);
-    autosaveEnabled_ = menu->addAction("자동복구 저장 사용");
+    autosaveEnabled_ = menu->addAction(uiText("자동복구 저장 사용"));
     autosaveEnabled_->setCheckable(true);
     autosaveEnabled_->setObjectName("autosaveEnabled");
-    autosaveNow_ = menu->addAction("복구본 지금 저장");
+    autosaveNow_ = menu->addAction(uiText("복구본 지금 저장"));
     autosaveNow_->setObjectName("autosaveNow");
-    auto *interval = menu->addAction("자동 저장 간격…");
+    auto *interval = menu->addAction(uiText("자동 저장 간격…"));
     interval->setObjectName("autosaveInterval");
-    recover_ = menu->addAction("복구본 선택…");
+    recover_ = menu->addAction(uiText("복구본 선택…"));
     recover_->setObjectName("recoverDocuments");
     autosaveStatus_ = new QLabel;
     autosaveStatus_->setObjectName("autosaveStatus");
@@ -53,7 +56,7 @@ void MainWindow::setupRecovery(JsonRecoveryStore *store) {
     interval->setEnabled(store);
     recover_->setEnabled(store);
     if (!store) {
-        autosaveStatus_->setText("자동복구 저장 미연결");
+        autosaveStatus_->setText(uiText("자동복구 저장 미연결"));
         return;
     }
     recoveryStore_ = std::make_unique<JsonRecoveryStore>(*store);
@@ -76,9 +79,9 @@ void MainWindow::setupRecovery(JsonRecoveryStore *store) {
     connect(autosaveNow_, &QAction::triggered, this, [this] { runAfterEdit([this] { autosave_->checkpointNow(); }); });
     connect(interval, &QAction::triggered, this, [this] {
         bool ok = false;
-        auto value =
-            QInputDialog::getInt(this, "자동 저장 간격", "변경 중 자동 저장 요청 간격(초) · 멈춘 뒤 2초에도 저장",
-                                 autosave_->intervalMs() / 1000, 5, 300, 5, &ok);
+        auto value = QInputDialog::getInt(this, uiText("자동 저장 간격"),
+                                          uiText("변경 중 자동 저장 요청 간격(초) · 멈춘 뒤 2초에도 저장"),
+                                          autosave_->intervalMs() / 1000, 5, 300, 5, &ok);
         if (ok) {
             autosave_->setIntervalMs(value * 1000);
             applicationSettings().setValue("recovery/intervalSeconds", value);
@@ -100,14 +103,14 @@ void MainWindow::showRecovery(bool startup) {
             auto result = watcher->result();
             watcher->deleteLater();
             if (!result.error.isEmpty()) {
-                autosaveStatus_->setText("복구본 검색 실패: " + result.error);
+                autosaveStatus_->setText(uiText("복구본 검색 실패: ") + result.error);
                 return;
             }
             if (result.scan.candidates.empty())
                 return;
             if (QApplication::activeModalWidget() || editController_->busy()) {
-                recover_->setText(QString("복구본 선택… (%1세대)").arg(result.scan.candidates.size()));
-                statusBar()->showMessage("이전 복구본이 있습니다. 자동 저장·복구 메뉴에서 확인하세요.");
+                recover_->setText(QString(uiText("복구본 선택… (%1세대)")).arg(result.scan.candidates.size()));
+                statusBar()->showMessage(uiText("이전 복구본이 있습니다. 자동 저장·복구 메뉴에서 확인하세요."));
                 return;
             }
             RecoveryDialog dialog(*recoveryStore_, this, std::move(result.scan));

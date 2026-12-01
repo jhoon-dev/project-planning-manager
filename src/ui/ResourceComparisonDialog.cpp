@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/ResourceComparisonDialog.h"
 #include "ui/LevelingWitnessDialog.h"
@@ -50,11 +51,11 @@ QString work(std::int64_t n) {
     return QString::number(double(n) / 6000, 'f', 2);
 }
 QString state(CalculationStatus s) {
-    return s == CalculationStatus::Cancelled    ? "취소"
-           : s == CalculationStatus::Stale      ? "오래된 결과"
-           : s == CalculationStatus::Valid      ? "배정 자원 검증 통과"
-           : s == CalculationStatus::Incomplete ? "미정 / 입력 불완전"
-                                                : "과부하 / 배치 불가";
+    return s == CalculationStatus::Cancelled    ? uiText("취소")
+           : s == CalculationStatus::Stale      ? uiText("오래된 결과")
+           : s == CalculationStatus::Valid      ? uiText("배정 자원 검증 통과")
+           : s == CalculationStatus::Incomplete ? uiText("미정 / 입력 불완전")
+                                                : uiText("과부하 / 배치 불가");
 }
 QTableWidget *table(QWidget *parent, const char *name, const QStringList &columns) {
     auto *t = new QTableWidget(0, columns.size(), parent);
@@ -77,25 +78,25 @@ void fillLoad(QTableWidget *t, const Project &p, const ResourceLoad &load) {
         QStringList assigned;
         for (const auto &id : d.taskIds)
             assigned << tasks.at(id);
-        QString ratio = d.capacityVaries   ? "기간 내 변동"
-                        : !d.capacity      ? "미정"
-                        : *d.capacity == 0 ? "가용 0%"
+        QString ratio = d.capacityVaries   ? uiText("기간 내 변동")
+                        : !d.capacity      ? uiText("미정")
+                        : *d.capacity == 0 ? uiText("가용 0%")
                                            : QString::number(double(d.peakUnits) / *d.capacity * 100, 'f', 1) + "%";
         QStringList values{resources.at(d.resourceId),
                            qs(d.date),
-                           d.capacityVaries ? (d.capacity ? "기간 내 변동" : "변동·미정 포함")
-                           : d.capacity     ? QString::number(*d.capacity) + "%"
-                                            : "미정",
+                           d.capacityVaries ? (d.capacity ? uiText("기간 내 변동") : uiText("변동·미정 포함"))
+                           : d.capacity ? QString::number(*d.capacity) + "%"
+                                        : uiText("미정"),
                            work(d.demandUnitMinutes),
                            QString::number(d.peakUnits) + "%",
                            ratio,
-                           d.capacity ? hours(d.overloadMinutes) : "미정",
-                           d.capacity ? work(d.excessUnitMinutes) : "미정",
+                           d.capacity ? hours(d.overloadMinutes) : uiText("미정"),
+                           d.capacity ? work(d.excessUnitMinutes) : uiText("미정"),
                            assigned.join(", ")};
         for (int c = 0; c < values.size(); ++c) {
             auto *item = new QTableWidgetItem(values[c]);
             item->setData(Qt::UserRole, qs(d.resourceId));
-            item->setToolTip("자원 ID: " + qs(d.resourceId));
+            item->setToolTip(uiText("자원 ID: ") + qs(d.resourceId));
             if (!d.capacity) {
                 item->setBackground(QColor("#fff2c6"));
                 item->setForeground(QColor("#4d3a00"));
@@ -115,9 +116,9 @@ std::int64_t overload(const ResourceLoad &l) {
 }
 QString overloadText(const ResourceLoad &l) {
     if (l.days.empty() && l.status != CalculationStatus::Valid)
-        return "미정 · 유효한 부하 없음";
+        return uiText("미정 · 유효한 부하 없음");
     return std::any_of(l.days.begin(), l.days.end(), [](const auto &d) { return !d.capacity; })
-               ? "미정 (알려진 구간 " + hours(overload(l)) + "h)"
+               ? uiText("미정 (알려진 구간 ") + hours(overload(l)) + "h)"
                : hours(overload(l)) + "h";
 }
 struct Computed {
@@ -132,13 +133,13 @@ struct Computed {
 ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *parent, const std::string &baselineId)
     : QDialog(parent), document_(doc), sourceSession_(doc.sessionGeneration()) {
     setObjectName("resourceComparisonDialog");
-    setWindowTitle("기간별 자원 부하 · 평준화 시나리오 비교");
+    setWindowTitle(uiText("기간별 자원 부하 · 평준화 시나리오 비교"));
     resize(1480, 850);
     auto *layout = new QVBoxLayout(this);
     baseline_ = new QComboBox(this);
     baseline_->setObjectName("levelingBaseline");
-    baseline_->setAccessibleName("완료일 편차 기준선");
-    baseline_->addItem("기준선 없음 · 완료일 편차 미정", QString{});
+    baseline_->setAccessibleName(uiText("완료일 편차 기준선"));
+    baseline_->addItem(uiText("기준선 없음 · 완료일 편차 미정"), QString{});
     for (const auto &base : doc.project()->baselines)
         baseline_->addItem("v" + QString::number(base.version) + " · " + qs(base.name), qs(base.id));
     baseline_->setCurrentIndex(std::max(0, baseline_->findData(qs(baselineId))));
@@ -147,47 +148,47 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
     layout->addLayout(sources);
     sourceChoice_ = new QComboBox(this);
     sourceChoice_->setObjectName("levelingSource");
-    sourceChoice_->addItem("현재 입력 → 새 시나리오 A", QString{});
+    sourceChoice_->addItem(uiText("현재 입력 → 새 시나리오 A"), QString{});
     otherChoice_ = new QComboBox(this);
     otherChoice_->setObjectName("levelingOther");
-    otherChoice_->addItem("B 비교 없음", QString{});
+    otherChoice_->addItem(uiText("B 비교 없음"), QString{});
     for (const auto &s : doc.project()->scenarios) {
         auto label = qs(s.name) + " · rev " + QString::number(s.inputRevision) + " · " + qs(s.createdAt);
         sourceChoice_->addItem(label, qs(s.id));
         otherChoice_->addItem(label, qs(s.id));
     }
-    sources->addWidget(new QLabel("A 입력", this));
+    sources->addWidget(new QLabel(uiText("A 입력"), this));
     sources->addWidget(sourceChoice_, 1);
-    sources->addWidget(new QLabel("저장된 B", this));
+    sources->addWidget(new QLabel(uiText("저장된 B"), this));
     sources->addWidget(otherChoice_, 1);
     auto *controls = new QHBoxLayout;
     layout->addLayout(controls);
     priority_ = new QComboBox(this);
     priority_->setObjectName("levelingPriority");
-    priority_->addItem("작업 행 순서", "task-order");
-    priority_->addItem("짧은 잔여 기간 우선", "shortest-first");
-    priority_->addItem("긴 잔여 기간 우선", "longest-first");
-    priority_->addItem("총여유 작은 작업 우선", "least-float-first");
-    priority_->addItem("마감일 빠른 작업 우선", "deadline-first");
+    priority_->addItem(uiText("작업 행 순서"), "task-order");
+    priority_->addItem(uiText("짧은 잔여 기간 우선"), "shortest-first");
+    priority_->addItem(uiText("긴 잔여 기간 우선"), "longest-first");
+    priority_->addItem(uiText("총여유 작은 작업 우선"), "least-float-first");
+    priority_->addItem(uiText("마감일 빠른 작업 우선"), "deadline-first");
     horizon_ = new QSpinBox(this);
     horizon_->setObjectName("levelingHorizon");
     horizon_->setRange(1, 5200);
     horizon_->setValue(260);
-    horizon_->setSuffix(" 근무일");
-    controls->addWidget(new QLabel("준비된 작업 중 우선순위", this));
+    horizon_->setSuffix(uiText(" 근무일"));
+    controls->addWidget(new QLabel(uiText("준비된 작업 중 우선순위"), this));
     controls->addWidget(priority_);
-    controls->addWidget(new QLabel("계획 시작부터 탐색 범위", this));
+    controls->addWidget(new QLabel(uiText("계획 시작부터 탐색 범위"), this));
     controls->addWidget(horizon_);
-    auto *run = new QPushButton("부하 계산 / 평준화 비교", this);
+    auto *run = new QPushButton(uiText("부하 계산 / 평준화 비교"), this);
     run->setObjectName("runLeveling");
     controls->addWidget(run);
-    witnessA_ = new QPushButton("A 총여유 근거", this);
+    witnessA_ = new QPushButton(uiText("A 총여유 근거"), this);
     witnessA_->setObjectName("showLevelingWitnessA");
-    witnessB_ = new QPushButton("B 총여유 근거", this);
+    witnessB_ = new QPushButton(uiText("B 총여유 근거"), this);
     witnessB_->setObjectName("showLevelingWitnessB");
     for (auto *button : {witnessA_, witnessB_}) {
         button->setEnabled(false);
-        button->setToolTip("구간 재분할의 검증된 증인이 있는 계산 결과에서 열 수 있습니다.");
+        button->setToolTip(uiText("구간 재분할의 검증된 증인이 있는 계산 결과에서 열 수 있습니다."));
         controls->addWidget(button);
     }
     controls->addStretch();
@@ -206,10 +207,10 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
     layout->addWidget(outcomes_);
     auto *summaryLinks = new QHBoxLayout;
     auto *advanced = new QToolButton(this);
-    advanced->setText("계산 출처·전체 진단 펼치기");
+    advanced->setText(uiText("계산 출처·전체 진단 펼치기"));
     advanced->setObjectName("levelingAdvanced");
     advanced->setCheckable(true);
-    auto *history = new QPushButton("채택·해제 이력…", this);
+    auto *history = new QPushButton(uiText("채택·해제 이력…"), this);
     history->setObjectName("levelingHistory");
     summaryLinks->addWidget(history);
     summaryLinks->addWidget(advanced);
@@ -219,19 +220,21 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
     tabs->setObjectName("resourceTabs");
     layout->addWidget(tabs, 1);
     tasks_ = table(this, "levelingTasks",
-                   {"작업", "원본 시작", "원본 완료", "A 시작", "A 완료", "잔여 시작 지연(h)", "B 시작", "B 완료",
-                    "실제 날짜", "A 총여유(h)", "A 자유여유(h)", "A 임계/상태"});
-    tabs->addTab(tasks_, "일정 비교");
-    const QStringList columns{"자원",        "날짜",           "가용량",       "수요 공수(h)", "최대 배정률",
-                              "최대 사용률", "과부하 시간(h)", "초과 공수(h)", "작업"};
+                   {uiText("작업"), uiText("원본 시작"), uiText("원본 완료"), uiText("A 시작"), uiText("A 완료"),
+                    uiText("잔여 시작 지연(h)"), uiText("B 시작"), uiText("B 완료"), uiText("실제 날짜"),
+                    uiText("A 총여유(h)"), uiText("A 자유여유(h)"), uiText("A 임계/상태")});
+    tabs->addTab(tasks_, uiText("일정 비교"));
+    const QStringList columns{uiText("자원"),           uiText("날짜"),         uiText("가용량"),
+                              uiText("수요 공수(h)"),   uiText("최대 배정률"),  uiText("최대 사용률"),
+                              uiText("과부하 시간(h)"), uiText("초과 공수(h)"), uiText("작업")};
     before_ = table(this, "loadBefore", columns);
-    tabs->addTab(before_, "A 원본 부하");
+    tabs->addTab(before_, uiText("A 원본 부하"));
     after_ = table(this, "loadAfter", columns);
-    tabs->addTab(after_, "A 평준화 후");
+    tabs->addTab(after_, uiText("A 평준화 후"));
     other_ = table(this, "loadOther", columns);
-    tabs->addTab(other_, "B 평준화 후");
+    tabs->addTab(other_, uiText("B 평준화 후"));
     current_ = table(this, "loadCurrent", columns);
-    tabs->addTab(current_, "현재 적용 부하");
+    tabs->addTab(current_, uiText("현재 적용 부하"));
     diagnostics_ = new QPlainTextEdit(this);
     diagnostics_->setObjectName("levelingDiagnostics");
     diagnostics_->setReadOnly(true);
@@ -247,20 +250,21 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
         LevelingDecisionDialog dialog(document_, this);
         dialog.exec();
     });
-    auto *note = new QLabel("전체 작업 범위 · 작업 유형/공수와 수동 분할·작업/자원 달력 준수 · 자원에 따른 자동 추가 "
-                            "분할 없음 · 원본보다 앞당기지 않음 · 같은 우선순위는 행 순서\n상태일 설정 시 잔여 수요만 "
-                            "비교하고 실제 날짜는 고정합니다. 부하 공수는 자원별 인시/장비시입니다. 부하 표는 수요가 "
-                            "있는 날짜만 표시합니다. 여유·임계의 구간 유지/재생성 기준과 작업별 재배치 증인, "
-                            "미산정 사유는 진단에서 확인하세요.",
-                            this);
+    auto *note =
+        new QLabel(uiText("전체 작업 범위 · 작업 유형/공수와 수동 분할·작업/자원 달력 준수 · 자원에 따른 자동 추가 "
+                          "분할 없음 · 원본보다 앞당기지 않음 · 같은 우선순위는 행 순서\n상태일 설정 시 잔여 수요만 "
+                          "비교하고 실제 날짜는 고정합니다. 부하 공수는 자원별 인시/장비시입니다. 부하 표는 수요가 "
+                          "있는 날짜만 표시합니다. 여유·임계의 구간 유지/재생성 기준과 작업별 재배치 증인, "
+                          "미산정 사유는 진단에서 확인하세요."),
+                   this);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *saveRow = new QHBoxLayout;
     layout->addLayout(saveRow);
     name_ = new QLineEdit(this);
     name_->setObjectName("scenarioName");
-    name_->setPlaceholderText("보존할 시나리오 이름");
-    save_ = new QPushButton("A 입력·정책을 새 시나리오로 보존", this);
+    name_->setPlaceholderText(uiText("보존할 시나리오 이름"));
+    save_ = new QPushButton(uiText("A 입력·정책을 새 시나리오로 보존"), this);
     save_->setObjectName("saveScenario");
     save_->setEnabled(false);
     saveRow->addWidget(name_, 1);
@@ -268,13 +272,13 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
     auto *adoption = new QHBoxLayout;
     reason_ = new QLineEdit(this);
     reason_->setObjectName("levelingReason");
-    reason_->setPlaceholderText("채택 사유 (필수)");
-    adopt_ = new QPushButton("A 결과를 현재 일정으로 채택", this);
+    reason_->setPlaceholderText(uiText("채택 사유 (필수)"));
+    adopt_ = new QPushButton(uiText("A 결과를 현재 일정으로 채택"), this);
     adopt_->setObjectName("adoptLeveling");
     adopt_->setEnabled(false);
-    release_ = new QPushButton("채택 해제", this);
+    release_ = new QPushButton(uiText("채택 해제"), this);
     release_->setObjectName("clearLeveling");
-    cancel_ = new QPushButton("계산 / 제출 취소", this);
+    cancel_ = new QPushButton(uiText("계산 / 제출 취소"), this);
     cancel_->setObjectName("cancelLeveling");
     cancel_->setEnabled(false);
     layout->addWidget(reason_);
@@ -282,7 +286,7 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
     adoption->addWidget(release_);
     adoption->addWidget(cancel_);
     adoption->addStretch();
-    auto *close = new QPushButton("닫기", this);
+    auto *close = new QPushButton(uiText("닫기"), this);
     adoption->addWidget(close);
     layout->addLayout(adoption);
     connect(adopt_, &QPushButton::clicked, this, [this] { applySelection(false); });
@@ -321,11 +325,11 @@ ResourceComparisonDialog::ResourceComparisonDialog(Document &doc, QWidget *paren
             closeWitnesses();
             witnessA_->setEnabled(false);
             witnessB_->setEnabled(false);
-            witnessA_->setToolTip("문서가 변경되었습니다. 평준화 비교를 다시 계산하세요.");
+            witnessA_->setToolTip(uiText("문서가 변경되었습니다. 평준화 비교를 다시 계산하세요."));
             witnessB_->setToolTip(witnessA_->toolTip());
             outcomes_->setRowCount(0);
             outcomeState_->setText(
-                "입력이 변경되어 이전 비교는 오래됐습니다. 부하 계산 / 평준화 비교를 다시 실행하세요.");
+                uiText("입력이 변경되어 이전 비교는 오래됐습니다. 부하 계산 / 평준화 비교를 다시 실행하세요."));
             adopt_->setEnabled(false);
             save_->setEnabled(false);
         }
@@ -359,10 +363,11 @@ void ResourceComparisonDialog::invalidate() {
     other_->setRowCount(0);
     current_->setRowCount(0);
     diagnostics_->clear();
-    summary_->setText("조건을 변경했습니다. 부하 계산 / 평준화 비교를 실행하세요.");
+    summary_->setText(uiText("조건을 변경했습니다. 부하 계산 / 평준화 비교를 실행하세요."));
     outcomes_->setRowCount(0);
-    outcomeState_->setText((document_.project() ? outcomeAdoption(*document_.project()) : QString("프로젝트 없음")) +
-                           "\n조건 변경 · 비교를 다시 계산하세요.");
+    outcomeState_->setText(
+        (document_.project() ? outcomeAdoption(*document_.project()) : QString(uiText("프로젝트 없음"))) +
+        uiText("\n조건 변경 · 비교를 다시 계산하세요."));
 }
 void ResourceComparisonDialog::recalculate() {
     if (posting_ || !document_.project())
@@ -393,8 +398,8 @@ void ResourceComparisonDialog::recalculate() {
     horizon_->setEnabled(selected.empty());
     auto priority = str(priority_->currentData().toString());
     int horizon = horizon_->value();
-    summary_->setText("자원 수요·시나리오 계산 중…");
-    outcomeState_->setText(outcomeAdoption(current) + "\n완료일·부하 비교 계산 중…");
+    summary_->setText(uiText("자원 수요·시나리오 계산 중…"));
+    outcomeState_->setText(outcomeAdoption(current) + uiText("\n완료일·부하 비교 계산 중…"));
     auto *watcher = new QFutureWatcher<Computed>(this);
     connect(
         watcher, &QFutureWatcher<Computed>::finished, this,
@@ -412,7 +417,7 @@ void ResourceComparisonDialog::recalculate() {
             if (!document_.project() || document_.sessionGeneration() != session ||
                 document_.project()->documentId != current.documentId ||
                 document_.project()->revision != current.revision) {
-                summary_->setText("계산 중 문서가 변경되었습니다. 다시 계산하세요.");
+                summary_->setText(uiText("계산 중 문서가 변경되었습니다. 다시 계산하세요."));
                 outcomeState_->setText(summary_->text());
                 return;
             }
@@ -433,40 +438,42 @@ void ResourceComparisonDialog::recalculate() {
                     for (const auto &resource : snapshot.resources)
                         if (resource.id == d.resourceId)
                             totals[resource.type] += d.demandUnitMinutes;
-                return "인력 " + work(totals["labor"]) + " 인시 · 장비 " + work(totals["equipment"]) + " 장비시";
+                return uiText("인력 ") + work(totals["labor"]) + uiText(" 인시 · 장비 ") + work(totals["equipment"]) +
+                       uiText(" 장비시");
             };
             QString summary =
-                "A 원본 rev " + QString::number(snapshot.revision) + " · " + qs(snapshot.documentId) + " · " +
-                (snapshot.statusAt ? "잔여 예측 / 상태일 " + qs(*snapshot.statusAt) : "계획") + "\n완료: 원본 " +
-                finish(r.original) + " → A " + finish(r.leveled) + " · " +
+                uiText("A 원본 rev ") + QString::number(snapshot.revision) + " · " + qs(snapshot.documentId) + " · " +
+                (snapshot.statusAt ? uiText("잔여 예측 / 상태일 ") + qs(*snapshot.statusAt) : uiText("계획")) +
+                uiText("\n완료: 원본 ") + finish(r.original) + " → A " + finish(r.leveled) + " · " +
                 state(r.leveled.status == CalculationStatus::Valid ? r.after.status : r.leveled.status) +
-                "\n배정 작업 " + QString::number(r.before.assignedTasks) + "/" + QString::number(r.before.totalTasks) +
-                " · 자원별 과부하 시간 합계 " + overloadText(r.before) + " → " +
-                (r.leveled.status == CalculationStatus::Valid ? overloadText(r.after) : "—") + " · 수요 " +
-                units(r.before) + (r.leveled.status == CalculationStatus::Valid ? " → " + units(r.after) : "") +
-                "\n정책 " + qs(r.leveled.calculationPolicy) + " · 탐색 " + QString::number(r.horizonWorkDays) +
-                " 기본 달력 근무일 · 채택은 검증 후 명시 적용 · 일정 입력 변경 시 채택 해제";
+                uiText("\n배정 작업 ") + QString::number(r.before.assignedTasks) + "/" +
+                QString::number(r.before.totalTasks) + uiText(" · 자원별 과부하 시간 합계 ") + overloadText(r.before) +
+                " → " + (r.leveled.status == CalculationStatus::Valid ? overloadText(r.after) : "—") +
+                uiText(" · 수요 ") + units(r.before) +
+                (r.leveled.status == CalculationStatus::Valid ? " → " + units(r.after) : "") + uiText("\n정책 ") +
+                qs(r.leveled.calculationPolicy) + uiText(" · 탐색 ") + QString::number(r.horizonWorkDays) +
+                uiText(" 기본 달력 근무일 · 채택은 검증 후 명시 적용 · 일정 입력 변경 시 채택 해제");
             if (snapshot.progressPolicy)
-                summary += "\n진척 정책 " + qs(snapshot.progressPolicy->policy) + " · 담당자 " +
+                summary += uiText("\n진척 정책 ") + qs(snapshot.progressPolicy->policy) + uiText(" · 담당자 ") +
                            qs(snapshot.progressPolicy->adoptedBy) + " · " + qs(snapshot.progressPolicy->reason) +
-                           (snapshot.statusAt ? "" : " · 비활성");
+                           (snapshot.statusAt ? "" : uiText(" · 비활성"));
             if (current.planLeveling || current.remainingLeveling)
-                summary += "\n현재 " + QString(current.planLeveling ? "계획" : "잔여 예측") +
-                           " 평준화 채택 중 · 비교 원본은 채택 전 논리 일정";
+                summary += uiText("\n현재 ") + QString(current.planLeveling ? uiText("계획") : uiText("잔여 예측")) +
+                           uiText(" 평준화 채택 중 · 비교 원본은 채택 전 논리 일정");
             if (!sameLevelingSource(snapshot, current))
-                summary += "\nA 입력이 현재 일정과 다릅니다. 현재 일정으로 직접 채택할 수 없습니다.";
+                summary += uiText("\nA 입력이 현재 일정과 다릅니다. 현재 일정으로 직접 채택할 수 없습니다.");
             if (computed.other && computed.otherProject) {
                 summary +=
-                    "\nB 원본 rev " + QString::number(computed.otherProject->revision) + " · " +
+                    uiText("\nB 원본 rev ") + QString::number(computed.otherProject->revision) + " · " +
                     qs(computed.other->priority) + " / " + QString::number(computed.other->horizonWorkDays) +
-                    " 근무일 · 완료 " + finish(computed.other->leveled) + " · " +
+                    uiText(" 근무일 · 완료 ") + finish(computed.other->leveled) + " · " +
                     state(computed.other->leveled.status == CalculationStatus::Valid ? computed.other->after.status
                                                                                      : computed.other->leveled.status);
                 if (static_cast<const PlanInput &>(snapshot) !=
                         static_cast<const PlanInput &>(*computed.otherProject) ||
                     snapshot.statusAt != computed.otherProject->statusAt ||
                     snapshot.progress != computed.otherProject->progress)
-                    summary += " · A/B 입력이 다릅니다: 우선순위만의 효과로 해석할 수 없습니다.";
+                    summary += uiText(" · A/B 입력이 다릅니다: 우선순위만의 효과로 해석할 수 없습니다.");
             }
             summary_->setText(summary);
             const auto *baseline = outcomeBaseline(current, str(baseline_->currentData().toString()));
@@ -478,24 +485,25 @@ void ResourceComparisonDialog::recalculate() {
             const bool matches = same && active && active->priority == r.priority &&
                                  active->horizonWorkDays == r.horizonWorkDays && active->policy == candidatePolicy_;
             outcomes_->setRowCount(0);
-            outcomeState_->setText(outcomeAdoption(current) + "\n" + outcomeCoverage(current) +
-                                   QString("\nA: %1 · 배정 작업 %2/%3 · 행 선택 → 해당 일정/부하 탭 · 편차는 기준선 "
-                                           "달력 근무시간 (+지연 / −앞당김)")
-                                       .arg(same ? "현재 입력과 같음" : "현재 입력과 다름 · 직접 채택 불가")
-                                       .arg(r.before.assignedTasks)
-                                       .arg(r.before.totalTasks));
-            outcomeRow(outcomes_, "선택 기준선", baseFinish, calendar, baseFinish, {},
-                       baseline ? "승인·동결 계획" : "기준선 없음", "별도 검증 필요");
-            outcomeRow(outcomes_, "A 조정 전", originalFinish, calendar, baseFinish, originalFinish,
-                       snapshot.statusAt ? "잔여 논리 예측" : "논리 계획", overloadText(r.before));
-            outcomeRow(outcomes_, "현재 적용 일정", outcomeFinish(computed.applied), calendar, baseFinish,
+            outcomeState_->setText(
+                outcomeAdoption(current) + "\n" + outcomeCoverage(current) +
+                QString(uiText("\nA: %1 · 배정 작업 %2/%3 · 행 선택 → 해당 일정/부하 탭 · 편차는 기준선 "
+                               "달력 근무시간 (+지연 / −앞당김)"))
+                    .arg(same ? uiText("현재 입력과 같음") : uiText("현재 입력과 다름 · 직접 채택 불가"))
+                    .arg(r.before.assignedTasks)
+                    .arg(r.before.totalTasks));
+            outcomeRow(outcomes_, uiText("선택 기준선"), baseFinish, calendar, baseFinish, {},
+                       baseline ? uiText("승인·동결 계획") : uiText("기준선 없음"), uiText("별도 검증 필요"));
+            outcomeRow(outcomes_, uiText("A 조정 전"), originalFinish, calendar, baseFinish, originalFinish,
+                       snapshot.statusAt ? uiText("잔여 논리 예측") : uiText("논리 계획"), overloadText(r.before));
+            outcomeRow(outcomes_, uiText("현재 적용 일정"), outcomeFinish(computed.applied), calendar, baseFinish,
                        same ? originalFinish : std::nullopt, state(computed.appliedLoad.status),
                        outcomeLoad(computed.appliedLoad));
-            outcomeRow(outcomes_, "검토 후보 A", outcomeFinish(r.leveled), calendar, baseFinish, originalFinish,
+            outcomeRow(outcomes_, uiText("검토 후보 A"), outcomeFinish(r.leveled), calendar, baseFinish, originalFinish,
                        state(r.leveled.status == CalculationStatus::Valid ? r.after.status : r.leveled.status) +
-                           (matches ? " · 현재 채택 설정과 일치"
-                            : same  ? " · 미채택 후보"
-                                    : " · 현재 입력과 다름"),
+                           (matches ? uiText(" · 현재 채택 설정과 일치")
+                            : same  ? uiText(" · 미채택 후보")
+                                    : uiText(" · 현재 입력과 다름")),
                        r.leveled.status == CalculationStatus::Valid ? overloadText(r.after) : "—");
             if (computed.other && computed.otherProject) {
                 const bool equalInput = static_cast<const PlanInput &>(snapshot) ==
@@ -503,11 +511,11 @@ void ResourceComparisonDialog::recalculate() {
                                         snapshot.statusAt == computed.otherProject->statusAt &&
                                         snapshot.progress == computed.otherProject->progress;
                 outcomeRow(
-                    outcomes_, "저장된 B · 비교용", outcomeFinish(computed.other->leveled), calendar, baseFinish,
-                    equalInput ? originalFinish : std::nullopt,
+                    outcomes_, uiText("저장된 B · 비교용"), outcomeFinish(computed.other->leveled), calendar,
+                    baseFinish, equalInput ? originalFinish : std::nullopt,
                     state(computed.other->leveled.status == CalculationStatus::Valid ? computed.other->after.status
                                                                                      : computed.other->leveled.status) +
-                        (equalInput ? " · A와 같은 입력" : " · A/B 입력 다름"),
+                        (equalInput ? uiText(" · A와 같은 입력") : uiText(" · A/B 입력 다름")),
                     computed.other->leveled.status == CalculationStatus::Valid ? overloadText(computed.other->after)
                                                                                : "—");
             }
@@ -556,11 +564,12 @@ void ResourceComparisonDialog::recalculate() {
                                    delay,
                                    c ? qs(c->start) : "—",
                                    c ? qs(c->finish) : "—",
-                                   actual && actual->actualStart ? "고정 보존" : "—",
+                                   actual && actual->actualStart ? uiText("고정 보존") : "—",
                                    b && hasScheduleFloat(r.leveled, *b) ? hours(b->totalFloatMinutes) : "—",
                                    b && hasScheduleFloat(r.leveled, *b) ? hours(b->freeFloatMinutes) : "—",
-                                   b && hasScheduleFloat(r.leveled, *b) ? (b->critical ? "평준화 임계" : "평준화 여유")
-                                                                        : "미산정"};
+                                   b && hasScheduleFloat(r.leveled, *b)
+                                       ? (b->critical ? uiText("평준화 임계") : uiText("평준화 여유"))
+                                       : uiText("미산정")};
                 for (int col = 0; col < values.size(); ++col) {
                     auto *item = new QTableWidgetItem(values[col]);
                     item->setData(Qt::UserRole, qs(t.id));
@@ -578,12 +587,12 @@ void ResourceComparisonDialog::recalculate() {
                                     (ids.empty() ? "" : " · " + ids.join(", "));
                 }
             };
-            append("A 원본 일정", r.original.diagnostics);
-            append("A 원본 부하", r.before.diagnostics);
-            append("A 평준화", r.diagnostics);
-            append("A 결과", r.after.diagnostics);
+            append(uiText("A 원본 일정"), r.original.diagnostics);
+            append(uiText("A 원본 부하"), r.before.diagnostics);
+            append(uiText("A 평준화"), r.diagnostics);
+            append(uiText("A 결과"), r.after.diagnostics);
             if (computed.other)
-                append("B 평준화", computed.other->diagnostics);
+                append(uiText("B 평준화"), computed.other->diagnostics);
             diagnostics_->setPlainText(messages.join('\n'));
             auto evidence = [](const ScheduleResult &schedule) {
                 return schedule.status == CalculationStatus::Valid && schedule.levelingFloatCalculated &&
@@ -592,16 +601,17 @@ void ResourceComparisonDialog::recalculate() {
             witnessA_->setEnabled(evidence(r.leveled));
             witnessA_->setToolTip(
                 witnessA_->isEnabled()
-                    ? "현재 날짜와 작업별 총여유 재배치 날짜를 비교합니다."
-                    : "이 결과에는 구간 재분할 증인이 없습니다. 미산정 사유와 계산 기준은 진단에서 확인하세요.");
+                    ? uiText("현재 날짜와 작업별 총여유 재배치 날짜를 비교합니다.")
+                    : uiText(
+                          "이 결과에는 구간 재분할 증인이 없습니다. 미산정 사유와 계산 기준은 진단에서 확인하세요."));
             if (computed.other && computed.otherProject) {
                 witnessB_->setEnabled(evidence(computed.other->leveled));
                 witnessOther_ = std::move(computed.other->leveled);
                 witnessOtherSource_ = std::move(computed.otherProject);
             }
             witnessB_->setToolTip(witnessB_->isEnabled()
-                                      ? "저장된 B 입력의 검증된 총여유 재배치 날짜를 비교합니다."
-                                      : "B 비교를 선택하고 구간 재분할 증인이 있는 결과를 계산하세요.");
+                                      ? uiText("저장된 B 입력의 검증된 총여유 재배치 날짜를 비교합니다.")
+                                      : uiText("B 비교를 선택하고 구간 재분할 증인이 있는 결과를 계산하세요."));
         });
     watcher->setFuture(QtConcurrent::run([snapshot, current, selected, priority, horizon, secondary, replayPolicy,
                                           control = control_] {
@@ -618,7 +628,7 @@ void ResourceComparisonDialog::recalculate() {
                     levelResources(*c.otherProject, secondary->priority, secondary->horizonWorkDays, secondary->policy);
             }
         } catch (const CalculationCancelled &) {
-            c.error = "평준화 계산을 취소했습니다.";
+            c.error = uiText("평준화 계산을 취소했습니다.");
         } catch (const std::exception &e) {
             c.error = qErrorText(e);
         }
@@ -676,7 +686,7 @@ void ResourceComparisonDialog::applySelection(bool clear) {
         otherChoice_->setEnabled(false);
         priority_->setEnabled(false);
         horizon_->setEnabled(false);
-        summary_->setText("평준화 채택 / 해제 검증 중…");
+        summary_->setText(uiText("평준화 채택 / 해제 검증 중…"));
         outcomeState_->setText(summary_->text());
         auto *watcher = new QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>(this);
         connect(watcher, &QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>::finished, this, [this, watcher] {
@@ -697,8 +707,8 @@ void ResourceComparisonDialog::applySelection(bool clear) {
                 invalidate();
                 summary_->setText(prepared->failure() ? qs(diagnosticMessage(*prepared->failure()))
                                   : state == EditState::Cancelled
-                                      ? "평준화 채택 / 해제를 취소했습니다."
-                                      : "문서가 변경되어 적용하지 않았습니다. 다시 계산하세요.");
+                                      ? uiText("평준화 채택 / 해제를 취소했습니다.")
+                                      : uiText("문서가 변경되어 적용하지 않았습니다. 다시 계산하세요."));
                 outcomeState_->setText(summary_->text());
             }
         });

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/PeriodActualDialog.h"
 #include "ui/EditorUi.h"
 #include "domain/PeriodActuals.h"
@@ -59,26 +60,27 @@ public:
         if (role == Qt::UserRole)
             return qulonglong(rows_[std::size_t(i.row())]);
         if (role == Qt::ToolTipRole)
-            return "누계 보고 ID: " + qs(e.costEntryId) + "\n원본 " + qs(e.sourceDocumentId) + " rev " +
+            return uiText("누계 보고 ID: ") + qs(e.costEntryId) + uiText("\n원본 ") + qs(e.sourceDocumentId) + " rev " +
                    QString::number(e.recordedRevision);
         if (role != Qt::DisplayRole)
             return {};
-        const QStringList values{qs(e.date),
-                                 qs(e.resourceId.empty() ? "작업 직접비" : e.resourceId + " / " + e.resourceType),
-                                 e.workUnitMinutes ? QString::number(double(*e.workUnitMinutes) / 6000, 'f', 6)
-                                                   : "미보고",
-                                 moneyui::format(e.actualMinor, source_->currency, "미보고"),
-                                 qs(e.statusAt),
-                                 qs(e.reporter),
-                                 qs(e.reason),
-                                 qs(e.recordedAt),
-                                 qs(e.id),
-                                 qs(e.previousEntryId)};
+        const QStringList values{
+            qs(e.date),
+            qs(e.resourceId.empty() ? uiText("작업 직접비") : e.resourceId + " / " + e.resourceType),
+            e.workUnitMinutes ? QString::number(double(*e.workUnitMinutes) / 6000, 'f', 6) : uiText("미보고"),
+            moneyui::format(e.actualMinor, source_->currency, uiText("미보고")),
+            qs(e.statusAt),
+            qs(e.reporter),
+            qs(e.reason),
+            qs(e.recordedAt),
+            qs(e.id),
+            qs(e.previousEntryId)};
         return values.value(i.column());
     }
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override {
-        const QStringList labels{"실제 날짜", "자원/종류", "공수 h",   "배분 원가", "상태일",
-                                 "작성자",    "사유",      "기록 UTC", "보고 ID",   "이전 보고 ID"};
+        const QStringList labels{uiText("실제 날짜"), uiText("자원/종류"),   uiText("공수 h"), uiText("배분 원가"),
+                                 uiText("상태일"),    uiText("작성자"),      uiText("사유"),   uiText("기록 UTC"),
+                                 uiText("보고 ID"),   uiText("이전 보고 ID")};
         return orientation == Qt::Horizontal && role == Qt::DisplayRole ? QVariant(labels.value(section)) : QVariant{};
     }
 };
@@ -86,17 +88,18 @@ public:
 PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &task, QWidget *parent)
     : QDialog(parent), document_(document) {
     setObjectName("periodActualDialog");
-    setWindowTitle("기간별 실제공수·실제원가 입력 / 정정");
+    setWindowTitle(uiText("기간별 실제공수·실제원가 입력 / 정정"));
     if (document_.project())
         source_ = std::make_shared<const Project>(*document_.project());
     sourceSession_ = document_.sessionGeneration();
     auto *body = new QVBoxLayout(this);
     auto *note = new QLabel(
-        "기간 원가는 기존 누적 실제원가에 포함되는 배분액입니다. 원가를 입력하면 아래 누계도 함께 제출합니다.\n"
-        "기존 누계 80에 30을 배분: 누계 80 / 미배분 50. 신규 지출 10을 더했다면 누계도 90으로 입력하세요.\n"
-        "공수는 시간(h) 또는 정수 %·분(u): 예 1.25 / 6001u. 빈칸은 미보고, 0은 명시 0입니다.\n"
-        "제출은 일반 실행 취소로 삭제하지 않습니다. 이력에서 행을 불러와 정정하세요. 실제공수는 잔여 일정을 자동 "
-        "변경하지 않습니다.",
+        uiText(
+            "기간 원가는 기존 누적 실제원가에 포함되는 배분액입니다. 원가를 입력하면 아래 누계도 함께 제출합니다.\n"
+            "기존 누계 80에 30을 배분: 누계 80 / 미배분 50. 신규 지출 10을 더했다면 누계도 90으로 입력하세요.\n"
+            "공수는 시간(h) 또는 정수 %·분(u): 예 1.25 / 6001u. 빈칸은 미보고, 0은 명시 0입니다.\n"
+            "제출은 일반 실행 취소로 삭제하지 않습니다. 이력에서 행을 불러와 정정하세요. 실제공수는 잔여 일정을 자동 "
+            "변경하지 않습니다."),
         this);
     note->setWordWrap(true);
     note->setTextFormat(Qt::PlainText);
@@ -115,15 +118,15 @@ PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &ta
     body->addWidget(balance_);
     entries_ = new QTableWidget(0, 4, this);
     entries_->setObjectName("periodActualRows");
-    entries_->setHorizontalHeaderLabels(
-        {"실제 날짜 YYYY-MM-DD", "자원 / 작업 직접비", "실제공수 h 또는 u", "배분 실제원가"});
+    entries_->setHorizontalHeaderLabels({uiText("실제 날짜 YYYY-MM-DD"), uiText("자원 / 작업 직접비"),
+                                         uiText("실제공수 h 또는 u"), uiText("배분 실제원가")});
     entries_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     entries_->setSelectionBehavior(QAbstractItemView::SelectRows);
     body->addWidget(entries_, 1);
     auto *rowActions = new QHBoxLayout;
-    add_ = new QPushButton("행 추가", this);
+    add_ = new QPushButton(uiText("행 추가"), this);
     add_->setObjectName("addActualRow");
-    remove_ = new QPushButton("선택 초안 행 제거", this);
+    remove_ = new QPushButton(uiText("선택 초안 행 제거"), this);
     remove_->setObjectName("removeActualRow");
     rowActions->addWidget(add_);
     rowActions->addWidget(remove_);
@@ -132,17 +135,17 @@ PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &ta
     auto *form = new QFormLayout;
     total_ = new QLineEdit(this);
     total_->setObjectName("actualCumulative");
-    total_->setPlaceholderText("기존 금액을 포함한 누계 · 빈칸은 미정");
+    total_->setPlaceholderText(uiText("기존 금액을 포함한 누계 · 빈칸은 미정"));
     reporter_ = new QLineEdit(this);
     reporter_->setObjectName("actualReporter");
     reason_ = new QLineEdit(this);
     reason_->setObjectName("actualReason");
-    form->addRow("누적 실제원가 총계 (배분액 포함)", total_);
-    form->addRow("작성자", reporter_);
-    form->addRow("제출 / 정정 사유", reason_);
+    form->addRow(uiText("누적 실제원가 총계 (배분액 포함)"), total_);
+    form->addRow(uiText("작성자"), reporter_);
+    form->addRow(uiText("제출 / 정정 사유"), reason_);
     body->addLayout(form);
-    auto *historyLabel =
-        new QLabel("제출 원장 · 행을 선택해 정정 초안으로 불러오기 (최신 상태일 이하의 값만 Usage에 반영)", this);
+    auto *historyLabel = new QLabel(
+        uiText("제출 원장 · 행을 선택해 정정 초안으로 불러오기 (최신 상태일 이하의 값만 Usage에 반영)"), this);
     historyLabel->setWordWrap(true);
     body->addWidget(historyLabel);
     history_ = new QTableView(this);
@@ -153,7 +156,7 @@ PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &ta
     history_->setSelectionMode(QAbstractItemView::SingleSelection);
     history_->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     body->addWidget(history_, 1);
-    correct_ = new QPushButton("선택 기록을 정정 초안으로 불러오기", this);
+    correct_ = new QPushButton(uiText("선택 기록을 정정 초안으로 불러오기"), this);
     correct_->setObjectName("loadActualCorrection");
     body->addWidget(correct_);
     message_ = new QLabel(this);
@@ -162,14 +165,14 @@ PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &ta
     message_->setTextFormat(Qt::PlainText);
     body->addWidget(message_);
     auto *actions = new QHBoxLayout;
-    submit_ = new QPushButton("기간 실적 제출", this);
+    submit_ = new QPushButton(uiText("기간 실적 제출"), this);
     submit_->setObjectName("submitPeriodActuals");
-    cancel_ = new QPushButton("제출 준비 취소", this);
+    cancel_ = new QPushButton(uiText("제출 준비 취소"), this);
     cancel_->setObjectName("cancelPeriodActuals");
     actions->addWidget(submit_);
     actions->addWidget(cancel_);
     actions->addStretch();
-    auto *close = new QPushButton("닫기", this);
+    auto *close = new QPushButton(uiText("닫기"), this);
     close->setObjectName("closePeriodActuals");
     actions->addWidget(close);
     body->addLayout(actions);
@@ -197,7 +200,7 @@ PeriodActualDialog::PeriodActualDialog(Document &document, const std::string &ta
             return;
         if (control_)
             control_->cancel();
-        message_->setText("문서/저장 상태가 변경되었습니다. 창을 다시 열어 최신 입력으로 제출하세요.");
+        message_->setText(uiText("문서/저장 상태가 변경되었습니다. 창을 다시 열어 최신 입력으로 제출하세요."));
         controls();
     });
     loadTask();
@@ -260,7 +263,7 @@ void PeriodActualDialog::loadTask() {
         item->setData(id, Qt::UserRole);
         resourceChoices_->appendRow(item);
     };
-    choice("작업 직접비 / 자원 미배분", QString{});
+    choice(uiText("작업 직접비 / 자원 미배분"), QString{});
     for (const auto &r : source_->resources)
         if (assigned.contains(r.id))
             choice(qs(r.name) + " · " + qs(r.id), qs(r.id));
@@ -268,9 +271,10 @@ void PeriodActualDialog::loadTask() {
                                               : std::map<std::string, ActualCostAllocation>{};
     const auto a = allocation.contains(task) ? allocation.at(task) : ActualCostAllocation{};
     total_->setText(moneyui::format(a.cumulative, source_->currency, ""));
-    balance_->setText("상태일 " + qs(source_->statusAt.value_or("미설정 · 먼저 상태일을 설정하세요")) + " · 통화 " +
-                      qs(source_->currency) + " · 누계 " + moneyui::format(a.cumulative, source_->currency) +
-                      " · 전기간 배분 " + moneyui::format(a.allocated, source_->currency) + " · 미배분 " +
+    balance_->setText(uiText("상태일 ") + qs(source_->statusAt.value_or(uiText("미설정 · 먼저 상태일을 설정하세요"))) +
+                      uiText(" · 통화 ") + qs(source_->currency) + uiText(" · 누계 ") +
+                      moneyui::format(a.cumulative, source_->currency) + uiText(" · 전기간 배분 ") +
+                      moneyui::format(a.allocated, source_->currency) + uiText(" · 미배분 ") +
                       moneyui::format(a.unallocated, source_->currency));
     auto *oldModel = history_->model();
     history_->setModel(new ActualHistoryModel(source_, task, history_));
@@ -311,7 +315,7 @@ void PeriodActualDialog::submit() {
         control_ = std::make_shared<CalculationControl>();
         busy_ = true;
         controls();
-        message_->setText("기간 실적 검증·제출 준비 중…");
+        message_->setText(uiText("기간 실적 검증·제출 준비 중…"));
         auto *watcher = new QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>(this);
         connect(watcher, &QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>::finished, this, [this, watcher] {
             auto result = watcher->result();
@@ -324,13 +328,14 @@ void PeriodActualDialog::submit() {
                 source_ = std::make_shared<const Project>(*document_.project());
                 sourceSession_ = document_.sessionGeneration();
                 loadTask();
-                message_->setText("기간 실적을 제출했습니다. 원본/누계 보고는 보존되며 정정은 새 기록으로 남습니다.");
+                message_->setText(
+                    uiText("기간 실적을 제출했습니다. 원본/누계 보고는 보존되며 정정은 새 기록으로 남습니다."));
             } else if (result->failure())
                 showEditorError(*message_, std::runtime_error(diagnosticMessage(*result->failure())));
             else
                 message_->setText(state == EditState::Cancelled
-                                      ? "기간 실적 제출을 취소했습니다."
-                                      : "문서가 변경되어 제출하지 않았습니다. 다시 열어 주세요.");
+                                      ? uiText("기간 실적 제출을 취소했습니다.")
+                                      : uiText("문서가 변경되어 제출하지 않았습니다. 다시 열어 주세요."));
             controls();
         });
         watcher->setFuture(QtConcurrent::run([request = std::move(request), control = control_]() mutable {

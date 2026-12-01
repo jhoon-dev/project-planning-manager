@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/CostAnalysisDialog.h"
 #include "ui/MoneyFields.h"
@@ -60,14 +61,15 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         p.fillRect(rect(), palette().base());
         p.setPen(palette().text().color());
-        const QString title = "선택 기준선 누적 금액 · PV 계획 / EV 획득 / AC 실제 · 미정 구간은 연결하지 않습니다.";
+        const QString title =
+            uiText("선택 기준선 누적 금액 · PV 계획 / EV 획득 / AC 실제 · 미정 구간은 연결하지 않습니다.");
         const auto titleHeight =
             p.fontMetrics()
                 .boundingRect(QRect(0, 0, std::max(1, width() - 24), 1000), Qt::TextWordWrap, title)
                 .height();
         p.drawText(QRectF(12, 8, width() - 24, titleHeight), Qt::TextWordWrap, title);
         if (days_.empty()) {
-            p.drawText(rect(), Qt::AlignCenter, "표시할 기간 데이터가 없습니다.");
+            p.drawText(rect(), Qt::AlignCenter, uiText("표시할 기간 데이터가 없습니다."));
             return;
         }
         std::int64_t maximum = 1;
@@ -123,14 +125,14 @@ private:
 CostAnalysisDialog::CostAnalysisDialog(Document &doc, const std::string &id, QWidget *parent)
     : QDialog(parent), document_(doc) {
     setObjectName("costAnalysisDialog");
-    setWindowTitle("계획·실제 원가 · 획득가치(EVM) 분석");
+    setWindowTitle(uiText("계획·실제 원가 · 획득가치(EVM) 분석"));
     resize(1480, 850);
     auto *layout = new QVBoxLayout(this);
     auto *choices = new QHBoxLayout;
     layout->addLayout(choices);
     baseline_ = new QComboBox(this);
     baseline_->setObjectName("costBaseline");
-    baseline_->addItem("기준선 없음 · 현재 계획/실제만", QString{});
+    baseline_->addItem(uiText("기준선 없음 · 현재 계획/실제만"), QString{});
     for (const auto &b : doc.project()->baselines)
         baseline_->addItem("v" + QString::number(b.version) + " · " + qs(b.name) + " · " + qs(b.input.currency),
                            qs(b.id));
@@ -138,12 +140,12 @@ CostAnalysisDialog::CostAnalysisDialog(Document &doc, const std::string &id, QWi
     baseline_->setCurrentIndex(index > 0 ? index : baseline_->count() - 1);
     formula_ = new QComboBox(this);
     formula_->setObjectName("eacFormula");
-    formula_->addItem("ETC=BAC−EV · 잔여는 예산대로", "budget-remaining-v1");
-    formula_->addItem("EAC=BAC/CPI · 원가 효율 지속", "cpi-v1");
-    formula_->addItem("ETC=(BAC−EV)/(CPI×SPI) · 양 효율 지속", "cpi-spi-v1");
-    choices->addWidget(new QLabel("원가 기준선", this));
+    formula_->addItem(uiText("ETC=BAC−EV · 잔여는 예산대로"), "budget-remaining-v1");
+    formula_->addItem(uiText("EAC=BAC/CPI · 원가 효율 지속"), "cpi-v1");
+    formula_->addItem(uiText("ETC=(BAC−EV)/(CPI×SPI) · 양 효율 지속"), "cpi-spi-v1");
+    choices->addWidget(new QLabel(uiText("원가 기준선"), this));
     choices->addWidget(baseline_, 1);
-    choices->addWidget(new QLabel("EAC/ETC 가정", this));
+    choices->addWidget(new QLabel(uiText("EAC/ETC 가정"), this));
     choices->addWidget(formula_, 1);
     summary_ = new QLabel(this);
     summary_->setObjectName("costSummary");
@@ -156,30 +158,34 @@ CostAnalysisDialog::CostAnalysisDialog(Document &doc, const std::string &id, QWi
     tabs->setObjectName("costTabs");
     layout->addWidget(tabs, 1);
     tasks_ = table(this, "costTasks",
-                   {"작업", "현재 예산", "BAC", "PV", "EV", "AC", "CV", "SV", "CPI", "SPI", "EAC", "ETC",
-                    "물리 진척(%)", "기준선 EV 측정법", "범위/진단"});
-    tabs->addTab(tasks_, "작업별 비용·EVM");
-    groups_ =
-        table(this, "costGroups",
-              {"집계 범위", "현재 예산", "현재 실제", "BAC", "PV", "EV", "AC", "CV", "SV", "CPI", "SPI", "EAC", "ETC"});
-    tabs->addTab(groups_, "프로젝트·WBS 집계");
-    days_ =
-        table(this, "costDays", {"날짜", "현재 계획 일별", "기준선 예산 일별", "기준선 PV 누적", "EV 누적", "AC 누적"});
-    tabs->addTab(days_, "기간별 금액");
+                   {uiText("작업"), uiText("현재 예산"), "BAC", "PV", "EV", "AC", "CV", "SV", "CPI", "SPI", "EAC",
+                    "ETC", uiText("물리 진척(%)"), uiText("기준선 EV 측정법"), uiText("범위/진단")});
+    tabs->addTab(tasks_, uiText("작업별 비용·EVM"));
+    groups_ = table(this, "costGroups",
+                    {uiText("집계 범위"), uiText("현재 예산"), uiText("현재 실제"), "BAC", "PV", "EV", "AC", "CV", "SV",
+                     "CPI", "SPI", "EAC", "ETC"});
+    tabs->addTab(groups_, uiText("프로젝트·WBS 집계"));
+    days_ = table(this, "costDays",
+                  {uiText("날짜"), uiText("현재 계획 일별"), uiText("기준선 예산 일별"), uiText("기준선 PV 누적"),
+                   uiText("EV 누적"), uiText("AC 누적")});
+    tabs->addTab(days_, uiText("기간별 금액"));
     chart_ = new CostChart(this);
     chart_->setObjectName("costChart");
     chart_->setMinimumHeight(220);
-    tabs->addTab(chart_, "PV·EV·AC 추이");
+    tabs->addTab(chart_, uiText("PV·EV·AC 추이"));
     diagnostics_ = new QPlainTextEdit(this);
     diagnostics_->setObjectName("costDiagnostics");
     diagnostics_->setReadOnly(true);
     diagnostics_->setMaximumHeight(105);
     layout->addWidget(diagnostics_);
     auto *note = new QLabel(
-        "EVM은 선택 기준선 작업 범위 · 현재 계획/실제 총계는 현재 작업 범위입니다. 보고 공란·미보고·누락 단가는 0으로 "
-        "합산하지 않습니다.\nCV=EV−AC, SV=EV−PV(금액 편차), CPI=EV/AC, SPI=EV/PV. 0분모는 —. EAC=AC+ETC. 일정 금액 "
-        "편차를 날짜 지연으로 해석하지 않습니다.\n추이는 근무일·보고일의 일말 값이며 상태일 당일은 상태 "
-        "시각까지입니다. 이후 EV/AC는 예측하지 않습니다. AC는 누적 보고값으로 지출 발생일별 내역을 추정하지 않습니다.",
+        uiText(
+            "EVM은 선택 기준선 작업 범위 · 현재 계획/실제 총계는 현재 작업 범위입니다. 보고 공란·미보고·누락 단가는 "
+            "0으로 "
+            "합산하지 않습니다.\nCV=EV−AC, SV=EV−PV(금액 편차), CPI=EV/AC, SPI=EV/PV. 0분모는 —. EAC=AC+ETC. 일정 금액 "
+            "편차를 날짜 지연으로 해석하지 않습니다.\n추이는 근무일·보고일의 일말 값이며 상태일 당일은 상태 "
+            "시각까지입니다. 이후 EV/AC는 예측하지 않습니다. AC는 누적 보고값으로 지출 발생일별 내역을 추정하지 "
+            "않습니다."),
         this);
     note->setWordWrap(true);
     layout->addWidget(note);
@@ -195,7 +201,7 @@ void CostAnalysisDialog::recalculate() {
     const auto generation = ++generation_;
     auto baseline = baseline_->currentData().toString().toStdString(),
          formula = formula_->currentData().toString().toStdString();
-    summary_->setText("원가·EVM 계산 중…");
+    summary_->setText(uiText("원가·EVM 계산 중…"));
     tasks_->setRowCount(0);
     groups_->setRowCount(0);
     days_->setRowCount(0);
@@ -226,22 +232,24 @@ void CostAnalysisDialog::recalculate() {
 void CostAnalysisDialog::display(const CostAnalysis &r) {
     if (!document_.project() || document_.project()->documentId != r.documentId ||
         document_.project()->revision != r.revision) {
-        summary_->setText("계산 중 문서가 변경되었습니다. 창을 다시 열어 최신 입력으로 계산하세요.");
+        summary_->setText(uiText("계산 중 문서가 변경되었습니다. 창을 다시 열어 최신 입력으로 계산하세요."));
         return;
     }
     auto m = [&](Money n) { return moneyui::format(n, r.currency); };
-    QString provenance = "기준선 없음";
+    QString provenance = uiText("기준선 없음");
     for (const auto &b : document_.project()->baselines)
         if (b.id == r.baselineId)
-            provenance = "기준선 v" + QString::number(b.version) + " " + qs(b.name) + " · 원본 rev " +
-                         QString::number(b.inputRevision) + " · 승인 " + qs(b.approvedBy) + " · " + qs(b.createdAt);
-    summary_->setText("통화 " + qs(r.currency) + " · 현재 rev " + QString::number(r.revision) + " · 상태일 " +
-                      (r.statusAt ? qs(*r.statusAt) : "미설정") + "\n" + provenance + "\n현재 작업 총계: 계획 예산 " +
-                      m(r.plan) + " · 실제원가 " + m(r.actual) + " · AC 보고 " + QString::number(r.actualCoverage) +
-                      "/" + QString::number(document_.project()->tasks.size()) + "\n기준선 작업 총계: BAC " +
+            provenance = uiText("기준선 v") + QString::number(b.version) + " " + qs(b.name) + uiText(" · 원본 rev ") +
+                         QString::number(b.inputRevision) + uiText(" · 승인 ") + qs(b.approvedBy) + " · " +
+                         qs(b.createdAt);
+    summary_->setText(uiText("통화 ") + qs(r.currency) + uiText(" · 현재 rev ") + QString::number(r.revision) +
+                      uiText(" · 상태일 ") + (r.statusAt ? qs(*r.statusAt) : uiText("미설정")) + "\n" + provenance +
+                      uiText("\n현재 작업 총계: 계획 예산 ") + m(r.plan) + uiText(" · 실제원가 ") + m(r.actual) +
+                      uiText(" · AC 보고 ") + QString::number(r.actualCoverage) + "/" +
+                      QString::number(document_.project()->tasks.size()) + uiText("\n기준선 작업 총계: BAC ") +
                       m(r.evm.bac) + " · PV " + m(r.evm.pv) + " · EV " + m(r.evm.ev) + " · AC " + m(r.evm.ac) +
-                      " · EV 근거 " + QString::number(r.evCoverage) + "/" + QString::number(r.baselineTasks) + "\nCV " +
-                      m(r.evm.cv) + " · SV " + m(r.evm.sv) + " · CPI " + ratio(r.evm.cpi) + " · SPI " +
+                      uiText(" · EV 근거 ") + QString::number(r.evCoverage) + "/" + QString::number(r.baselineTasks) +
+                      "\nCV " + m(r.evm.cv) + " · SV " + m(r.evm.sv) + " · CPI " + ratio(r.evm.cpi) + " · SPI " +
                       ratio(r.evm.spi) + " · EAC " + m(r.evm.eac) + " · ETC " + m(r.evm.etc) + " · " + qs(r.formula));
     tasks_->setRowCount(int(r.tasks.size()));
     for (int i = 0; i < tasks_->rowCount(); ++i) {
@@ -250,21 +258,22 @@ void CostAnalysisDialog::display(const CostAnalysis &r) {
         QStringList issues;
         for (const auto &text : row.issues)
             issues << qs(diagnosticMessage(text));
-        auto detail = "작업 ID " + qs(row.taskId);
+        auto detail = uiText("작업 ID ") + qs(row.taskId);
         if (r.statusAt)
             if (auto *report = costAsOf(*document_.project(), row.taskId, *r.statusAt))
-                detail += "\n원가 보고 ID " + qs(report->id) + " · 상태일 " + qs(report->statusAt) + " · " +
-                          qs(report->reporter) + " · " + qs(report->reason) + "\n출처 " + qs(report->sourceDocumentId) +
-                          " rev " + QString::number(report->recordedRevision);
+                detail += uiText("\n원가 보고 ID ") + qs(report->id) + uiText(" · 상태일 ") + qs(report->statusAt) +
+                          " · " + qs(report->reporter) + " · " + qs(report->reason) + uiText("\n출처 ") +
+                          qs(report->sourceDocumentId) + " rev " + QString::number(report->recordedRevision);
         cells(tasks_, i,
               {qs(row.name), m(row.plan), m(e.bac), m(e.pv), m(e.ev), m(e.ac), m(e.cv), m(e.sv), ratio(e.cpi),
                ratio(e.spi), m(e.eac), m(e.etc),
                row.physicalBasisPoints ? moneyui::format(*row.physicalBasisPoints, "USD") : "—",
-               row.credit == "external-ev" ? "채택 XER EV"
+               row.credit == "external-ev" ? uiText("채택 XER EV")
                : row.credit.empty()        ? "—"
-               : row.credit == "physical"  ? "물리 진척"
-                                           : "완료 0/100",
-               (row.baselineMember ? "기준선 작업" : "기준선 밖") + (issues.empty() ? "" : " · " + issues.join(" · "))},
+               : row.credit == "physical"  ? uiText("물리 진척")
+                                           : uiText("완료 0/100"),
+               (row.baselineMember ? uiText("기준선 작업") : uiText("기준선 밖")) +
+                   (issues.empty() ? "" : " · " + issues.join(" · "))},
               detail);
         tasks_->item(i, 0)->setData(Qt::UserRole, qs(row.taskId));
     }
@@ -274,21 +283,22 @@ void CostAnalysisDialog::display(const CostAnalysis &r) {
         cells(groups_, row++,
               {label, m(plan), m(actual), m(e.bac), m(e.pv), m(e.ev), m(e.ac), m(e.cv), m(e.sv), ratio(e.cpi),
                ratio(e.spi), m(e.eac), m(e.etc)},
-              "ID: " + qs(id) + "\n하위 작업을 고유 ID로 한 번씩 합산합니다. 상위/하위 WBS 행을 다시 더하지 마세요.");
+              "ID: " + qs(id) +
+                  uiText("\n하위 작업을 고유 ID로 한 번씩 합산합니다. 상위/하위 WBS 행을 다시 더하지 마세요."));
     };
-    group("현재 프로젝트", r.documentId, r.plan, r.actual, {});
+    group(uiText("현재 프로젝트"), r.documentId, r.plan, r.actual, {});
     for (const auto &g : r.currentWbs)
-        group("현재 WBS · " + qs(g.name), g.id, g.plan, g.actual, {});
+        group(uiText("현재 WBS · ") + qs(g.name), g.id, g.plan, g.actual, {});
     if (!r.baselineId.empty()) {
-        group("기준선 프로젝트", r.baselineId, {}, {}, r.evm);
+        group(uiText("기준선 프로젝트"), r.baselineId, {}, {}, r.evm);
         for (const auto &g : r.baselineWbs)
-            group("기준선 WBS · " + qs(g.name), g.id, {}, {}, g.evm);
+            group(uiText("기준선 WBS · ") + qs(g.name), g.id, {}, {}, g.evm);
     }
     days_->setRowCount(int(r.days.size()));
     for (int i = 0; i < days_->rowCount(); ++i) {
         const auto &d = r.days[std::size_t(i)];
         cells(days_, i, {qs(d.date), m(d.plan), m(d.budget), m(d.pv), m(d.ev), m(d.ac)},
-              "일말 · 상태일 당일은 상태 시각 · 이후 EV/AC 미정");
+              uiText("일말 · 상태일 당일은 상태 시각 · 이후 EV/AC 미정"));
     }
     QStringList messages;
     for (const auto &d : r.diagnostics) {

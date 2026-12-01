@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerFinancialDialog.h"
 #include "persistence/XerFinancialJson.h"
 #include "formatting/Money.h"
@@ -61,10 +62,14 @@ public:
             return {};
         if (orientation == Qt::Vertical)
             return section + 1;
-        const QStringList a{"작업",           "자원",      "정규 공수(h)", "초과근무(h)", "기간 공수(h)",
-                            "기간 미지정(h)", "누계 원가", "기간 원가",    "미배분 원가", "구분"};
-        const QStringList b{"작업", "자원", "시작", "종료", "공수(h)", "실제원가"};
-        const QStringList c{"작업", "시작", "종료", "인건비", "장비비", "자재비", "경비", "외부 EV", "외부 PV", "설명"};
+        const QStringList a{uiText("작업"),        uiText("자원"),         uiText("정규 공수(h)"),
+                            uiText("초과근무(h)"), uiText("기간 공수(h)"), uiText("기간 미지정(h)"),
+                            uiText("누계 원가"),   uiText("기간 원가"),    uiText("미배분 원가"),
+                            uiText("구분")};
+        const QStringList b{uiText("작업"), uiText("자원"),    uiText("시작"),
+                            uiText("종료"), uiText("공수(h)"), uiText("실제원가")};
+        const QStringList c{uiText("작업"),   uiText("시작"), uiText("종료"),    uiText("인건비"),  uiText("장비비"),
+                            uiText("자재비"), uiText("경비"), uiText("외부 EV"), uiText("외부 PV"), uiText("설명")};
         return (kind_ == 0 ? a : kind_ == 1 ? b : c).value(section);
     }
     QVariant data(const QModelIndex &i, int role) const override {
@@ -89,7 +94,7 @@ public:
                 moneyui::format(cost, s_.currency),
                 moneyui::format(used.second, s_.currency),
                 moneyui::format(cost ? std::optional<std::int64_t>(*cost - used.second) : std::nullopt, s_.currency),
-                "원본 집계 · native 원장과 별도"};
+                uiText("원본 집계 · native 원장과 별도")};
             return row.value(i.column());
         }
         const auto &e = s_.periods.at(rows_.at(std::size_t(i.row())));
@@ -108,7 +113,7 @@ public:
                               moneyui::format(e.expenseMinor, s_.currency),
                               moneyui::format(e.bcwp, s_.currency),
                               moneyui::format(e.bcws, s_.currency),
-                              "외부 요약 · native EVM에 합산 안 함"};
+                              uiText("외부 요약 · native EVM에 합산 안 함")};
         return row.value(i.column());
     }
 };
@@ -120,21 +125,22 @@ void showXerFinancials(QWidget *parent, const Project &p) {
     const bool current = xerFinancialsCurrent(p);
     QDialog dialog(parent);
     dialog.setObjectName("xerFinancialDialog");
-    dialog.setWindowTitle("XER 보존 재무기간·누계 조회");
+    dialog.setWindowTitle(uiText("XER 보존 재무기간·누계 조회"));
     dialog.resize(1000, 620);
     auto *layout = new QVBoxLayout(&dialog);
     auto *label = new QLabel(&dialog);
     label->setTextFormat(Qt::PlainText);
-    label->setText(QString("원본 %1 · 상태일 %2 · 통화 %3\n%4\n기간 집계와 날짜별 실적은 같은 금액의 다른 표현입니다. "
-                           "합산하지 않습니다. 기간 미지정 공수는 날짜를 추정하지 않습니다.")
-                       .arg(q(snapshot.sourceName), q(snapshot.statusAt), q(snapshot.currency),
-                            current ? "현재 문서와 일치 · 원본 집계 재내보내기 가능"
-                                    : "문서 변경 후의 원본 스냅샷 · 현재 원장과 별도 보존 / 자동 재내보내기 제외"));
+    label->setText(
+        QString(uiText("원본 %1 · 상태일 %2 · 통화 %3\n%4\n기간 집계와 날짜별 실적은 같은 금액의 다른 표현입니다. "
+                       "합산하지 않습니다. 기간 미지정 공수는 날짜를 추정하지 않습니다."))
+            .arg(q(snapshot.sourceName), q(snapshot.statusAt), q(snapshot.currency),
+                 current ? uiText("현재 문서와 일치 · 원본 집계 재내보내기 가능")
+                         : uiText("문서 변경 후의 원본 스냅샷 · 현재 원장과 별도 보존 / 자동 재내보내기 제외")));
     label->setObjectName("xerFinancialStatus");
     label->setWordWrap(true);
     layout->addWidget(label);
     if (!p.xerFinancialRevisions.empty()) {
-        auto *original = new QPushButton("가져온 원본 집계 별도 조회", &dialog);
+        auto *original = new QPushButton(uiText("가져온 원본 집계 별도 조회"), &dialog);
         original->setObjectName("xerViewOriginal");
         const auto reference = std::make_shared<const Project>(p);
         QObject::connect(original, &QPushButton::clicked, &dialog, [reference, &dialog] {
@@ -143,17 +149,17 @@ void showXerFinancials(QWidget *parent, const Project &p) {
             showXerFinancials(&dialog, source);
         });
         layout->addWidget(original);
-        label->setText("정정 이력 " + QString::number(p.xerFinancialRevisions.size()) + "건 · 최신 정정 집계\n" +
-                       label->text());
+        label->setText(uiText("정정 이력 ") + QString::number(p.xerFinancialRevisions.size()) +
+                       uiText("건 · 최신 정정 집계\n") + label->text());
     }
     auto *search = new QLineEdit(&dialog);
     search->setObjectName("xerFinancialSearch");
-    search->setPlaceholderText("작업·자원·날짜 검색");
+    search->setPlaceholderText(uiText("작업·자원·날짜 검색"));
     layout->addWidget(search);
     auto *tabs = new QTabWidget(&dialog);
     tabs->setObjectName("xerFinancialTabs");
     layout->addWidget(tabs, 1);
-    const QStringList names{"배정 누계·기간 미지정", "자원 재무기간", "작업 요약·외부 EV/PV"};
+    const QStringList names{uiText("배정 누계·기간 미지정"), uiText("자원 재무기간"), uiText("작업 요약·외부 EV/PV")};
     for (int kind = 0; kind < 3; ++kind) {
         auto *view = new QTableView(tabs);
         view->setObjectName(QString("xerFinancialTable%1").arg(kind));
@@ -173,7 +179,8 @@ void showXerFinancials(QWidget *parent, const Project &p) {
     if (!p.xerFinancialRevisions.empty()) {
         auto *history = new QTableWidget(int(p.xerFinancialRevisions.size()), 5, tabs);
         history->setObjectName("xerFinancialRevisionHistory");
-        history->setHorizontalHeaderLabels({"기록 UTC", "작성자", "사유", "문서 revision", "이력 ID"});
+        history->setHorizontalHeaderLabels(
+            {uiText("기록 UTC"), uiText("작성자"), uiText("사유"), uiText("문서 revision"), uiText("이력 ID")});
         history->setEditTriggers(QAbstractItemView::NoEditTriggers);
         history->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
         for (std::size_t i = 0; i < p.xerFinancialRevisions.size(); ++i) {
@@ -183,13 +190,14 @@ void showXerFinancials(QWidget *parent, const Project &p) {
             for (int c = 0; c < 5; ++c)
                 history->setItem(int(i), c, new QTableWidgetItem(values[c]));
         }
-        tabs->addTab(history, "집계 정정·배분 이력");
+        tabs->addTab(history, uiText("집계 정정·배분 이력"));
         auto *page = new QWidget(tabs);
         auto *conversionLayout = new QVBoxLayout(page);
         auto *conversions = new QTableWidget(0, 8, page);
         conversions->setObjectName("xerSourceConversionHistory");
-        conversions->setHorizontalHeaderLabels(
-            {"기록 UTC", "기준", "변환 대상", "원본 → 대상", "환산비", "기준일", "근거", "이력 ID"});
+        conversions->setHorizontalHeaderLabels({uiText("기록 UTC"), uiText("기준"), uiText("변환 대상"),
+                                                uiText("원본 → 대상"), uiText("환산비"), uiText("기준일"),
+                                                uiText("근거"), uiText("이력 ID")});
         conversions->setEditTriggers(QAbstractItemView::NoEditTriggers);
         conversions->setSelectionBehavior(QAbstractItemView::SelectRows);
         conversions->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -208,7 +216,7 @@ void showXerFinancials(QWidget *parent, const Project &p) {
                     const int row = conversions->rowCount();
                     conversions->insertRow(row);
                     const QStringList values{q(r.recordedAt),
-                                             incoming ? "새 원본" : "이전 집계",
+                                             incoming ? uiText("새 원본") : uiText("이전 집계"),
                                              metric,
                                              from + " → " + to,
                                              QString::number(n) + "/" + QString::number(d),
@@ -221,14 +229,15 @@ void showXerFinancials(QWidget *parent, const Project &p) {
                         conversions->setItem(row, col, item);
                     }
                 };
-                append("통화", q(source.currency), q(c->targetCurrency), c->numerator, c->denominator);
+                append(uiText("통화"), q(source.currency), q(c->targetCurrency), c->numerator, c->denominator);
                 for (const auto &rule : c->resources)
-                    append("자원 공수", rule.fromType == "labor" ? "인력" : "장비",
-                           rule.toType == "labor" ? "인력" : "장비", rule.workNumerator, rule.workDenominator);
+                    append(uiText("자원 공수"), rule.fromType == "labor" ? uiText("인력") : uiText("장비"),
+                           rule.toType == "labor" ? uiText("인력") : uiText("장비"), rule.workNumerator,
+                           rule.workDenominator);
             }
         }
         conversionLayout->addWidget(conversions);
-        auto *inspect = new QPushButton("선택 이력의 원본·전환값 조회…", page);
+        auto *inspect = new QPushButton(uiText("선택 이력의 원본·전환값 조회…"), page);
         inspect->setObjectName("xerInspectSourceConversion");
         conversionLayout->addWidget(inspect);
         inspect->setEnabled(conversions->rowCount() > 0);
@@ -242,11 +251,11 @@ void showXerFinancials(QWidget *parent, const Project &p) {
                 const auto &previous = i ? p.xerFinancialRevisions[i - 1].financials : *p.xerFinancials;
                 previewXerConversions(&dialog, audit.incoming, previous, audit);
             });
-            tabs->addTab(page, "통화·자원 전환 이력");
+            tabs->addTab(page, uiText("통화·자원 전환 이력"));
         } else
             delete page;
     }
-    auto *source = new QLabel("출처 SHA256: " + q(snapshot.sourceSha256), &dialog);
+    auto *source = new QLabel(uiText("출처 SHA256: ") + q(snapshot.sourceSha256), &dialog);
     source->setWordWrap(true);
     source->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(source);

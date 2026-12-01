@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ExternalEvmDialog.h"
 #include "domain/ExternalEvm.h"
 #include "calculation/Costs.h"
@@ -78,8 +79,9 @@ public:
             return {};
         return o == Qt::Vertical
                    ? QVariant(c + 1)
-                   : QVariant(QStringList{"채택", "작업", "기간 시작", "기간 마감", "원본 기간 EV", "원본 기간 PV",
-                                          "명시 개시 EV", "명시 개시 PV", "채택 마감 EV", "채택 마감 PV"}
+                   : QVariant(QStringList{uiText("채택"), uiText("작업"), uiText("기간 시작"), uiText("기간 마감"),
+                                          uiText("원본 기간 EV"), uiText("원본 기간 PV"), uiText("명시 개시 EV"),
+                                          uiText("명시 개시 PV"), uiText("채택 마감 EV"), uiText("채택 마감 PV")}
                                   .value(c));
     }
     QVariant data(const QModelIndex &i, int role) const override {
@@ -90,24 +92,24 @@ public:
         if (role == Qt::CheckStateRole && i.column() == 0)
             return c.selected ? Qt::Checked : Qt::Unchecked;
         if (role == Qt::ToolTipRole)
-            return "작업 ID " + q(r.taskId) + " · 원본 기간 참조 " + QString::number(c.index) +
-                   "\n구간 내부/공백은 보간하지 않습니다.";
+            return uiText("작업 ID ") + q(r.taskId) + uiText(" · 원본 기간 참조 ") + QString::number(c.index) +
+                   uiText("\n구간 내부/공백은 보간하지 않습니다.");
         if (role != Qt::DisplayRole && role != Qt::EditRole)
             return {};
         auto m = [&](Money n) {
-            return moneyui::format(n, p_.currency, role == Qt::EditRole ? QString{} : QString("미정"));
+            return moneyui::format(n, p_.currency, role == Qt::EditRole ? QString{} : QString(uiText("미정")));
         };
         auto sum = [](Money a, Money b) -> Money { return a && b && *a <= maxMoney - *b ? Money{*a + *b} : Money{}; };
         const auto [begin, end] = externalEvmBounds(*source_, r);
         switch (i.column()) {
         case 0:
-            return eligible_.contains(r.taskId) ? QString{} : QString("대상 없음");
+            return eligible_.contains(r.taskId) ? QString{} : QString(uiText("대상 없음"));
         case 1:
             return names_.contains(r.taskId) ? names_.at(r.taskId) : q(r.taskId);
         case 2:
-            return q(begin) + " 미만";
+            return q(begin) + uiText(" 미만");
         case 3:
-            return q(end) + " 이하";
+            return q(end) + uiText(" 이하");
         case 4:
             return m(r.bcwp);
         case 5:
@@ -187,10 +189,12 @@ public:
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         if (role != Qt::DisplayRole)
             return {};
-        return o == Qt::Vertical ? QVariant(c + 1)
-                                 : QVariant(QStringList{"작업", "동결 BAC", "현재 PV", "채택 PV", "현재 EV", "채택 EV",
-                                                        "native AC", "채택 CV", "채택 SV", "CPI", "SPI", "EAC", "ETC"}
-                                                .value(c));
+        return o == Qt::Vertical
+                   ? QVariant(c + 1)
+                   : QVariant(QStringList{uiText("작업"), uiText("동결 BAC"), uiText("현재 PV"), uiText("채택 PV"),
+                                          uiText("현재 EV"), uiText("채택 EV"), "native AC", uiText("채택 CV"),
+                                          uiText("채택 SV"), "CPI", "SPI", "EAC", "ETC"}
+                                  .value(c));
     }
     QVariant data(const QModelIndex &i, int role) const override {
         if (!i.isValid() || (role != Qt::DisplayRole && role != Qt::ToolTipRole))
@@ -198,10 +202,10 @@ public:
         const auto &a = result_->before.tasks.at(std::size_t(i.row()));
         const auto &b = result_->after.tasks.at(std::size_t(i.row()));
         if (role == Qt::ToolTipRole)
-            return "작업 ID " + q(b.taskId) +
-                   "\n채택 범위 밖/내부는 미정. BAC 초과 시 EAC/ETC 미정. AC·물리 진척·원장은 유지합니다.";
-        auto m = [&](Money n) { return moneyui::format(n, result_->after.currency, "미정"); };
-        auto ratio = [](auto n) { return n ? QString::number(*n, 'f', 4) : QString("미정"); };
+            return uiText("작업 ID ") + q(b.taskId) +
+                   uiText("\n채택 범위 밖/내부는 미정. BAC 초과 시 EAC/ETC 미정. AC·물리 진척·원장은 유지합니다.");
+        auto m = [&](Money n) { return moneyui::format(n, result_->after.currency, uiText("미정")); };
+        auto ratio = [](auto n) { return n ? QString::number(*n, 'f', 4) : QString(uiText("미정")); };
         switch (i.column()) {
         case 0:
             return q(b.name);
@@ -255,7 +259,7 @@ struct ExternalEvmDialog::Impl {
         : dialog(d), doc(document), source(std::make_shared<const Project>(*doc.project())),
           session(doc.sessionGeneration()), saved(doc.revisionSaved()) {
         dialog.setObjectName("externalEvmDialog");
-        dialog.setWindowTitle("외부 XER EV/PV native 채택 · 명시 대체/철회");
+        dialog.setWindowTitle(uiText("외부 XER EV/PV native 채택 · 명시 대체/철회"));
         dialog.resize(1100, 760);
         auto *layout = new QVBoxLayout(&dialog);
         auto *meta = new QLabel(&dialog);
@@ -263,12 +267,13 @@ struct ExternalEvmDialog::Impl {
         meta->setTextFormat(Qt::PlainText);
         meta->setWordWrap(true);
         if (const auto *s = activeXerFinancials(*source))
-            meta->setText("보존 집계 " + q(s->sourceName) + " · 프로젝트 " + q(s->projectId) + " · 원본 상태일 " +
-                          q(s->statusAt) + " · " + q(s->currency) + "\nSHA256 " + q(s->sourceSha256) +
-                          "\n재무 revision " + q(latestExternalEvmSourceId(*source)) + " · native 상태일 " +
-                          q(source->statusAt.value_or("미설정")));
+            meta->setText(uiText("보존 집계 ") + q(s->sourceName) + uiText(" · 프로젝트 ") + q(s->projectId) +
+                          uiText(" · 원본 상태일 ") + q(s->statusAt) + " · " + q(s->currency) + "\nSHA256 " +
+                          q(s->sourceSha256) + uiText("\n재무 revision ") + q(latestExternalEvmSourceId(*source)) +
+                          uiText(" · native 상태일 ") + q(source->statusAt.value_or(uiText("미설정"))));
         else
-            meta->setText("보존한 XER 재무 집계가 없습니다. XER를 가져오거나 새 버전 재연결을 먼저 진행하세요.");
+            meta->setText(
+                uiText("보존한 XER 재무 집계가 없습니다. XER를 가져오거나 새 버전 재연결을 먼저 진행하세요."));
         layout->addWidget(meta);
         auto *choices = new QHBoxLayout;
         layout->addLayout(choices);
@@ -281,12 +286,12 @@ struct ExternalEvmDialog::Impl {
             baseline->setCurrentIndex(id.empty() ? baseline->count() - 1 : std::max(0, baseline->findData(q(id))));
         mode = new QComboBox(&dialog);
         mode->setObjectName("externalEvmMode");
-        mode->addItems({"선택 기간 채택·재채택", "선택 기준선의 활성 채택 전체 철회"});
-        choices->addWidget(new QLabel("native 기준선", &dialog));
+        mode->addItems({uiText("선택 기간 채택·재채택"), uiText("선택 기준선의 활성 채택 전체 철회")});
+        choices->addWidget(new QLabel(uiText("native 기준선"), &dialog));
         choices->addWidget(baseline, 1);
         choices->addWidget(mode, 1);
-        ev = new QCheckBox("EV 대체", &dialog);
-        pv = new QCheckBox("PV 대체", &dialog);
+        ev = new QCheckBox(uiText("EV 대체"), &dialog);
+        pv = new QCheckBox(uiText("PV 대체"), &dialog);
         ev->setChecked(true);
         pv->setChecked(true);
         ev->setObjectName("externalEvmUseEv");
@@ -294,16 +299,17 @@ struct ExternalEvmDialog::Impl {
         choices->addWidget(ev);
         choices->addWidget(pv);
         auto *note = new QLabel(
-            "TASKFIN의 기간 금액 + 명시 개시 누계 = 채택 마감 누계. 기본 개시값은 공란입니다.\n확인한 개시·마감만 "
-            "알려진 값이며 내부/공백/범위 밖은 미정입니다. native 값에 더하지 않고 대체합니다.\nAC·물리 "
-            "진척·Steps·기준선·원본은 유지합니다. 외부 금액이 BAC를 넘으면 EAC/ETC는 미정입니다.",
+            uiText(
+                "TASKFIN의 기간 금액 + 명시 개시 누계 = 채택 마감 누계. 기본 개시값은 공란입니다.\n확인한 개시·마감만 "
+                "알려진 값이며 내부/공백/범위 밖은 미정입니다. native 값에 더하지 않고 대체합니다.\nAC·물리 "
+                "진척·Steps·기준선·원본은 유지합니다. 외부 금액이 BAC를 넘으면 EAC/ETC는 미정입니다."),
             &dialog);
         note->setWordWrap(true);
         note->setTextFormat(Qt::PlainText);
         layout->addWidget(note);
         search = new QLineEdit(&dialog);
         search->setObjectName("externalEvmSearch");
-        search->setPlaceholderText("작업·기간 검색");
+        search->setPlaceholderText(uiText("작업·기간 검색"));
         layout->addWidget(search);
         tabs = new QTabWidget(&dialog);
         layout->addWidget(tabs, 1);
@@ -321,40 +327,41 @@ struct ExternalEvmDialog::Impl {
         values->setWordWrap(false);
         for (int c = 0; c < 10; ++c)
             values->setColumnWidth(c, c == 0 ? 65 : c == 1 ? 140 : c == 2 || c == 3 ? 185 : 125);
-        tabs->addTab(values, "원본 기간·명시 개시");
+        tabs->addTab(values, uiText("원본 기간·명시 개시"));
         preview = new QTableView(&dialog);
         preview->setObjectName("externalEvmPreview");
         preview->setWordWrap(false);
         preview->setAlternatingRowColors(true);
-        tabs->addTab(preview, "현재·채택 EVM 미리보기");
+        tabs->addTab(preview, uiText("현재·채택 EVM 미리보기"));
         auto *form = new QFormLayout;
         layout->addLayout(form);
         reporter = new QLineEdit(&dialog);
         reason = new QLineEdit(&dialog);
         reporter->setObjectName("externalEvmReporter");
         reason->setObjectName("externalEvmReason");
-        form->addRow("작성자", reporter);
-        form->addRow("채택/철회 사유", reason);
-        confirmed =
-            new QCheckBox("선택 기준선·작업과 개시 누계, native EV/PV 대체 및 미정 범위를 확인했습니다.", &dialog);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("채택/철회 사유"), reason);
+        confirmed = new QCheckBox(
+            uiText("선택 기준선·작업과 개시 누계, native EV/PV 대체 및 미정 범위를 확인했습니다."), &dialog);
         confirmed->setObjectName("externalEvmConfirmed");
         layout->addWidget(confirmed);
         message = new QLabel(&dialog);
         message->setObjectName("externalEvmMessage");
         message->setTextFormat(Qt::PlainText);
         message->setWordWrap(true);
-        message->setText("기간을 선택하고 개시 누계·작성자·사유를 입력한 뒤 확인하고 검증하세요. 철회는 선택 기준선의 "
-                         "활성 채택 전체입니다.");
+        message->setText(
+            uiText("기간을 선택하고 개시 누계·작성자·사유를 입력한 뒤 확인하고 검증하세요. 철회는 선택 기준선의 "
+                   "활성 채택 전체입니다."));
         layout->addWidget(message);
         auto *footer = new QHBoxLayout;
         layout->addLayout(footer);
-        analyze = new QPushButton("채택 검증·미리보기", &dialog);
+        analyze = new QPushButton(uiText("채택 검증·미리보기"), &dialog);
         analyze->setObjectName("externalEvmAnalyze");
-        submit = new QPushButton("검증된 채택/철회 제출", &dialog);
+        submit = new QPushButton(uiText("검증된 채택/철회 제출"), &dialog);
         submit->setObjectName("externalEvmSubmit");
-        cancel = new QPushButton("계산 취소", &dialog);
+        cancel = new QPushButton(uiText("계산 취소"), &dialog);
         cancel->setObjectName("externalEvmCancel");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         close->setObjectName("externalEvmClose");
         footer->addWidget(analyze);
         footer->addWidget(submit);
@@ -382,7 +389,7 @@ struct ExternalEvmDialog::Impl {
         QObject::connect(submit, &QPushButton::clicked, &dialog, [this] { commit(); });
         QObject::connect(cancel, &QPushButton::clicked, &dialog, [this] {
             invalidate(false);
-            message->setText("계산을 취소했습니다.");
+            message->setText(uiText("계산을 취소했습니다."));
         });
         auto *timer = new QTimer(&dialog);
         timer->setInterval(200);
@@ -392,7 +399,8 @@ struct ExternalEvmDialog::Impl {
                     control->cancel();
                 prepared.reset();
                 controls();
-                message->setText("문서/revision/session/저장 상태가 변경되었습니다. 창을 다시 열어 검토하세요.");
+                message->setText(
+                    uiText("문서/revision/session/저장 상태가 변경되었습니다. 창을 다시 열어 검토하세요."));
             }
         });
         timer->start();
@@ -438,7 +446,7 @@ struct ExternalEvmDialog::Impl {
             QSignalBlocker block(confirmed);
             confirmed->setChecked(false);
         }
-        message->setText("입력이 바뀌었습니다. 확인한 뒤 다시 검증하세요.");
+        message->setText(uiText("입력이 바뀌었습니다. 확인한 뒤 다시 검증하세요."));
         controls();
     }
     ExternalEvmSubmission submission() const {
@@ -476,7 +484,7 @@ struct ExternalEvmDialog::Impl {
             const auto c = control;
             const auto version = ++generation;
             controls();
-            message->setText("출처·경계·개시 누계 검증과 현재/채택 EVM을 계산 중입니다…");
+            message->setText(uiText("출처·경계·개시 누계 검증과 현재/채택 EVM을 계산 중입니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Preview>>(&dialog);
             QObject::connect(watcher, &QFutureWatcher<std::shared_ptr<Preview>>::finished, &dialog,
                              [this, watcher, version, c] {
@@ -487,7 +495,7 @@ struct ExternalEvmDialog::Impl {
                                  busy = false;
                                  if (c->cancelRequested.load() || !current()) {
                                      prepared.reset();
-                                     message->setText("취소 또는 문서 변경으로 반영하지 않았습니다.");
+                                     message->setText(uiText("취소 또는 문서 변경으로 반영하지 않았습니다."));
                                  } else if (!result->error.isEmpty()) {
                                      message->setText(result->error);
                                  } else {
@@ -498,8 +506,9 @@ struct ExternalEvmDialog::Impl {
                                      for (int col = 0; col < 13; ++col)
                                          preview->setColumnWidth(col, col == 0 ? 155 : 120);
                                      tabs->setCurrentWidget(preview);
-                                     message->setText("채택 검증 완료. 현재/채택 EV·PV와 native AC, 미정·BAC 불일치를 "
-                                                      "확인한 뒤 제출하세요. 제출은 새 불변 이력입니다.");
+                                     message->setText(
+                                         uiText("채택 검증 완료. 현재/채택 EV·PV와 native AC, 미정·BAC 불일치를 "
+                                                "확인한 뒤 제출하세요. 제출은 새 불변 이력입니다."));
                                  }
                                  controls();
                              });
@@ -512,7 +521,7 @@ struct ExternalEvmDialog::Impl {
                         out->error =
                             out->edit->failure() ? q(diagnosticMessage(*out->edit->failure())) : q(out->edit->error());
                         if (out->error.isEmpty())
-                            out->error = "채택 준비가 취소되었습니다.";
+                            out->error = uiText("채택 준비가 취소되었습니다.");
                         return out;
                     }
                     auto candidate = *p;
@@ -524,7 +533,7 @@ struct ExternalEvmDialog::Impl {
                     out->after = analyzeCosts(candidate, s.baselineId, "budget-remaining-v1", s.taskIds);
                     calculationCheckpoint();
                 } catch (const CalculationCancelled &) {
-                    out->error = "계산을 취소했습니다.";
+                    out->error = uiText("계산을 취소했습니다.");
                 } catch (const std::exception &e) {
                     out->error = q(diagnosticMessage(diagnosticFromException(e)));
                 }
@@ -545,7 +554,7 @@ struct ExternalEvmDialog::Impl {
         if (state == EditState::Applied)
             dialog.accept();
         else {
-            message->setText("취소/권한/문서 변경으로 채택을 제출하지 않았습니다.");
+            message->setText(uiText("취소/권한/문서 변경으로 채택을 제출하지 않았습니다."));
             controls();
         }
     }

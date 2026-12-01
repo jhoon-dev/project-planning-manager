@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XmlFormulaDialog.h"
 #include "ui/XmlRollUpDialog.h"
 #include "ui/ClassificationDialogs.h"
@@ -53,14 +54,16 @@ QLabel *errorLabel(QVBoxLayout *layout) {
 }
 void guardRevision(const Document &doc, const std::string &id, std::uint64_t revision) {
     if (!doc.project() || doc.project()->documentId != id || doc.project()->revision != revision)
-        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"편집 중 문서가 변경되었습니다. 창을 다시 열어 주세요."});
+        throw AppError(ErrorCode::CLASSIFICATION_INVALID,
+                       {uiText("편집 중 문서가 변경되었습니다. 창을 다시 열어 주세요.")});
 }
 void fillKeys(QComboBox &combo, const PlanInput &p, bool empty) {
     if (empty)
-        combo.addItem("없음", "");
+        combo.addItem(uiText("없음"), "");
     combo.addItem("WBS", "wbs");
     for (const auto &key : attributeKeys(p))
-        combo.addItem((key.starts_with("code:") ? "코드 · " : "필드 · ") + qs(attributeName(p, key)), qs(key));
+        combo.addItem((key.starts_with("code:") ? uiText("코드 · ") : uiText("필드 · ")) + qs(attributeName(p, key)),
+                      qs(key));
 }
 void fillValue(QComboBox &combo, const PlanInput &p, const std::string &key, const std::string &operation,
                const std::optional<std::string> &value) {
@@ -71,7 +74,7 @@ void fillValue(QComboBox &combo, const PlanInput &p, const std::string &key, con
                         (field && (field->type == CustomFieldType::Choice || field->type == CustomFieldType::Flag));
     combo.setEditable(!choice || operation == "contains");
     if (choice && operation == "equals") {
-        combo.addItem("선택하세요", QVariant{});
+        combo.addItem(uiText("선택하세요"), QVariant{});
         const auto labels = attributeLabels(p);
         std::vector<std::pair<std::string, std::string>> values;
         for (const auto &[id, name] : labels.at(key))
@@ -95,12 +98,13 @@ void fillValue(QComboBox &combo, const PlanInput &p, const std::string &key, con
             combo.setCurrentIndex(0);
     } else
         combo.setEditText(value ? qs(*value) : QString{});
-    combo.setToolTip(field && field->type == CustomFieldType::Duration ? "분 단위: 90 m, 경과 90 em, 추정 90 m?"
-                     : field && field->type == CustomFieldType::Cost ? "프로젝트 통화의 금액 · 음수/0/미설정 구분"
-                                                                     : "");
+    combo.setToolTip(field && field->type == CustomFieldType::Duration ? uiText("분 단위: 90 m, 경과 90 em, 추정 90 m?")
+                     : field && field->type == CustomFieldType::Cost
+                         ? uiText("프로젝트 통화의 금액 · 음수/0/미설정 구분")
+                         : "");
     if (field && dateTimeCustomField(field->type))
-        combo.setToolTip(
-            "일시: YYYY-MM-DDTHH:MM:SS[.소수6자리] · 시간대 없는 일정 시각 · 실제 일정 제약으로 자동 채택하지 않음");
+        combo.setToolTip(uiText(
+            "일시: YYYY-MM-DDTHH:MM:SS[.소수6자리] · 시간대 없는 일정 시각 · 실제 일정 제약으로 자동 채택하지 않음"));
     combo.setEnabled(operation != "missing" && operation != "present");
 }
 std::string readValue(const QComboBox &combo, const PlanInput &p, const std::string &key,
@@ -111,7 +115,7 @@ std::string readValue(const QComboBox &combo, const PlanInput &p, const std::str
         return str(combo.currentText());
     if (!combo.isEditable()) {
         if (!combo.currentData().isValid())
-            throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"목록 또는 코드 값을 선택하세요."});
+            throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("목록 또는 코드 값을 선택하세요.")});
         return normalizeAttributeValue(p, key, str(combo.currentData().toString()), FieldScope::Task, true);
     }
     return normalizeAttributeValue(p, key, str(combo.currentText()), FieldScope::Task, true);
@@ -124,29 +128,30 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
     auto managerRevision = doc.project()->revision;
     QDialog dialog(parent);
     dialog.setObjectName("customFieldsDialog");
-    dialog.setWindowTitle(scope == FieldScope::Task         ? "작업 사용자 정의 필드"
-                          : scope == FieldScope::Project    ? "프로젝트 사용자 정의 필드"
-                          : scope == FieldScope::Assignment ? "배정 사용자 정의 필드"
-                                                            : "자원 사용자 정의 필드");
+    dialog.setWindowTitle(scope == FieldScope::Task         ? uiText("작업 사용자 정의 필드")
+                          : scope == FieldScope::Project    ? uiText("프로젝트 사용자 정의 필드")
+                          : scope == FieldScope::Assignment ? uiText("배정 사용자 정의 필드")
+                                                            : uiText("자원 사용자 정의 필드"));
     auto *layout = new QVBoxLayout(&dialog);
-    layout->addWidget(
-        new QLabel("텍스트·숫자·날짜·목록 필드. 값이나 저장된 보기에서 사용 중인 정의는 먼저 참조를 해제하세요."));
+    layout->addWidget(new QLabel(
+        uiText("텍스트·숫자·날짜·목록 필드. 값이나 저장된 보기에서 사용 중인 정의는 먼저 참조를 해제하세요.")));
     auto *list = new QListWidget;
     list->setObjectName("customFields");
     layout->addWidget(list);
     auto *actions = new QHBoxLayout;
     layout->addLayout(actions);
-    auto *add = button(actions, "추가", "addCustomField"), *edit = button(actions, "편집", "editCustomField"),
-         *remove = button(actions, "삭제", "removeCustomField");
+    auto *add = button(actions, uiText("추가"), "addCustomField"),
+         *edit = button(actions, uiText("편집"), "editCustomField"),
+         *remove = button(actions, uiText("삭제"), "removeCustomField");
     auto *maskActions = new QHBoxLayout;
     layout->addLayout(maskActions);
-    auto *mask = button(maskActions, "XML 코드 마스크…", "editXmlLookupMask");
-    auto *generateCode = button(maskActions, "XML 목록 코드 생성…", "createXmlLookupCode");
+    auto *mask = button(maskActions, uiText("XML 코드 마스크…"), "editXmlLookupMask");
+    auto *generateCode = button(maskActions, uiText("XML 목록 코드 생성…"), "createXmlLookupCode");
     auto *rollActions = new QHBoxLayout;
     layout->addLayout(rollActions);
-    auto *rollDown = button(rollActions, "배정 roll-down…", "editXmlRollDown");
-    auto *rollUp = button(rollActions, "요약 roll-up…", "editXmlRollUp");
-    auto *xmlFormula = button(rollActions, "XML 계산식…", "editXmlFormula");
+    auto *rollDown = button(rollActions, uiText("배정 roll-down…"), "editXmlRollDown");
+    auto *rollUp = button(rollActions, uiText("요약 roll-up…"), "editXmlRollUp");
+    auto *xmlFormula = button(rollActions, uiText("XML 계산식…"), "editXmlFormula");
     rollUp->setVisible(scope == FieldScope::Task || scope == FieldScope::Resource);
     rollDown->setVisible(scope == FieldScope::Task || scope == FieldScope::Resource);
     auto *error = errorLabel(layout);
@@ -156,15 +161,17 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
         for (const auto &f : customFields(*doc.project(), scope)) {
             auto *item = new QListWidgetItem(qs(f.name) + " · " + qs(fieldTypeToken(f.type)), list);
             item->setData(Qt::UserRole, qs(f.id));
-            item->setToolTip("<qt>" + qs(f.id).toHtmlEscaped() +
-                             (f.expression.empty() ? QString{} : "<br>계산식: " + qs(f.expression).toHtmlEscaped()) +
-                             (f.xmlFormula ? "<br>XML 식 (" + QString(f.xmlFormula->enabled ? "활성" : "비활성") +
-                                                 "): " + qs(f.xmlFormula->source).toHtmlEscaped()
-                                           : QString{}) +
-                             (f.xmlIdentity ? "<br>XML FieldID: " + qs(f.xmlIdentity->fieldId).toHtmlEscaped() +
-                                                  "<br>GUID: " + qs(f.xmlIdentity->guid).toHtmlEscaped()
-                                            : QString{}) +
-                             "</qt>");
+            item->setToolTip(
+                "<qt>" + qs(f.id).toHtmlEscaped() +
+                (f.expression.empty() ? QString{} : uiText("<br>계산식: ") + qs(f.expression).toHtmlEscaped()) +
+                (f.xmlFormula
+                     ? uiText("<br>XML 식 (") + QString(f.xmlFormula->enabled ? uiText("활성") : uiText("비활성")) +
+                           "): " + qs(f.xmlFormula->source).toHtmlEscaped()
+                     : QString{}) +
+                (f.xmlIdentity ? "<br>XML FieldID: " + qs(f.xmlIdentity->fieldId).toHtmlEscaped() +
+                                     "<br>GUID: " + qs(f.xmlIdentity->guid).toHtmlEscaped()
+                               : QString{}) +
+                "</qt>");
             if (f.id == id)
                 list->setCurrentItem(item);
         }
@@ -173,7 +180,7 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
         if (doc.sessionGeneration() != managerSession || doc.readOnly() || (!creating && !list->currentItem()))
             return;
         if (!doc.project() || doc.project()->revision != managerRevision) {
-            error->setText("문서가 변경되었습니다. 창을 다시 열어 주세요.");
+            error->setText(uiText("문서가 변경되었습니다. 창을 다시 열어 주세요."));
             return;
         }
         CustomField field;
@@ -185,40 +192,43 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
         const auto revision = doc.project()->revision;
         QDialog form(&dialog);
         form.setObjectName("customFieldEditor");
-        form.setWindowTitle(creating ? "사용자 필드 추가" : "사용자 필드 편집");
+        form.setWindowTitle(creating ? uiText("사용자 필드 추가") : uiText("사용자 필드 편집"));
         auto *body = new QVBoxLayout(&form);
         auto *fields = new QFormLayout;
         body->addLayout(fields);
         auto *name = new QLineEdit(qs(field.name));
         name->setObjectName("fieldName");
-        fields->addRow("이름", name);
+        fields->addRow(uiText("이름"), name);
         auto *type = new QComboBox;
         type->setObjectName("fieldType");
-        type->addItems({"텍스트", "숫자", "날짜/일시", "목록", "참/거짓 (Flag)", "금액 (Cost)", "기간 (Duration)",
-                        "시작 일시 (Start)", "종료 일시 (Finish)"});
+        type->addItems({uiText("텍스트"), uiText("숫자"), uiText("날짜/일시"), uiText("목록"), uiText("참/거짓 (Flag)"),
+                        uiText("금액 (Cost)"), uiText("기간 (Duration)"), uiText("시작 일시 (Start)"),
+                        uiText("종료 일시 (Finish)")});
         type->setCurrentIndex(int(field.type));
-        fields->addRow("형식", type);
+        fields->addRow(uiText("형식"), type);
         auto *unit = new QLineEdit(qs(field.unit));
         unit->setObjectName("fieldUnit");
-        fields->addRow("단위(선택)", unit);
+        fields->addRow(uiText("단위(선택)"), unit);
         auto *expression = new QPlainTextEdit(qs(field.expression));
         expression->setObjectName("fieldExpression");
         expression->setMaximumHeight(85);
-        expression->setPlaceholderText("선택 · 숫자 계산식. 참조 삽입으로 필드를 선택하세요. 예: [durationHours] * 2");
-        fields->addRow("계산식 (숫자 전용)", expression);
+        expression->setPlaceholderText(
+            uiText("선택 · 숫자 계산식. 참조 삽입으로 필드를 선택하세요. 예: [durationHours] * 2"));
+        fields->addRow(uiText("계산식 (숫자 전용)"), expression);
         auto *references = new QComboBox(&form);
         references->setObjectName("formulaReferences");
         for (const auto &[label, token] : formulaReferenceChoices(*doc.project(), scope))
             references->addItem(qs(label), qs(token));
         auto *referenceTools = new QHBoxLayout;
         referenceTools->addWidget(references);
-        auto *insertReference = button(referenceTools, "참조 삽입", "insertFormulaReference");
-        auto *checkFormula = button(referenceTools, "수식 검사", "checkFormula");
+        auto *insertReference = button(referenceTools, uiText("참조 삽입"), "insertFormulaReference");
+        auto *checkFormula = button(referenceTools, uiText("수식 검사"), "checkFormula");
         body->addLayout(referenceTools);
         auto *formulaNote = new QLabel(
-            "사칙 연산·min/max/coalesce/abs · 숫자 상수는 소수 6자리 · 단위 상수 예: 8{h}, 100{%}\n"
-            "덧셈 등은 같은 단위, 곱셈은 한쪽 무단위입니다. 계산 결과는 읽기 전용이며 일정/원가에 합산하지 않습니다.\n"
-            "미설정은 전파하고 coalesce로 대체합니다. 0 나눗셈/범위 초과는 오류이며 0으로 대체하지 않습니다.",
+            uiText("사칙 연산·min/max/coalesce/abs · 숫자 상수는 소수 6자리 · 단위 상수 예: 8{h}, 100{%}\n"
+                   "덧셈 등은 같은 단위, 곱셈은 한쪽 무단위입니다. 계산 결과는 읽기 전용이며 일정/원가에 합산하지 "
+                   "않습니다.\n"
+                   "미설정은 전파하고 coalesce로 대체합니다. 0 나눗셈/범위 초과는 오류이며 0으로 대체하지 않습니다."),
             &form);
         formulaNote->setWordWrap(true);
         body->addWidget(formulaNote);
@@ -230,7 +240,7 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
         });
         auto *options = new QTableWidget(int(field.options.size()), 1);
         options->setObjectName("fieldOptions");
-        options->setHorizontalHeaderLabels({"목록 옵션 이름"});
+        options->setHorizontalHeaderLabels({uiText("목록 옵션 이름")});
         options->horizontalHeader()->setStretchLastSection(true);
         for (int i = 0; i < options->rowCount(); ++i) {
             auto *item = new QTableWidgetItem(qs(field.options[std::size_t(i)].name));
@@ -239,19 +249,19 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
         }
         body->addWidget(options);
         if (field.xmlLookup) {
-            auto *note =
-                new QLabel("외부 목록의 ID·GUID·계층 사전은 읽기 전용입니다. 값 편집 창에서 항목을 선택하세요.");
+            auto *note = new QLabel(
+                uiText("외부 목록의 ID·GUID·계층 사전은 읽기 전용입니다. 값 편집 창에서 항목을 선택하세요."));
             note->setWordWrap(true);
             body->addWidget(note);
         }
         auto *optionActions = new QHBoxLayout;
         body->addLayout(optionActions);
-        auto *addOption = button(optionActions, "옵션 추가", "addFieldOption"),
-             *removeOption = button(optionActions, "선택 옵션 삭제", "removeFieldOption");
+        auto *addOption = button(optionActions, uiText("옵션 추가"), "addFieldOption"),
+             *removeOption = button(optionActions, uiText("선택 옵션 삭제"), "removeFieldOption");
         QObject::connect(addOption, &QPushButton::clicked, &form, [=] {
             const int row = options->rowCount();
             options->insertRow(row);
-            options->setItem(row, 0, new QTableWidgetItem("새 옵션"));
+            options->setItem(row, 0, new QTableWidgetItem(uiText("새 옵션")));
             options->setCurrentCell(row, 0);
         });
         QObject::connect(removeOption, &QPushButton::clicked, &form, [=] {
@@ -299,7 +309,7 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
                 candidate.expression = str(expression->toPlainText().trimmed());
                 candidate.options.clear();
                 if (candidate.expression.empty())
-                    throw AppError(ErrorCode::FORMULA_INVALID, {"계산식을 입력하세요."});
+                    throw AppError(ErrorCode::FORMULA_INVALID, {uiText("계산식을 입력하세요.")});
                 auto &dictionary = customFields(probe, scope);
                 auto found = std::find_if(dictionary.begin(), dictionary.end(),
                                           [&](const auto &f) { return f.id == candidate.id; });
@@ -310,12 +320,12 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
                 validateFormulaFields(probe);
                 if ((scope == FieldScope::Task && probe.tasks.empty()) ||
                     (scope == FieldScope::Resource && probe.resources.empty()))
-                    failure->setText("문법·참조·단위 검사 통과 · 계산할 객체가 없습니다.");
+                    failure->setText(uiText("문법·참조·단위 검사 통과 · 계산할 객체가 없습니다."));
                 else {
                     const auto values =
                         formulaValues(probe, scope, scope == FieldScope::Task ? &probe.tasks.front() : nullptr,
                                       scope == FieldScope::Resource ? &probe.resources.front() : nullptr);
-                    failure->setText("문법·참조·단위 검사 통과 · 첫 객체 예시: " +
+                    failure->setText(uiText("문법·참조·단위 검사 통과 · 첫 객체 예시: ") +
                                      qs(formulaValueText(values->at("field:" + candidate.id))));
                 }
             } catch (const std::exception &e) {
@@ -341,7 +351,7 @@ void manageCustomFields(Document &doc, QWidget *parent, FieldScope scope) {
                     for (int row = 0; row < options->rowCount(); ++row) {
                         const auto *item = options->item(row, 0);
                         if (!item)
-                            throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"빈 옵션 행을 확인하세요."});
+                            throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("빈 옵션 행을 확인하세요.")});
                         field.options.push_back(
                             {str(item->data(Qt::UserRole).toString()), str(item->text().trimmed())});
                     }
@@ -459,30 +469,30 @@ void manageActivityCodes(Document &doc, QWidget *parent) {
         return;
     QDialog dialog(parent);
     dialog.setObjectName("activityCodesDialog");
-    dialog.setWindowTitle("작업 코드 사전");
+    dialog.setWindowTitle(uiText("작업 코드 사전"));
     auto *layout = new QVBoxLayout(&dialog);
     auto *types = new QComboBox;
     types->setObjectName("activityCodeTypes");
     layout->addWidget(types);
     auto *typeActions = new QHBoxLayout;
     layout->addLayout(typeActions);
-    auto *addType = button(typeActions, "종류 추가", "addCodeType"),
-         *renameType = button(typeActions, "종류 이름 변경", "renameCodeType"),
-         *removeType = button(typeActions, "종류 삭제", "removeCodeType");
+    auto *addType = button(typeActions, uiText("종류 추가"), "addCodeType"),
+         *renameType = button(typeActions, uiText("종류 이름 변경"), "renameCodeType"),
+         *removeType = button(typeActions, uiText("종류 삭제"), "removeCodeType");
     auto *tree = new QTreeWidget;
     tree->setObjectName("activityCodeTree");
-    tree->setHeaderLabels({"코드 계층", "안정 ID"});
+    tree->setHeaderLabels({uiText("코드 계층"), uiText("안정 ID")});
     layout->addWidget(tree);
     auto *nodeActions = new QHBoxLayout;
     layout->addLayout(nodeActions);
-    auto *addNode = button(nodeActions, "코드 추가", "addActivityCode"),
-         *editNode = button(nodeActions, "이름·부모 편집", "editActivityCode"),
-         *removeNode = button(nodeActions, "코드 삭제", "removeActivityCode");
+    auto *addNode = button(nodeActions, uiText("코드 추가"), "addActivityCode"),
+         *editNode = button(nodeActions, uiText("이름·부모 편집"), "editActivityCode"),
+         *removeNode = button(nodeActions, uiText("코드 삭제"), "removeActivityCode");
     auto *error = errorLabel(layout);
     auto currentType = [&]() -> ActivityCodeType {
         const auto *type = codeType(*doc.project(), "code:" + str(types->currentData().toString()));
         if (!type)
-            throw AppError(ErrorCode::CLASSIFICATION_NOT_FOUND, {"작업 코드 종류"});
+            throw AppError(ErrorCode::CLASSIFICATION_NOT_FOUND, {uiText("작업 코드 종류")});
         return *type;
     };
     auto reloadNodes = [&] {
@@ -522,8 +532,8 @@ void manageActivityCodes(Document &doc, QWidget *parent) {
             const auto source = doc.project()->documentId;
             const auto revision = doc.project()->revision;
             bool okay = false;
-            const auto name =
-                QInputDialog::getText(&dialog, "작업 코드 종류", "이름", QLineEdit::Normal, qs(type.name), &okay);
+            const auto name = QInputDialog::getText(&dialog, uiText("작업 코드 종류"), uiText("이름"),
+                                                    QLineEdit::Normal, qs(type.name), &okay);
             if (!okay)
                 return;
             guardRevision(doc, source, revision);
@@ -562,22 +572,22 @@ void manageActivityCodes(Document &doc, QWidget *parent) {
             const auto revision = doc.project()->revision;
             QDialog form(&dialog);
             form.setObjectName("activityCodeEditor");
-            form.setWindowTitle("작업 코드 편집");
+            form.setWindowTitle(uiText("작업 코드 편집"));
             auto *body = new QVBoxLayout(&form);
             auto *fields = new QFormLayout;
             body->addLayout(fields);
             auto *name = new QLineEdit(qs(node.name));
             name->setObjectName("activityCodeName");
-            fields->addRow("이름", name);
+            fields->addRow(uiText("이름"), name);
             auto *parentCode = new QComboBox;
             parentCode->setObjectName("activityCodeParent");
-            parentCode->addItem("최상위", "");
+            parentCode->addItem(uiText("최상위"), "");
             const auto labels = attributeLabels(*doc.project());
             for (const auto &v : type.values)
                 if (v.id != node.id)
                     parentCode->addItem(qs(labels.at("code:" + type.id).at(v.id)), qs(v.id));
             parentCode->setCurrentIndex(parentCode->findData(qs(node.parentId)));
-            fields->addRow("부모 코드", parentCode);
+            fields->addRow(uiText("부모 코드"), parentCode);
             auto *failure = errorLabel(body);
             auto *buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel);
             body->addWidget(buttons);
@@ -618,7 +628,7 @@ void manageActivityCodes(Document &doc, QWidget *parent) {
             auto type = currentType();
             const auto id = str(tree->currentItem()->data(0, Qt::UserRole).toString());
             if (std::any_of(type.values.begin(), type.values.end(), [&](const auto &v) { return v.parentId == id; }))
-                throw AppError(ErrorCode::CLASSIFICATION_IN_USE, {"하위 코드가 있습니다."});
+                throw AppError(ErrorCode::CLASSIFICATION_IN_USE, {uiText("하위 코드가 있습니다.")});
             std::erase_if(type.values, [&](const auto &v) { return v.id == id; });
             doc.putActivityCodeType(type);
             reload(type.id);
@@ -642,9 +652,9 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
         return;
     QDialog dialog(parent);
     dialog.setObjectName("taskAttributesDialog");
-    dialog.setWindowTitle("선택 작업 분류 값");
+    dialog.setWindowTitle(uiText("선택 작업 분류 값"));
     auto *layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel(QString("선택 작업 %1개 · 적용한 필드/코드만 변경합니다.").arg(ids.size())));
+    layout->addWidget(new QLabel(QString(uiText("선택 작업 %1개 · 적용한 필드/코드만 변경합니다.")).arg(ids.size())));
     auto *key = new QComboBox;
     key->setObjectName("taskAttributeKey");
     for (const auto &k : attributeKeys(*doc.project()))
@@ -656,16 +666,16 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
     auto *choices = new QListWidget;
     choices->setObjectName("taskAttributeChoices");
     choices->setMaximumHeight(160);
-    choices->setToolTip("Ctrl/Shift로 여러 목록 항목을 선택할 수 있습니다.");
+    choices->setToolTip(uiText("Ctrl/Shift로 여러 목록 항목을 선택할 수 있습니다."));
     choices->setSelectionMode(QAbstractItemView::ExtendedSelection);
     layout->addWidget(choices);
     auto *error = errorLabel(layout);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Close);
     layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Apply)->setObjectName("applyTaskAttribute");
-    buttons->button(QDialogButtonBox::Apply)->setText("적용");
-    buttons->button(QDialogButtonBox::Close)->setText("닫기");
-    auto *clear = buttons->addButton("값 제거", QDialogButtonBox::ActionRole);
+    buttons->button(QDialogButtonBox::Apply)->setText(uiText("적용"));
+    buttons->button(QDialogButtonBox::Close)->setText(uiText("닫기"));
+    auto *clear = buttons->addButton(uiText("값 제거"), QDialogButtonBox::ActionRole);
     clear->setObjectName("clearTaskAttribute");
     auto source = doc.project()->documentId;
     auto revision = doc.project()->revision;
@@ -687,7 +697,7 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
         }
         fillValue(*value, *doc.project(), k, "equals", mixed ? std::nullopt : common);
         if (mixed && value->isEditable())
-            value->lineEdit()->setPlaceholderText("여러 값 · 새 값을 입력하세요");
+            value->lineEdit()->setPlaceholderText(uiText("여러 값 · 새 값을 입력하세요"));
         const auto *f = customField(*doc.project(), k);
         const bool multi = f && multipleChoice(*f);
         choices->setVisible(multi);
@@ -711,9 +721,9 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
         buttons->button(QDialogButtonBox::Apply)->setEnabled(editable);
         clear->setEnabled(editable);
         if (calculated)
-            error->setText("계산식 · " + qs(f->expression) +
-                           " · 값은 읽기 전용입니다. 미설정/오류는 작업 표에서 확인하세요.");
-        else if (error->text().startsWith("계산식 ·"))
+            error->setText(uiText("계산식 · ") + qs(f->expression) +
+                           uiText(" · 값은 읽기 전용입니다. 미설정/오류는 작업 표에서 확인하세요."));
+        else if (error->text().startsWith(uiText("계산식 · ")))
             error->clear();
     };
     QObject::connect(key, &QComboBox::currentIndexChanged, &dialog, reload);
@@ -734,7 +744,8 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
             }
             doc.setTaskAttribute(ids, k, input);
             revision = doc.project()->revision;
-            error->setText(clearing ? "선택 작업의 분류 값을 제거했습니다." : "선택 작업에 적용했습니다.");
+            error->setText(clearing ? uiText("선택 작업의 분류 값을 제거했습니다.")
+                                    : uiText("선택 작업에 적용했습니다."));
             reload();
         } catch (const std::exception &e) {
             showEditorError(*error, e);
@@ -748,7 +759,7 @@ void editTaskAttributes(Document &doc, const std::vector<std::string> &ids, QWid
     if (key->count())
         reload();
     else
-        error->setText("먼저 사용자 필드 또는 작업 코드 종류를 등록하세요.");
+        error->setText(uiText("먼저 사용자 필드 또는 작업 코드 종류를 등록하세요."));
     dialog.resize(600, 440);
     prepareEditorDialog(dialog);
     dialog.exec();
@@ -758,30 +769,31 @@ std::optional<TaskViewSettings> editTaskViewSettings(const Project &p, const Tas
                                                      QWidget *parent) {
     QDialog dialog(parent);
     dialog.setObjectName("taskViewSettingsDialog");
-    dialog.setWindowTitle("분류·필터·정렬·열 배치");
+    dialog.setWindowTitle(uiText("분류·필터·정렬·열 배치"));
     auto *layout = new QVBoxLayout(&dialog);
     auto *form = new QFormLayout;
     layout->addLayout(form);
     auto *wbs = new QComboBox;
     wbs->setObjectName("viewWbs");
-    wbs->addItem("프로젝트 전체", "");
+    wbs->addItem(uiText("프로젝트 전체"), "");
     for (const auto &n : p.wbsNodes)
         wbs->addItem(qs(n.name), qs(n.id));
     wbs->setCurrentIndex(wbs->findData(qs(original.wbsId)));
-    form->addRow("WBS 범위", wbs);
+    form->addRow(uiText("WBS 범위"), wbs);
     auto *query = new QLineEdit(qs(original.query));
     query->setObjectName("viewQuery");
-    form->addRow("이름·ID 검색", query);
+    form->addRow(uiText("이름·ID 검색"), query);
     auto *filter = new QComboBox;
     filter->setObjectName("viewBaseFilter");
-    filter->addItems({"전체 작업", "계획 임계", "마일스톤", "미배정"});
+    filter->addItems({uiText("전체 작업"), uiText("계획 임계"), uiText("마일스톤"), uiText("미배정")});
     filter->setCurrentIndex(original.filter);
-    form->addRow("기본 필터", filter);
+    form->addRow(uiText("기본 필터"), filter);
     auto *sort = new QComboBox;
     sort->setObjectName("viewBaseSort");
-    sort->addItems({"원본 순서", "이름 ↑", "이름 ↓", "기간 ↑", "기간 ↓", "시작일 ↑", "시작일 ↓"});
+    sort->addItems({uiText("원본 순서"), uiText("이름 ↑"), uiText("이름 ↓"), uiText("기간 ↑"), uiText("기간 ↓"),
+                    uiText("시작일 ↑"), uiText("시작일 ↓")});
     sort->setCurrentIndex(original.sort);
-    form->addRow("기본 정렬", sort);
+    form->addRow(uiText("기본 정렬"), sort);
     std::vector<QComboBox *> groups;
     for (int i = 0; i < 3; ++i) {
         auto *g = new QComboBox;
@@ -790,20 +802,20 @@ std::optional<TaskViewSettings> editTaskViewSettings(const Project &p, const Tas
         if (std::size_t(i) < original.groupBy.size())
             g->setCurrentIndex(g->findData(qs(original.groupBy[std::size_t(i)])));
         groups.push_back(g);
-        form->addRow(QString("그룹 %1").arg(i + 1), g);
+        form->addRow(QString(uiText("그룹 %1")).arg(i + 1), g);
     }
     auto *sortKey = new QComboBox;
     sortKey->setObjectName("viewAttributeSort");
     fillKeys(*sortKey, p, true);
     sortKey->setCurrentIndex(sortKey->findData(qs(original.sortKey)));
-    form->addRow("분류 정렬", sortKey);
-    auto *descending = new QCheckBox("내림차순 · 미설정은 뒤로");
+    form->addRow(uiText("분류 정렬"), sortKey);
+    auto *descending = new QCheckBox(uiText("내림차순 · 미설정은 뒤로"));
     descending->setObjectName("viewDescending");
     descending->setChecked(original.descending);
     form->addRow("", descending);
     auto *filters = new QTableWidget(0, 3);
     filters->setObjectName("viewAttributeFilters");
-    filters->setHorizontalHeaderLabels({"분류", "조건", "값"});
+    filters->setHorizontalHeaderLabels({uiText("분류"), uiText("조건"), uiText("값")});
     filters->horizontalHeader()->setStretchLastSection(true);
     layout->addWidget(filters);
     auto addFilter = [&](const AttributeFilter &f) {
@@ -817,10 +829,10 @@ std::optional<TaskViewSettings> editTaskViewSettings(const Project &p, const Tas
             key->setCurrentIndex(key->findData(qs(f.key)));
         filters->setCellWidget(row, 0, key);
         auto *operation = new QComboBox;
-        operation->addItem("같음", "equals");
-        operation->addItem("포함", "contains");
-        operation->addItem("미설정", "missing");
-        operation->addItem("설정됨", "present");
+        operation->addItem(uiText("같음"), "equals");
+        operation->addItem(uiText("포함"), "contains");
+        operation->addItem(uiText("미설정"), "missing");
+        operation->addItem(uiText("설정됨"), "present");
         operation->setCurrentIndex(operation->findData(qs(f.operation)));
         filters->setCellWidget(row, 1, operation);
         auto *value = new QComboBox;
@@ -836,14 +848,14 @@ std::optional<TaskViewSettings> editTaskViewSettings(const Project &p, const Tas
         addFilter(f);
     auto *filterButtons = new QHBoxLayout;
     layout->addLayout(filterButtons);
-    auto *add = button(filterButtons, "필터 추가", "addAttributeFilter"),
-         *remove = button(filterButtons, "마지막 필터 삭제", "removeAttributeFilter");
+    auto *add = button(filterButtons, uiText("필터 추가"), "addAttributeFilter"),
+         *remove = button(filterButtons, uiText("마지막 필터 삭제"), "removeAttributeFilter");
     QObject::connect(add, &QPushButton::clicked, &dialog, [&] { addFilter({"", "equals", ""}); });
     QObject::connect(remove, &QPushButton::clicked, &dialog, [=] {
         if (filters->rowCount())
             filters->removeRow(filters->rowCount() - 1);
     });
-    layout->addWidget(new QLabel("열은 끌어서 순서를 바꾸고 체크로 표시 여부를 선택합니다."));
+    layout->addWidget(new QLabel(uiText("열은 끌어서 순서를 바꾸고 체크로 표시 여부를 선택합니다.")));
     auto *list = new QListWidget;
     list->setObjectName("viewColumns");
     list->setDragDropMode(QAbstractItemView::InternalMove);

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "formatting/PlanTokens.h"
 #include "ui/MainWindow.h"
@@ -28,13 +29,13 @@ void MainWindow::editTaskConstraints() {
     const auto before = p.revision;
     QDialog dialog(this);
     dialog.setObjectName("taskConstraintsDialog");
-    dialog.setWindowTitle("작업 제약·마감일 · " + QString::fromStdString(it->name));
+    dialog.setWindowTitle(uiText("작업 제약·마감일 · ") + QString::fromStdString(it->name));
     dialog.resize(650, 330);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note =
-        new QLabel("선행관계·작업 달력·프로젝트 시작일과 함께 계산합니다. 고정 날짜는 근무 경계와 정확히 일치해야 "
-                   "합니다.\n마감일은 경고 기준이며 날짜를 강제로 옮기지 않습니다. ALAP은 현재 프로젝트 완료일 안에서 "
-                   "배치합니다.\n현지 civil 시각 YYYY-MM-DD HH:mm · 시간대 자동 변환 없음 · 빈 마감일=해제");
+    auto *note = new QLabel(
+        uiText("선행관계·작업 달력·프로젝트 시작일과 함께 계산합니다. 고정 날짜는 근무 경계와 정확히 일치해야 "
+               "합니다.\n마감일은 경고 기준이며 날짜를 강제로 옮기지 않습니다. ALAP은 현재 프로젝트 완료일 안에서 "
+               "배치합니다.\n현지 civil 시각 YYYY-MM-DD HH:mm · 시간대 자동 변환 없음 · 빈 마감일=해제"));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *form = new QFormLayout;
@@ -46,15 +47,15 @@ void MainWindow::editTaskConstraints() {
         type->addItem(QString::fromStdString(constraintName(kind)) + " (" + key + ")", key);
     }
     type->setCurrentIndex(type->findData(QString::fromStdString(enumToken(it->constraintType))));
-    form->addRow("제약 종류", type);
+    form->addRow(uiText("제약 종류"), type);
     auto *at = new QLineEdit(QString::fromStdString(it->constraintAt.value_or("")));
     at->setObjectName("constraintAt");
     at->setPlaceholderText("2026-10-26 09:00");
-    form->addRow("제약 날짜·시각", at);
+    form->addRow(uiText("제약 날짜·시각"), at);
     auto *due = new QLineEdit(QString::fromStdString(it->deadlineAt.value_or("")));
     due->setObjectName("deadlineAt");
-    due->setPlaceholderText("없음");
-    form->addRow("마감일·시각", due);
+    due->setPlaceholderText(uiText("없음"));
+    form->addRow(uiText("마감일·시각"), due);
     auto *error = new QLabel(&dialog);
     error->setObjectName("constraintError");
     error->setWordWrap(true);
@@ -69,7 +70,7 @@ void MainWindow::editTaskConstraints() {
     enabled();
     connect(type, &QComboBox::currentIndexChanged, &dialog, [&] { enabled(); });
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    auto *apply = buttons->addButton("적용 후 재계산", QDialogButtonBox::AcceptRole);
+    auto *apply = buttons->addButton(uiText("적용 후 재계산"), QDialogButtonBox::AcceptRole);
     apply->setObjectName("applyConstraints");
     apply->setEnabled(editable);
     layout->addWidget(buttons);
@@ -101,17 +102,18 @@ void MainWindow::showScheduleIssues() {
     const auto snapshot = *document_.project();
     QDialog dialog(this);
     dialog.setObjectName("scheduleIssuesDialog");
-    dialog.setWindowTitle("일정 충돌 진단");
+    dialog.setWindowTitle(uiText("일정 충돌 진단"));
     dialog.resize(1100, 620);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *message = new QLabel("스냅샷 계산 중…");
+    auto *message = new QLabel(uiText("스냅샷 계산 중…"));
     message->setObjectName("scheduleIssuesStatus");
     message->setTextFormat(Qt::PlainText);
     message->setWordWrap(true);
     layout->addWidget(message);
     auto *table = new QTableWidget(0, 4);
     table->setObjectName("scheduleIssuesTable");
-    table->setHorizontalHeaderLabels({"분류", "코드", "원인·관련 날짜·해결 단서", "관련 작업"});
+    table->setHorizontalHeaderLabels(
+        {uiText("분류"), uiText("코드"), uiText("원인·관련 날짜·해결 단서"), uiText("관련 작업")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
@@ -123,7 +125,7 @@ void MainWindow::showScheduleIssues() {
     task->setObjectName("diagnosticTask");
     layout->addWidget(task);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    auto *select = buttons->addButton("관련 작업 선택", QDialogButtonBox::AcceptRole);
+    auto *select = buttons->addButton(uiText("관련 작업 선택"), QDialogButtonBox::AcceptRole);
     select->setObjectName("selectDiagnosticTask");
     select->setEnabled(false);
     layout->addWidget(buttons);
@@ -149,10 +151,12 @@ void MainWindow::showScheduleIssues() {
         auto result = watcher->result();
         watcher->deleteLater();
         message->setText(
-            "스냅샷 r" + QString::number(snapshot.revision) + " · " +
-            (result.status == CalculationStatus::Valid ? "유효한 일정" : "충돌/입력 불완전 · 완료일 미확정") +
-            (result.projectFinish ? " · 완료 " + QString::fromStdString(*result.projectFinish) : QString{}) +
-            "\n경고 마감일과 하드 제약 충돌을 구분합니다. 관련 작업을 선택해 제약·선행·달력·기간을 수정하세요.");
+            uiText("스냅샷 r") + QString::number(snapshot.revision) + " · " +
+            (result.status == CalculationStatus::Valid ? uiText("유효한 일정")
+                                                       : uiText("충돌/입력 불완전 · 완료일 미확정")) +
+            (result.projectFinish ? uiText(" · 완료 ") + QString::fromStdString(*result.projectFinish) : QString{}) +
+            uiText(
+                "\n경고 마감일과 하드 제약 충돌을 구분합니다. 관련 작업을 선택해 제약·선행·달력·기간을 수정하세요."));
         table->setRowCount(int(result.diagnostics.size()));
         for (int r = 0; r < table->rowCount(); ++r) {
             const auto &d = result.diagnostics[std::size_t(r)];
@@ -165,10 +169,10 @@ void MainWindow::showScheduleIssues() {
             }
             const bool warning = d.code == "DEADLINE_MISSED" || d.code == "OUT_OF_SEQUENCE";
             const QStringList cells{
-                warning                                                                          ? "경고"
-                : result.status == CalculationStatus::Valid                                      ? "정보"
-                : d.code.find("POLICY") != std::string::npos || d.code == "UNREPORTED_REMAINING" ? "정보"
-                                                                                                 : "충돌/입력",
+                warning                                                                          ? uiText("경고")
+                : result.status == CalculationStatus::Valid                                      ? uiText("정보")
+                : d.code.find("POLICY") != std::string::npos || d.code == "UNREPORTED_REMAINING" ? uiText("정보")
+                                                                                                 : uiText("충돌/입력"),
                 QString::fromStdString(d.code), QString::fromStdString(diagnosticMessage(d)), names.join(", ")};
             for (int c = 0; c < 4; ++c) {
                 auto *item = new QTableWidgetItem(cells[c]);

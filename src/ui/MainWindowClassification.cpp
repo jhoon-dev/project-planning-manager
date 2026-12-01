@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/MainWindow.h"
 #include "ui/ClassificationDialogs.h"
 #include "ui/XmlCodeDialogs.h"
@@ -38,13 +39,8 @@ QString pathToken(const std::vector<std::string> &path) {
 }
 } // namespace
 void MainWindow::setupClassification() {
-    QMenu *project = nullptr, *view = nullptr;
-    for (auto *menu : menuBar()->findChildren<QMenu *>()) {
-        if (menu->title().startsWith("프로젝트"))
-            project = menu;
-        if (menu->title().startsWith("보기"))
-            view = menu;
-    }
+    auto *project = menuBar()->findChild<QMenu *>("projectMenu");
+    auto *view = menuBar()->findChild<QMenu *>("viewMenu");
     if (!project || !view)
         return;
     auto add = [&](QMenu *menu, const QString &label, const char *name, std::function<void()> callback) {
@@ -64,32 +60,30 @@ void MainWindow::setupClassification() {
         });
     };
     project->addSeparator();
-    add(project, "사용자 정의 필드…", "manageCustomFields", [this] { manageCustomFields(document_, this); });
-    add(project, "프로젝트 사용자 필드 정의…", "manageProjectFields",
+    add(project, uiText("사용자 정의 필드…"), "manageCustomFields", [this] { manageCustomFields(document_, this); });
+    add(project, uiText("프로젝트 사용자 필드 정의…"), "manageProjectFields",
         [this] { manageCustomFields(document_, this, FieldScope::Project); });
-    add(project, "프로젝트 사용자 필드 값…", "editProjectAttributes",
+    add(project, uiText("프로젝트 사용자 필드 값…"), "editProjectAttributes",
         [this] { editObjectAttributes(document_, FieldScope::Project, this); });
-    add(project, "배정 사용자 필드 정의…", "manageAssignmentFields",
+    add(project, uiText("배정 사용자 필드 정의…"), "manageAssignmentFields",
         [this] { manageCustomFields(document_, this, FieldScope::Assignment); });
-    add(project, "배정 사용자 필드 값…", "editAssignmentAttributes",
+    add(project, uiText("배정 사용자 필드 값…"), "editAssignmentAttributes",
         [this] { editObjectAttributes(document_, FieldScope::Assignment, this); });
-    for (auto *menu : menuBar()->findChildren<QMenu *>())
-        if (menu->title().startsWith("자원")) {
-            add(menu, "자원 사용자 필드 정의…", "manageResourceFields",
-                [this] { manageCustomFields(document_, this, FieldScope::Resource); });
-            add(menu, "자원 사용자 필드 값…", "editResourceAttributes",
-                [this] { editObjectAttributes(document_, FieldScope::Resource, this); });
-            break;
-        }
-    add(project, "XML WBS 마스크·자동 코드…", "editXmlWbsCodes", [this] { editXmlWbsCodes(document_, this); });
-    add(project, "작업 코드 사전…", "manageActivityCodes", [this] { manageActivityCodes(document_, this); });
-    add(project, "선택 작업 분류 값…", "editTaskAttributes",
+    if (auto *menu = menuBar()->findChild<QMenu *>("resourceMenu")) {
+        add(menu, uiText("자원 사용자 필드 정의…"), "manageResourceFields",
+            [this] { manageCustomFields(document_, this, FieldScope::Resource); });
+        add(menu, uiText("자원 사용자 필드 값…"), "editResourceAttributes",
+            [this] { editObjectAttributes(document_, FieldScope::Resource, this); });
+    }
+    add(project, uiText("XML WBS 마스크·자동 코드…"), "editXmlWbsCodes", [this] { editXmlWbsCodes(document_, this); });
+    add(project, uiText("작업 코드 사전…"), "manageActivityCodes", [this] { manageActivityCodes(document_, this); });
+    add(project, uiText("선택 작업 분류 값…"), "editTaskAttributes",
         [this] { editTaskAttributes(document_, selectedTaskIds(), this); });
     view->addSeparator();
-    add(view, "분류·필터·정렬·열 배치…", "configureTaskView", [this] { configureTaskView(); });
-    add(view, "현재 보기 저장…", "saveTaskView", [this] { saveTaskView(); });
-    add(view, "저장된 보기 적용…", "applySavedTaskView", [this] { chooseSavedTaskView(false); });
-    add(view, "저장된 보기 삭제…", "deleteSavedTaskView", [this] { chooseSavedTaskView(true); });
+    add(view, uiText("분류·필터·정렬·열 배치…"), "configureTaskView", [this] { configureTaskView(); });
+    add(view, uiText("현재 보기 저장…"), "saveTaskView", [this] { saveTaskView(); });
+    add(view, uiText("저장된 보기 적용…"), "applySavedTaskView", [this] { chooseSavedTaskView(false); });
+    add(view, uiText("저장된 보기 삭제…"), "deleteSavedTaskView", [this] { chooseSavedTaskView(true); });
     table_->horizontalHeader()->setSectionsMovable(true);
 }
 bool MainWindow::classificationActive() const {
@@ -171,7 +165,7 @@ void MainWindow::configureTaskView() {
         return;
     if (!document_.project() || document_.project()->documentId != snapshot->documentId ||
         document_.project()->revision != snapshot->revision)
-        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"설정 중 문서가 변경되었습니다. 다시 설정하세요."});
+        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("설정 중 문서가 변경되었습니다. 다시 설정하세요.")});
     applyTaskViewSettings(*settings);
 }
 void MainWindow::saveTaskView() {
@@ -180,20 +174,22 @@ void MainWindow::saveTaskView() {
     const auto snapshot = document_.snapshot();
     auto settings = currentTaskViewSettings();
     bool okay = false;
-    auto name = QInputDialog::getText(this, "현재 작업 보기 저장", "보기 이름", QLineEdit::Normal, {}, &okay).trimmed();
+    auto name =
+        QInputDialog::getText(this, uiText("현재 작업 보기 저장"), uiText("보기 이름"), QLineEdit::Normal, {}, &okay)
+            .trimmed();
     if (!okay)
         return;
     if (document_.project()->documentId != snapshot->documentId || document_.project()->revision != snapshot->revision)
-        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"보기 저장 중 문서가 변경되었습니다."});
+        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("보기 저장 중 문서가 변경되었습니다.")});
     SavedTaskView view{{}, str(name), std::move(settings)};
     for (const auto &v : snapshot->savedTaskViews)
         if (v.name == view.name) {
-            if (QMessageBox::question(this, "작업 보기 저장", "같은 이름의 보기를 변경하시겠습니까?") !=
+            if (QMessageBox::question(this, uiText("작업 보기 저장"), uiText("같은 이름의 보기를 변경하시겠습니까?")) !=
                 QMessageBox::Yes)
                 return;
             if (document_.project()->revision != snapshot->revision ||
                 document_.project()->documentId != snapshot->documentId)
-                throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"보기 저장 중 문서가 변경되었습니다."});
+                throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("보기 저장 중 문서가 변경되었습니다.")});
             view.id = v.id;
             break;
         }
@@ -202,19 +198,19 @@ void MainWindow::saveTaskView() {
 void MainWindow::chooseSavedTaskView(bool remove) {
     const auto snapshot = document_.snapshot();
     if (snapshot->savedTaskViews.empty()) {
-        QMessageBox::information(this, "저장된 작업 보기", "저장된 보기가 없습니다.");
+        QMessageBox::information(this, uiText("저장된 작업 보기"), uiText("저장된 보기가 없습니다."));
         return;
     }
     QStringList names;
     for (const auto &v : snapshot->savedTaskViews)
         names << qs(v.name);
     bool okay = false;
-    const auto name =
-        QInputDialog::getItem(this, remove ? "저장된 보기 삭제" : "저장된 보기 적용", "보기", names, 0, false, &okay);
+    const auto name = QInputDialog::getItem(this, remove ? uiText("저장된 보기 삭제") : uiText("저장된 보기 적용"),
+                                            uiText("보기"), names, 0, false, &okay);
     if (!okay)
         return;
     if (document_.project()->documentId != snapshot->documentId || document_.project()->revision != snapshot->revision)
-        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"선택 중 문서가 변경되었습니다."});
+        throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("선택 중 문서가 변경되었습니다.")});
     const auto &v = snapshot->savedTaskViews.at(std::size_t(names.indexOf(name)));
     if (remove)
         document_.removeSavedTaskView(v.id);
@@ -246,13 +242,14 @@ void MainWindow::refreshClassificationGroups(const TaskViewProjection &projectio
             wbsTree_->setCurrentItem(anchor);
         return;
     }
-    auto *root = new QTreeWidgetItem(anchor, {"분류별 보기 · 전체"});
+    auto *root = new QTreeWidgetItem(anchor, {uiText("분류별 보기 · 전체")});
     root->setData(0, Qt::UserRole, qs(selectedWbs_));
     root->setData(0, Qt::UserRole + 3, true);
     root->setData(0, Qt::UserRole + 4, true);
     root->setData(0, Qt::UserRole + 2, QStringList{});
     root->setExpanded(true);
-    root->setToolTip(0, "현재 WBS·검색·필터 범위의 고유 작업 · 그룹을 선택하면 표·간트에 같은 작업이 표시됩니다.");
+    root->setToolTip(0,
+                     uiText("현재 WBS·검색·필터 범위의 고유 작업 · 그룹을 선택하면 표·간트에 같은 작업이 표시됩니다."));
     std::unordered_map<std::string, QTreeWidgetItem *> parents;
     parents.emplace("", root);
     QTreeWidgetItem *selected = classificationView_.groupPath.empty() ? root : nullptr;
@@ -260,18 +257,19 @@ void MainWindow::refreshClassificationGroups(const TaskViewProjection &projectio
         auto parentPath = g.path;
         parentPath.pop_back();
         auto *item = new QTreeWidgetItem(parents.at(str(pathToken(parentPath))),
-                                         {qs(g.label) + QString(" · %1개").arg(g.tasks)});
+                                         {qs(g.label) + QString(uiText(" · %1개")).arg(g.tasks)});
         parents.emplace(str(pathToken(g.path)), item);
         item->setData(0, Qt::UserRole, qs(selectedWbs_));
         item->setData(0, Qt::UserRole + 3, true);
         item->setData(0, Qt::UserRole + 2, values(g.path));
         item->setExpanded(g.path.size() < 2);
-        item->setToolTip(0, QString("작업 %1개 · 기간 합계 %2h · 기간 미정 %3개\n기간 합계는 경과기간이 아닙니다.")
-                                    .arg(g.tasks)
-                                    .arg(double(g.durationMinutes) / 60, 0, 'g', 12)
-                                    .arg(g.missingDurations) +
-                                "\n" + qs(classificationView_.groupBy[g.path.size() - 1]) + ": " + qs(g.path.back()) +
-                                "\n" + qs(g.rollUpText));
+        item->setToolTip(0,
+                         QString(uiText("작업 %1개 · 기간 합계 %2h · 기간 미정 %3개\n기간 합계는 경과기간이 아닙니다."))
+                                 .arg(g.tasks)
+                                 .arg(double(g.durationMinutes) / 60, 0, 'g', 12)
+                                 .arg(g.missingDurations) +
+                             "\n" + qs(classificationView_.groupBy[g.path.size() - 1]) + ": " + qs(g.path.back()) +
+                             "\n" + qs(g.rollUpText));
         if (g.path == classificationView_.groupPath)
             selected = item;
     }

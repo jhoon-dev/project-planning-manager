@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "calculation/ScheduleFormulaScope.h"
 #include "domain/XmlRollUp.h"
 #include "ui/TaskViewProjection.h"
@@ -205,7 +206,7 @@ TaskViewProjection projectTaskView(const Project &p, const ScheduleResult *resul
                 groups.emplace(token, out.groups.size());
                 summaryGroups.push_back({token, parent, {}});
                 out.groups.push_back(
-                    {path, value == "m" ? "미설정" : attributeText(labels, key, value.substr(1)), 0, 0, 0, {}});
+                    {path, value == "m" ? uiText("미설정") : attributeText(labels, key, value.substr(1)), 0, 0, 0, {}});
             }
             auto &group = out.groups[groups.at(token)];
             ++group.tasks;

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/UsageDialog.h"
 #include "ui/PeriodActualDialog.h"
 #include "ui/EditorUi.h"
@@ -37,11 +38,12 @@ struct PreparedUsage {
 UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::string &baseline, QWidget *parent)
     : QDialog(parent), document_(document) {
     setObjectName("usageDialog");
-    setWindowTitle("작업·자원 시간축 Usage");
+    setWindowTitle(uiText("작업·자원 시간축 Usage"));
     auto *body = new QVBoxLayout(this);
     auto *note = new QLabel(
-        "계획·기준선·잔여 조회 · 인시와 장비시는 별도 단위 · 잔여 원가는 자원 배정만(고정비 제외)\n"
-        "보고 실제는 입력한 부분의 합계 · 누적 실제원가와 기간별 배분은 더하지 않음 · 미배분은 전기간 기준 대사",
+        uiText(
+            "계획·기준선·잔여 조회 · 인시와 장비시는 별도 단위 · 잔여 원가는 자원 배정만(고정비 제외)\n"
+            "보고 실제는 입력한 부분의 합계 · 누적 실제원가와 기간별 배분은 더하지 않음 · 미배분은 전기간 기준 대사"),
         this);
     note->setWordWrap(true);
     note->setTextFormat(Qt::PlainText);
@@ -49,10 +51,10 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
     auto *selection = new QHBoxLayout;
     scope_ = new QComboBox(this);
     scope_->setObjectName("usageScope");
-    scope_->addItem("프로젝트 전체", QString{});
+    scope_->addItem(uiText("프로젝트 전체"), QString{});
     baseline_ = new QComboBox(this);
     baseline_->setObjectName("usageBaseline");
-    baseline_->addItem("기준선 없음", QString{});
+    baseline_->addItem(uiText("기준선 없음"), QString{});
     if (document_.project()) {
         const auto &p = *document_.project();
         for (const auto &n : p.wbsNodes)
@@ -61,14 +63,14 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
             baseline_->addItem(qs(b.name) + " · v" + QString::number(b.version), qs(b.id));
             for (const auto &n : b.input.wbsNodes)
                 if (scope_->findData(qs(n.id)) < 0)
-                    scope_->addItem(qs(n.name) + " · 기준선", qs(n.id));
+                    scope_->addItem(qs(n.name) + uiText(" · 기준선"), qs(n.id));
         }
     }
     scope_->setCurrentIndex(std::max(0, scope_->findData(qs(wbs))));
     baseline_->setCurrentIndex(std::max(0, baseline_->findData(qs(baseline))));
-    selection->addWidget(new QLabel("범위", this));
+    selection->addWidget(new QLabel(uiText("범위"), this));
     selection->addWidget(scope_, 1);
-    selection->addWidget(new QLabel("기준선", this));
+    selection->addWidget(new QLabel(uiText("기준선"), this));
     selection->addWidget(baseline_, 1);
     body->addLayout(selection);
     auto *range = new QHBoxLayout;
@@ -87,14 +89,15 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
     to_->setDate(start.addDays(13));
     period_ = new QComboBox(this);
     period_->setObjectName("usagePeriod");
-    period_->addItems({"일", "주 · 월요일 시작", "월"});
+    period_->addItems({uiText("일"), uiText("주 · 월요일 시작"), uiText("월")});
     hierarchy_ = new QComboBox(this);
     hierarchy_->setObjectName("usageHierarchy");
-    hierarchy_->addItems({"작업 → 배정", "자원 → 배정"});
+    hierarchy_->addItems({uiText("작업 → 배정"), uiText("자원 → 배정")});
     metric_ = new QComboBox(this);
     metric_->setObjectName("usageMetric");
-    metric_->addItems({"계획 공수", "기준선 공수", "잔여 공수", "계획 원가", "기준선 원가", "잔여 배정원가",
-                       "보고 실제공수", "보고 실제원가"});
+    metric_->addItems({uiText("계획 공수"), uiText("기준선 공수"), uiText("잔여 공수"), uiText("계획 원가"),
+                       uiText("기준선 원가"), uiText("잔여 배정원가"), uiText("보고 실제공수"),
+                       uiText("보고 실제원가")});
     range->addWidget(from_);
     range->addWidget(new QLabel("~", this));
     range->addWidget(to_);
@@ -103,9 +106,9 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
     range->addWidget(metric_);
     body->addLayout(range);
     auto *actions = new QHBoxLayout;
-    refresh_ = new QPushButton("조회", this);
+    refresh_ = new QPushButton(uiText("조회"), this);
     refresh_->setObjectName("refreshUsage");
-    cancel_ = new QPushButton("계산 취소", this);
+    cancel_ = new QPushButton(uiText("계산 취소"), this);
     cancel_->setObjectName("cancelUsage");
     cancel_->setEnabled(false);
     xlsx_ = new QPushButton("XLSX", this);
@@ -115,7 +118,7 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
     for (auto *button : {refresh_, cancel_, xlsx_, pdf_})
         actions->addWidget(button);
     actions->addStretch();
-    auto *actual = new QPushButton("기간 실적 입력/정정…", this);
+    auto *actual = new QPushButton(uiText("기간 실적 입력/정정…"), this);
     actual->setObjectName("editPeriodActuals");
     actions->addWidget(actual);
     connect(actual, &QPushButton::clicked, this, [this] {
@@ -170,7 +173,7 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
         xlsx_->setEnabled(false);
         pdf_->setEnabled(false);
         cancel_->setEnabled(false);
-        message_->setText("조회 조건이 바뀌었습니다. 조회를 눌러 갱신하세요.");
+        message_->setText(uiText("조회 조건이 바뀌었습니다. 조회를 눌러 갱신하세요."));
     };
     for (auto *choice : {scope_, baseline_, period_})
         connect(choice, &QComboBox::currentIndexChanged, this, invalidate);
@@ -185,7 +188,7 @@ UsageDialog::UsageDialog(Document &document, const std::string &wbs, const std::
         xlsx_->setEnabled(false);
         pdf_->setEnabled(false);
         cancel_->setEnabled(false);
-        message_->setText("문서가 변경되었습니다. 창을 다시 열어 최신 입력으로 조회하세요.");
+        message_->setText(uiText("문서가 변경되었습니다. 창을 다시 열어 최신 입력으로 조회하세요."));
     });
     connect(xlsx_, &QPushButton::clicked, this, [this] { exportFile(false); });
     connect(pdf_, &QPushButton::clicked, this, [this] { exportFile(true); });
@@ -218,7 +221,7 @@ void UsageDialog::prepare() {
     xlsx_->setEnabled(false);
     pdf_->setEnabled(false);
     cancel_->setEnabled(true);
-    message_->setText("시간축 계산 중…");
+    message_->setText(uiText("시간축 계산 중…"));
     sourceSession_ = document_.sessionGeneration();
     sourceUnsaved_ = !document_.revisionSaved();
     auto snapshot = *document_.project();
@@ -240,7 +243,7 @@ void UsageDialog::prepare() {
         result_ = std::move(prepared.result);
         if (!current()) {
             result_.reset();
-            message_->setText("문서가 변경되어 계산 결과를 폐기했습니다.");
+            message_->setText(uiText("문서가 변경되어 계산 결과를 폐기했습니다."));
             return;
         }
         showResult();
@@ -252,7 +255,7 @@ void UsageDialog::prepare() {
         try {
             result.result = std::make_shared<UsageResult>(buildUsage(snapshot, options, control));
         } catch (const CalculationCancelled &) {
-            result.error = "시간축 계산을 취소했습니다.";
+            result.error = uiText("시간축 계산을 취소했습니다.");
         } catch (const std::exception &e) {
             result.error = qErrorText(e);
         }
@@ -269,15 +272,17 @@ void UsageDialog::showResult() {
     for (int c = 3; c < model_->columnCount(); ++c)
         tree_->setColumnWidth(c, std::clamp(width / 7, 150, 220));
     tree_->expandToDepth(1);
-    message_->setText(
-        qs(result_->name) + " · rev " + QString::number(result_->revision) + " · " +
-        (sourceUnsaved_ ? "미저장 메모리" : "저장된 원본") + " · 상태일 " + qs(result_->statusAt.value_or("미설정")) +
-        "\n" + qs(result_->options.from) + " ~ " + qs(result_->options.to) + " · " +
-        QString::number(result_->buckets.size()) + "개 기간 · 작업 " + QString::number(result_->taskOrder.size()) +
-        "개 · 현재 미배정 작업 " + QString::number(result_->unassignedTasks) + "개 · 통화 " + qs(result_->currency) +
-        "\n계획/기준선/잔여 산정: " + (result_->available[0] ? "가능" : "미정") + " / " +
-        (result_->available[1] ? "가능" : "미정") + " / " + (result_->available[2] ? "가능" : "미정") +
-        "\n기준선: " + qs(result_->baselineDescription.empty() ? "미선택" : result_->baselineDescription));
+    message_->setText(qs(result_->name) + " · rev " + QString::number(result_->revision) + " · " +
+                      (sourceUnsaved_ ? uiText("미저장 메모리") : uiText("저장된 원본")) + uiText(" · 상태일 ") +
+                      qs(result_->statusAt.value_or(uiText("미설정"))) + "\n" + qs(result_->options.from) + " ~ " +
+                      qs(result_->options.to) + " · " + QString::number(result_->buckets.size()) +
+                      uiText("개 기간 · 작업 ") + QString::number(result_->taskOrder.size()) +
+                      uiText("개 · 현재 미배정 작업 ") + QString::number(result_->unassignedTasks) +
+                      uiText("개 · 통화 ") + qs(result_->currency) + uiText("\n계획/기준선/잔여 산정: ") +
+                      (result_->available[0] ? uiText("가능") : uiText("미정")) + " / " +
+                      (result_->available[1] ? uiText("가능") : uiText("미정")) + " / " +
+                      (result_->available[2] ? uiText("가능") : uiText("미정")) + uiText("\n기준선: ") +
+                      qs(result_->baselineDescription.empty() ? uiText("미선택") : result_->baselineDescription));
     QStringList issues;
     for (const auto &d : result_->diagnostics)
         if (issues.size() < 5)
@@ -288,7 +293,7 @@ void UsageDialog::exportFile(bool pdf) {
     if (exporting_ || !current())
         return;
     const auto snapshot = result_;
-    auto path = QFileDialog::getSaveFileName(this, "Usage 내보내기 · 새 파일명", QString{},
+    auto path = QFileDialog::getSaveFileName(this, uiText("Usage 내보내기 · 새 파일명"), QString{},
                                              pdf ? "PDF (*.pdf)" : "Excel (*.xlsx)", nullptr,
                                              QFileDialog::DontConfirmOverwrite);
     if (path.isEmpty())
@@ -317,7 +322,7 @@ void UsageDialog::exportFile(bool pdf) {
             w->setEnabled(true);
         xlsx_->setEnabled(current());
         pdf_->setEnabled(current());
-        message_->setText(error.isEmpty() ? "Usage 내보내기 완료: " + path : error);
+        message_->setText(error.isEmpty() ? uiText("Usage 내보내기 완료: ") + path : error);
     });
     watcher->setFuture(QtConcurrent::run([snapshot, path, pdf, pdfOptions, hierarchy, reportId, generated, unsaved] {
         try {

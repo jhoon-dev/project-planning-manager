@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/EditorUi.h"
 #include "formatting/QtDiagnosticText.h"
 #include <QPushButton>
@@ -125,7 +126,7 @@ void prepareEditorDialog(QDialog &dialog) {
 void showEditorError(QLabel &label, const std::exception &error, QWidget *field) {
     label.setTextFormat(Qt::PlainText);
     label.setWordWrap(true);
-    label.setAccessibleName("입력 오류 · 수정 후 다시 적용하세요");
+    label.setAccessibleName(uiText("입력 오류 · 수정 후 다시 적용하세요"));
     label.setText(qErrorText(error));
     if (field && field->isEnabled()) {
         field->setFocus(Qt::OtherFocusReason);

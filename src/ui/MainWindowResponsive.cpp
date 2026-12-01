@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/MainWindow.h"
 #include "ui/TaskTableModel.h"
 #include <QComboBox>
@@ -133,15 +134,16 @@ bool MainWindow::refreshProjected() {
     refreshDocumentSummary();
     refreshTracking();
     refreshStatus();
-    taskViewStatus_->setText(QString("표시 %1 / WBS 범위 %2").arg(visibleRows_.size()).arg(view->scopeTaskCount) +
-                             (taskFilter_->currentIndex() == 1 ? " · 최신 계획 계산 필요" : QString{}));
+    taskViewStatus_->setText(
+        QString(uiText("표시 %1 / WBS 범위 %2")).arg(visibleRows_.size()).arg(view->scopeTaskCount) +
+        (taskFilter_->currentIndex() == 1 ? uiText(" · 최신 계획 계산 필요") : QString{}));
     const auto &result = document_.calculation();
     gantt_->setPlan(&*p, result ? &*result : nullptr, visibleRows_, false, document_.snapshot(),
                     document_.calculationGeneration());
     gantt_->setSelectedTask(selectedTask_);
     refreshBaseline();
     if (result && result->status == CalculationStatus::Stale)
-        diagnostics_->setPlainText("오래된 계산 · F9로 다시 계산");
+        diagnostics_->setPlainText(uiText("오래된 계산 · F9로 다시 계산"));
     renderedRevision_ = p->revision;
     renderedCalculation_ = document_.calculationGeneration();
     renderedView_ = viewKey();
@@ -172,14 +174,14 @@ bool MainWindow::refreshBulk() {
     refreshDocumentSummary();
     refreshStatus();
     refreshTracking();
-    taskViewStatus_->setText(QString("표시 %1 / WBS 범위 %1").arg(visibleRows_.size()));
+    taskViewStatus_->setText(QString(uiText("표시 %1 / WBS 범위 %1")).arg(visibleRows_.size()));
     const auto &calculation = document_.calculation();
     gantt_->setPlan(&*p, calculation ? &*calculation : nullptr, visibleRows_, false, document_.snapshot(),
                     document_.calculationGeneration());
     gantt_->setSelectedTask(selectedTask_);
     refreshBaseline();
     if (calculation && calculation->status == CalculationStatus::Stale)
-        diagnostics_->setPlainText("오래된 계산 · F9로 다시 계산");
+        diagnostics_->setPlainText(uiText("오래된 계산 · F9로 다시 계산"));
     renderedRevision_ = p->revision;
     renderedCalculation_ = document_.calculationGeneration();
     setWindowModified(document_.dirty());
@@ -190,38 +192,42 @@ void MainWindow::refreshDocumentSummary() {
     if (!p)
         return;
     const auto details =
-        qs(p->name) + "  |  시작일 " + qs(p->startDate) + "  |  revision " + QString::number(p->revision) +
-        "  |  휴일 " + QString::number(p->holidays.size()) + "개" + "  |  상태일 " +
-        (p->statusAt ? qs(*p->statusAt) : "미설정 · 현재 계획 모드") + "  |  기준선 " +
-        QString::number(p->baselines.size()) + "개 · 실적 이력 " + QString::number(p->progress.size()) + "건" + "\n" +
-        (document_.path().empty() ? "아직 저장하지 않은 프로젝트" : qs(document_.path())) +
-        (document_.recoveryOrigin()   ? " · 복구 사본: 새 파일에 저장 필요"
-         : document_.requiresSaveAs() ? " · 이전 형식: 저장 시 새 파일 필요"
+        qs(p->name) + uiText("  |  시작일 ") + qs(p->startDate) + "  |  revision " + QString::number(p->revision) +
+        uiText("  |  휴일 ") + QString::number(p->holidays.size()) + uiText("개") + uiText("  |  상태일 ") +
+        (p->statusAt ? qs(*p->statusAt) : uiText("미설정 · 현재 계획 모드")) + uiText("  |  기준선 ") +
+        QString::number(p->baselines.size()) + uiText("개 · 실적 이력 ") + QString::number(p->progress.size()) +
+        uiText("건") + "\n" +
+        (document_.path().empty() ? uiText("아직 저장하지 않은 프로젝트") : qs(document_.path())) +
+        (document_.recoveryOrigin()   ? uiText(" · 복구 사본: 새 파일에 저장 필요")
+         : document_.requiresSaveAs() ? uiText(" · 이전 형식: 저장 시 새 파일 필요")
                                       : "") +
         (document_.recoveryOrigin()
-             ? "\n복구 시각 UTC " + qs(document_.recoveryOrigin()->capturedAt) + " · 원본 r" +
+             ? uiText("\n복구 시각 UTC ") + qs(document_.recoveryOrigin()->capturedAt) + uiText(" · 원본 r") +
                    QString::number(document_.recoveryOrigin()->revision) + " · " +
-                   (document_.recoveryOrigin()->path.empty() ? "처음 저장 전" : qs(document_.recoveryOrigin()->path))
+                   (document_.recoveryOrigin()->path.empty() ? uiText("처음 저장 전")
+                                                             : qs(document_.recoveryOrigin()->path))
              : "") +
-        (document_.historyNotice().empty() ? QString{} : "\n편집 이력: " + qs(document_.historyNotice()));
+        (document_.historyNotice().empty() ? QString{} : uiText("\n편집 이력: ") + qs(document_.historyNotice()));
     projectTitle_->setText(qs(p->name));
     projectTitle_->setToolTip(qs(p->name));
-    summary_->setText(QString("%1시작 %2   ·   작업 %3개   ·   기준선 %4개   ·   상태일 %5")
-                          .arg(document_.readOnly() ? "읽기 전용   ·   " : "")
+    summary_->setText(QString(uiText("%1시작 %2   ·   작업 %3개   ·   기준선 %4개   ·   상태일 %5"))
+                          .arg(document_.readOnly() ? uiText("읽기 전용   ·   ") : "")
                           .arg(qs(p->startDate))
                           .arg(p->tasks.size())
                           .arg(p->baselines.size())
-                          .arg(p->statusAt ? qs(*p->statusAt) : "미설정 · 현재 계획"));
+                          .arg(p->statusAt ? qs(*p->statusAt) : uiText("미설정 · 현재 계획")));
     if (p->progressPolicy)
-        summary_->setText(summary_->text() + " · 진척 " +
-                          (p->progressPolicy->policy == overrideProgressPolicy ? "B 수신 관계 무시" : "A 논리 유지") +
-                          (p->statusAt ? " (채택)" : " (상태일 미설정: 비활성)"));
+        summary_->setText(
+            summary_->text() + uiText(" · 진척 ") +
+            (p->progressPolicy->policy == overrideProgressPolicy ? uiText("B 수신 관계 무시") : uiText("A 논리 유지")) +
+            (p->statusAt ? uiText(" (채택)") : uiText(" (상태일 미설정: 비활성)")));
     summary_->setToolTip(details);
     QString notice;
     if (document_.recoveryOrigin())
-        notice = "복구 사본 · 새 파일에 저장 필요 · 복구 시각 UTC " + qs(document_.recoveryOrigin()->capturedAt);
+        notice =
+            uiText("복구 사본 · 새 파일에 저장 필요 · 복구 시각 UTC ") + qs(document_.recoveryOrigin()->capturedAt);
     else if (document_.requiresSaveAs())
-        notice = "이전 형식 · 저장 시 새 파일 필요";
+        notice = uiText("이전 형식 · 저장 시 새 파일 필요");
     if (!document_.historyNotice().empty())
         notice += (notice.isEmpty() ? "" : " · ") + qs(document_.historyNotice());
     documentNotice_->setText(notice);
@@ -234,47 +240,49 @@ void MainWindow::refreshWbsSummary() {
     if (!classificationView_.groupPath.empty()) {
         for (const auto &group : taskGroups_)
             if (group.path == classificationView_.groupPath) {
-                wbsSummary_->setText(QString("분류: %1 · 작업 %2개 · 기간 합계 %3h · 기간 미정 %4개")
+                wbsSummary_->setText(QString(uiText("분류: %1 · 작업 %2개 · 기간 합계 %3h · 기간 미정 %4개"))
                                          .arg(qs(group.label))
                                          .arg(group.tasks)
                                          .arg(double(group.durationMinutes) / 60, 0, 'g', 12)
                                          .arg(group.missingDurations));
-                wbsSummary_->setToolTip(
-                    "선택 WBS 안의 고유 작업 집계 · 기간 합계는 경과기간이 아닙니다. 보고서는 선택 WBS 범위입니다.");
+                wbsSummary_->setToolTip(uiText(
+                    "선택 WBS 안의 고유 작업 집계 · 기간 합계는 경과기간이 아닙니다. 보고서는 선택 WBS 범위입니다."));
                 return;
             }
     }
     const auto &rollup = renderedRollup_;
-    const auto details = "선택 범위: " + wbsTree_->currentItem()->text(0) + " · 작업 " +
-                         QString::number(rollup.taskCount) + "개 · 알려진 작업 기간 합계 " +
-                         QString::number(double(rollup.knownDurationMinutes) / 60, 'g', 10) + "h" + " · 기간 미정 " +
-                         QString::number(rollup.missingDurations) + "개 (합계는 WBS 경과기간과 다름)" +
-                         (rollup.start ? "\n계산 구간: " + qs(*rollup.start) + " → " + qs(*rollup.finish)
-                                       : "\n계산 구간: 최신 유효한 결과 없음");
-    wbsSummary_->setText("범위: " + wbsTree_->currentItem()->text(0) + " · 작업 " + QString::number(rollup.taskCount) +
-                         "개 · 기간 합계 " + QString::number(double(rollup.knownDurationMinutes) / 60, 'g', 10) +
-                         "h · 기간 미정 " + QString::number(rollup.missingDurations) + "개");
+    const auto details = uiText("선택 범위: ") + wbsTree_->currentItem()->text(0) + uiText(" · 작업 ") +
+                         QString::number(rollup.taskCount) + uiText("개 · 알려진 작업 기간 합계 ") +
+                         QString::number(double(rollup.knownDurationMinutes) / 60, 'g', 10) + "h" +
+                         uiText(" · 기간 미정 ") + QString::number(rollup.missingDurations) +
+                         uiText("개 (합계는 WBS 경과기간과 다름)") +
+                         (rollup.start ? uiText("\n계산 구간: ") + qs(*rollup.start) + " → " + qs(*rollup.finish)
+                                       : uiText("\n계산 구간: 최신 유효한 결과 없음"));
+    wbsSummary_->setText(uiText("범위: ") + wbsTree_->currentItem()->text(0) + uiText(" · 작업 ") +
+                         QString::number(rollup.taskCount) + uiText("개 · 기간 합계 ") +
+                         QString::number(double(rollup.knownDurationMinutes) / 60, 'g', 10) + uiText("h · 기간 미정 ") +
+                         QString::number(rollup.missingDurations) + uiText("개"));
     wbsSummary_->setToolTip(details);
 }
 void MainWindow::refreshStatus() {
     refreshWorkflowUi();
     const auto &result = document_.calculation();
     const bool valid = result && result->status == CalculationStatus::Valid;
-    const auto details =
-        QString(document_.readOnly() ? "읽기 전용 · "
-                : document_.dirty()  ? "미저장 변경 있음 · "
-                                     : "명시 저장본과 같은 입력 · ") +
-        (valid ? (result->resourceLeveled ? (result->levelingFloatCalculated
-                                                 ? "평준화 채택 · 배정 자원 검증 통과 · 자원 순서 여유/임계 계산"
-                                                 : "평준화 채택 · 배정 자원 검증 통과 · 여유/임계 미산정")
-                  : result->isForecast    ? "실적·잔여 예측 · 자원 미검증"
-                                          : "선행관계·작업 달력 일정 · 자원 미검증")
-               : "유효한 최신 일정 없음");
+    const auto details = QString(document_.readOnly() ? uiText("읽기 전용 · ")
+                                 : document_.dirty()  ? uiText("미저장 변경 있음 · ")
+                                                      : uiText("명시 저장본과 같은 입력 · ")) +
+                         (valid ? (result->resourceLeveled
+                                       ? (result->levelingFloatCalculated
+                                              ? uiText("평준화 채택 · 배정 자원 검증 통과 · 자원 순서 여유/임계 계산")
+                                              : uiText("평준화 채택 · 배정 자원 검증 통과 · 여유/임계 미산정"))
+                                   : result->isForecast ? uiText("실적·잔여 예측 · 자원 미검증")
+                                                        : uiText("선행관계·작업 달력 일정 · 자원 미검증"))
+                                : uiText("유효한 최신 일정 없음"));
     statusBar()->setToolTip(details);
     if (property("workspaceLayoutMode").toInt() == 1)
         statusBar()->showMessage(details);
     else if (valid)
-        statusBar()->showMessage(result->resourceLeveled ? "배정 자원 검증 통과" : "자원 미검증");
+        statusBar()->showMessage(result->resourceLeveled ? uiText("배정 자원 검증 통과") : uiText("자원 미검증"));
     else
         statusBar()->clearMessage();
 }

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/IntegratedWorkspaceDialog.h"
 #include "ui/DesktopWorkspace.h"
 #include "ui/EditorUi.h"
@@ -61,23 +62,25 @@ struct State {
 } // namespace
 IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent) : QDialog(parent) {
     setObjectName("integratedWorkspaceDialog");
-    setWindowTitle("프로젝트 간 링크·통합 일정");
+    setWindowTitle(uiText("프로젝트 간 링크·통합 일정"));
     resize(1160, 850);
     auto state = std::make_shared<State>();
     state->config = workspace.configuration();
     state->catalog = workspace.catalogGeneration();
     auto *layout = new QVBoxLayout(this);
-    auto *note = new QLabel("프로젝트 간 FS/SS/FF/SF와 부호 있는 지연(근무 분)을 작업공간에 저장합니다. 모든 프로젝트 "
-                            "창을 열어야 계산할 수 있습니다.\n"
-                            "통합 일정은 원본 입력을 바꾸지 않는 미리보기입니다. 공유 자원 연결은 작업공간의 공유 자원 "
-                            "탭에서 설정하세요. 통합 예측에는 동일 상태일이 필요합니다.\n"
-                            "실제 자재 잔여 자동 대기는 각 문서의 옵션과 상태일 재고·잔여 소모 확인을 사용합니다. "
-                            "같은 이름의 자재도 프로젝트별 재고로 계산합니다.",
-                            this);
+    auto *note =
+        new QLabel(uiText("프로젝트 간 FS/SS/FF/SF와 부호 있는 지연(근무 분)을 작업공간에 저장합니다. 모든 프로젝트 "
+                          "창을 열어야 계산할 수 있습니다.\n"
+                          "통합 일정은 원본 입력을 바꾸지 않는 미리보기입니다. 공유 자원 연결은 작업공간의 공유 자원 "
+                          "탭에서 설정하세요. 통합 예측에는 동일 상태일이 필요합니다.\n"
+                          "실제 자재 잔여 자동 대기는 각 문서의 옵션과 상태일 재고·잔여 소모 확인을 사용합니다. "
+                          "같은 이름의 자재도 프로젝트별 재고로 계산합니다."),
+                   this);
     note->setWordWrap(true);
     layout->addWidget(note);
-    auto *links =
-        table({"링크 ID", "선행 프로젝트", "선행 작업", "후행 프로젝트", "후행 작업", "관계", "지연(분)"}, this);
+    auto *links = table({uiText("링크 ID"), uiText("선행 프로젝트"), uiText("선행 작업"), uiText("후행 프로젝트"),
+                         uiText("후행 작업"), uiText("관계"), uiText("지연(분)")},
+                        this);
     links->setObjectName("integratedLinks");
     links->setMaximumHeight(130);
     layout->addWidget(links);
@@ -104,7 +107,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
     lag->setObjectName("integratedLag");
     lag->setRange(-5000000, 5000000);
     lag->setMaximumWidth(120);
-    lag->setSuffix(" 분");
+    lag->setSuffix(uiText(" 분"));
     form->addWidget(from, 1);
     form->addWidget(type);
     form->addWidget(lag);
@@ -117,12 +120,12 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
         box->addWidget(b);
         return b;
     };
-    auto *add = button("링크 추가", "integratedAdd", buttons),
-         *edit = button("선택 링크 변경", "integratedEdit", buttons),
-         *remove = button("선택 링크 삭제", "integratedRemove", buttons);
+    auto *add = button(uiText("링크 추가"), "integratedAdd", buttons),
+         *edit = button(uiText("선택 링크 변경"), "integratedEdit", buttons),
+         *remove = button(uiText("선택 링크 삭제"), "integratedRemove", buttons);
     auto *options = new QHBoxLayout;
     layout->addLayout(options);
-    auto *forecast = new QCheckBox("현재 예측", this), *level = new QCheckBox("공유 자원 평준화", this);
+    auto *forecast = new QCheckBox(uiText("현재 예측"), this), *level = new QCheckBox(uiText("공유 자원 평준화"), this);
     forecast->setObjectName("integratedForecast");
     level->setObjectName("integratedLevel");
     forecast->setChecked(state->config.integrated.forecast);
@@ -132,11 +135,11 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
     auto *priority = new QComboBox(this);
     priority->setObjectName("integratedPriority");
     for (const auto &[label, key] :
-         std::vector<std::pair<QString, QString>>{{"작업 순서", "task-order"},
-                                                  {"짧은 작업 우선", "shortest-first"},
-                                                  {"긴 작업 우선", "longest-first"},
-                                                  {"여유 적은 작업 우선", "least-float-first"},
-                                                  {"마감 우선", "deadline-first"}})
+         std::vector<std::pair<QString, QString>>{{uiText("작업 순서"), "task-order"},
+                                                  {uiText("짧은 작업 우선"), "shortest-first"},
+                                                  {uiText("긴 작업 우선"), "longest-first"},
+                                                  {uiText("여유 적은 작업 우선"), "least-float-first"},
+                                                  {uiText("마감 우선"), "deadline-first"}})
         priority->addItem(label, key);
     priority->setCurrentIndex(priority->findData(q(state->config.integrated.priority)));
     options->addWidget(priority);
@@ -144,33 +147,38 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
     horizon->setObjectName("integratedHorizon");
     horizon->setRange(1, 5200);
     horizon->setValue(state->config.integrated.horizonWorkDays);
-    horizon->setSuffix(" 탐색 일");
+    horizon->setSuffix(uiText(" 탐색 일"));
     options->addWidget(horizon);
     auto *actions = new QHBoxLayout;
     layout->addLayout(actions);
-    auto *save = button("링크·옵션 적용", "integratedSave", actions),
-         *calculate = button("통합 일정 계산", "integratedCalculate", actions),
-         *navigate = button("선택 작업 원본으로 이동", "integratedNavigate", actions);
+    auto *save = button(uiText("링크·옵션 적용"), "integratedSave", actions),
+         *calculate = button(uiText("통합 일정 계산"), "integratedCalculate", actions),
+         *navigate = button(uiText("선택 작업 원본으로 이동"), "integratedNavigate", actions);
     auto *exports = new QHBoxLayout;
     layout->addLayout(exports);
-    auto *json = button("JSON 저장…", "integratedJson", exports),
-         *xlsx = button("XLSX 저장…", "integratedXlsx", exports), *pdf = button("PDF 저장…", "integratedPdf", exports);
+    auto *json = button(uiText("JSON 저장…"), "integratedJson", exports),
+         *xlsx = button(uiText("XLSX 저장…"), "integratedXlsx", exports),
+         *pdf = button(uiText("PDF 저장…"), "integratedPdf", exports);
     for (auto *b : {navigate, json, xlsx, pdf})
         b->setEnabled(false);
-    auto *result = table({"프로젝트", "작업 ID", "작업", "원본 revision", "로컬 시작", "로컬 완료", "통합 시작",
-                          "통합 완료", "통합 잔여 시작", "총 여유(분)", "자유 여유(분)", "임계"},
+    auto *result = table({uiText("프로젝트"), uiText("작업 ID"), uiText("작업"), uiText("원본 revision"),
+                          uiText("로컬 시작"), uiText("로컬 완료"), uiText("통합 시작"), uiText("통합 완료"),
+                          uiText("통합 잔여 시작"), uiText("총 여유(분)"), uiText("자유 여유(분)"), uiText("임계")},
                          this);
     result->setObjectName("integratedTasks");
     layout->addWidget(result, 1);
-    auto *materials = table(
-        {"프로젝트 / 자재", "자재", "단위", "상태일", "확인 재고", "잔여 소모", "미입고 잔량", "원장 revision"}, this);
+    auto *materials = table({uiText("프로젝트 / 자재"), uiText("자재"), uiText("단위"), uiText("상태일"),
+                             uiText("확인 재고"), uiText("잔여 소모"), uiText("미입고 잔량"), uiText("원장 revision")},
+                            this);
     materials->setObjectName("integratedMaterialStocks");
     materials->horizontalHeader()->setStretchLastSection(false);
     materials->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     materials->setMaximumHeight(160);
     materials->hide();
     layout->addWidget(materials);
-    auto *load = table({"공유 자원 ID", "날짜", "최대 수요(%)", "가용(%)", "과부하(분)", "미정(분)"}, this);
+    auto *load = table({uiText("공유 자원 ID"), uiText("날짜"), uiText("최대 수요(%)"), uiText("가용(%)"),
+                        uiText("과부하(분)"), uiText("미정(분)")},
+                       this);
     load->setObjectName("integratedLoad");
     load->setMaximumHeight(140);
     layout->addWidget(load);
@@ -207,7 +215,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
         try {
             auto a = from->currentData().toStringList(), b = to->currentData().toStringList();
             if (a.size() != 2 || b.size() != 2)
-                throw AppError(ErrorCode::WORKSPACE_INVALID, {"선행·후행 작업을 선택하세요."});
+                throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("선행·후행 작업을 선택하세요.")});
             const int row = links->currentRow();
             if (updating && (row < 0 || row >= int(state->config.links.size())))
                 return;
@@ -228,7 +236,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
             state->config = std::move(proposed);
             invalidate();
             refreshLinks();
-            status->setText("링크 편집됨 · 적용 시 작업공간에 보관됩니다.");
+            status->setText(uiText("링크 편집됨 · 적용 시 작업공간에 보관됩니다."));
         } catch (const std::exception &e) {
             showEditorError(*status, e);
         }
@@ -268,7 +276,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
         try {
             apply();
             invalidate();
-            status->setText("작업공간에 적용했습니다. 파일 보관은 작업공간 저장을 사용하세요.");
+            status->setText(uiText("작업공간에 적용했습니다. 파일 보관은 작업공간 저장을 사용하세요."));
         } catch (const std::exception &e) {
             showEditorError(*status, e);
         }
@@ -287,10 +295,10 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                         throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
                     const auto generation = workspace.generation();
                     auto output = prepareExchange<IntegratedResult>(
-                        this, *doc, "프로젝트 간 링크·공유 자원 통합 일정 계산 중…",
+                        this, *doc, uiText("프로젝트 간 링크·공유 자원 통합 일정 계산 중…"),
                         [config, snapshots] { return calculateIntegratedWorkspace(config, snapshots); });
                     if (!output) {
-                        status->setText("계산 취소");
+                        status->setText(uiText("계산 취소"));
                         return;
                     }
                     if (workspace.generation() != generation)
@@ -305,9 +313,9 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                         messages << qDiagnosticText(d);
                     details->setPlainText(messages.join('\n'));
                     status->setText(r.status == CalculationStatus::Valid
-                                        ? "유효 · " + QString::number(r.tasks.size()) + " 작업 · 완료 " +
-                                              q(r.finish.value_or("")) + " · " + q(r.policy)
-                                        : "계산 불가 · 진단을 확인하세요.");
+                                        ? uiText("유효 · ") + QString::number(r.tasks.size()) +
+                                              uiText(" 작업 · 완료 ") + q(r.finish.value_or("")) + " · " + q(r.policy)
+                                        : uiText("계산 불가 · 진단을 확인하세요."));
                     if (r.status != CalculationStatus::Valid)
                         return;
                     result->setRowCount(int(r.tasks.size()));
@@ -318,11 +326,13 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                               QString::number(t.revision), q(t.originalStart.value_or("")),
                               q(t.originalFinish.value_or("")), q(t.schedule.start), q(t.schedule.finish),
                               q(t.schedule.remainingStart.value_or("")),
-                              !t.floatAvailable ? "미산정/해당없음" : QString::number(t.schedule.totalFloatMinutes),
-                              !t.floatAvailable ? "미산정/해당없음" : QString::number(t.schedule.freeFloatMinutes),
-                              !t.floatAvailable     ? "미산정/해당없음"
-                              : t.schedule.critical ? "임계"
-                                                    : "비임계"});
+                              !t.floatAvailable ? uiText("미산정/해당없음")
+                                                : QString::number(t.schedule.totalFloatMinutes),
+                              !t.floatAvailable ? uiText("미산정/해당없음")
+                                                : QString::number(t.schedule.freeFloatMinutes),
+                              !t.floatAvailable     ? uiText("미산정/해당없음")
+                              : t.schedule.critical ? uiText("임계")
+                                                    : uiText("비임계")});
                     }
                     materials->setRowCount(int(r.materials.size()));
                     materials->setVisible(!r.materials.empty());
@@ -330,7 +340,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                         const auto &m = r.materials[std::size_t(i)];
                         fill(materials, i,
                              {q(m.projectId + " / " + m.materialId), q(m.name), q(m.stock.unit), q(m.stock.at),
-                              m.stock.remaining ? q(formatMaterialQuantity(*m.stock.remaining)) : "미정",
+                              m.stock.remaining ? q(formatMaterialQuantity(*m.stock.remaining)) : uiText("미정"),
                               q(formatMaterialQuantity(m.remainingUse)), q(formatMaterialQuantity(m.incoming)),
                               QString::number(m.revision)});
                     }
@@ -340,13 +350,13 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                         const auto &d = r.shared.days[std::size_t(i)];
                         fill(load, i,
                              {q(d.sharedId), q(d.date), QString::number(d.peakUnits),
-                              d.variableCapacity ? "시간별"
+                              d.variableCapacity ? uiText("시간별")
                               : d.capacity       ? QString::number(*d.capacity)
-                                                 : "미정",
+                                                 : uiText("미정"),
                               QString::number(d.overloadMinutes), QString::number(d.unknownCapacityMinutes)});
                     }
                     if (r.shared.days.size() > 10000)
-                        status->setText(status->text() + " · 부하 화면은 첫 10,000행 (내보내기는 전체)");
+                        status->setText(status->text() + uiText(" · 부하 화면은 첫 10,000행 (내보내기는 전체)"));
                     for (auto *b : {navigate, json, xlsx, pdf})
                         b->setEnabled(true);
                 } catch (const std::exception &e) {
@@ -367,8 +377,8 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
             if (!state->result || workspace.generation() != state->resultGeneration)
                 throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
             const auto extension = format == 0 ? "json" : format == 1 ? "xlsx" : "pdf";
-            auto path = QFileDialog::getSaveFileName(this, "통합 일정 snapshot 저장", {},
-                                                     QString("통합 일정 (*.%1)").arg(extension));
+            auto path = QFileDialog::getSaveFileName(this, uiText("통합 일정 snapshot 저장"), {},
+                                                     QString(uiText("통합 일정 (*.%1)")).arg(extension));
             if (path.isEmpty() || !authorizeSandboxFile(this, path))
                 return;
             if (!path.endsWith("." + QString(extension), Qt::CaseInsensitive))
@@ -379,7 +389,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                 const auto bytes = integratedWorkspaceJson(state->config, *state->result, state->resultGeneration);
                 QSaveFile file(path);
                 if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-                    throw AppError(ErrorCode::WORKSPACE_INVALID, {"파일 저장 실패"});
+                    throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("파일 저장 실패")});
             } else {
                 auto report = integratedWorkspaceReport(state->config, *state->result, state->resultGeneration,
                                                         s(QDateTime::currentDateTimeUtc().toString(Qt::ISODate)));
@@ -388,7 +398,7 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
                 else
                     exportPdf(report, path);
             }
-            status->setText("통합 일정 snapshot 저장: " + path);
+            status->setText(uiText("통합 일정 snapshot 저장: ") + path);
         } catch (const std::exception &e) {
             showEditorError(*status, e);
         }

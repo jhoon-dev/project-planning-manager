@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/SandboxAccess.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/ReportDialog.h"
@@ -131,9 +132,9 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
                            bool nativePeriodEvm, const std::string &financialPeriodId)
     : QDialog(parent), document_(d), nativePeriodEvm_(nativePeriodEvm) {
     setObjectName("reportDialog");
-    setWindowTitle("프로젝트 대시보드 · 보고서 · 내보내기");
+    setWindowTitle(uiText("프로젝트 대시보드 · 보고서 · 내보내기"));
     if (nativePeriodEvm_) {
-        setWindowTitle("native 기간 EVM · 일·주·월 · 내보내기");
+        setWindowTitle(uiText("native 기간 EVM · 일·주·월 · 내보내기"));
         setProperty("nativePeriodEvm", true);
     }
     resize(1480, 900);
@@ -142,10 +143,10 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     layout->addLayout(filters);
     scope_ = new QComboBox;
     scope_->setObjectName("reportScope");
-    scope_->addItem("프로젝트 전체", "");
+    scope_->addItem(uiText("프로젝트 전체"), "");
     baseline_ = new QComboBox;
     baseline_->setObjectName("reportBaseline");
-    baseline_->addItem("기준선 없음", "");
+    baseline_->addItem(uiText("기준선 없음"), "");
     if (d.project()) {
         for (const auto &n : d.project()->wbsNodes)
             scope_->addItem(QString::fromStdString(n.name), QString::fromStdString(n.id));
@@ -161,13 +162,13 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     formula_->addItem("AC + (BAC − EV)", "budget-remaining-v1");
     formula_->addItem("BAC / CPI", "cpi-v1");
     formula_->addItem("AC + (BAC − EV) / (CPI × SPI)", "cpi-spi-v1");
-    filters->addWidget(new QLabel("WBS 범위"), 0, 0);
+    filters->addWidget(new QLabel(uiText("WBS 범위")), 0, 0);
     filters->addWidget(scope_, 0, 1);
-    filters->addWidget(new QLabel("승인 기준선"), 0, 2);
+    filters->addWidget(new QLabel(uiText("승인 기준선")), 0, 2);
     filters->addWidget(baseline_, 0, 3);
-    filters->addWidget(new QLabel("EAC 가정"), 0, 4);
+    filters->addWidget(new QLabel(uiText("EAC 가정")), 0, 4);
     filters->addWidget(formula_, 0, 5);
-    period_ = new QCheckBox("일별 명세 기간");
+    period_ = new QCheckBox(uiText("일별 명세 기간"));
     period_->setObjectName("reportPeriod");
     from_ = new QDateEdit;
     to_ = new QDateEdit;
@@ -184,13 +185,13 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     to_->setEnabled(false);
     filters->addWidget(period_, 1, 0);
     filters->addWidget(from_, 1, 1);
-    filters->addWidget(new QLabel("부터 / 종료일 포함"), 1, 2);
+    filters->addWidget(new QLabel(uiText("부터 / 종료일 포함")), 1, 2);
     filters->addWidget(to_, 1, 3);
-    refresh_ = new QPushButton("재계산");
+    refresh_ = new QPushButton(uiText("재계산"));
     refresh_->setObjectName("refreshReport");
     filters->addWidget(refresh_, 1, 5);
     if (nativePeriodEvm_) {
-        period_->setText("조회 기간");
+        period_->setText(uiText("조회 기간"));
         period_->setChecked(true);
         from_->setEnabled(true);
         to_->setEnabled(true);
@@ -199,34 +200,34 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
                 std::max(date, QDate::fromString(reportText(d.project()->statusAt->substr(0, 10)), Qt::ISODate)));
         evmBucket_ = new QComboBox;
         evmBucket_->setObjectName("periodEvmBucket");
-        evmBucket_->addItem("일별", "day");
-        evmBucket_->addItem("주별 · 월요일 시작", "week");
-        evmBucket_->addItem("월별", "month");
+        evmBucket_->addItem(uiText("일별"), "day");
+        evmBucket_->addItem(uiText("주별 · 월요일 시작"), "week");
+        evmBucket_->addItem(uiText("월별"), "month");
         if (d.project()) {
             for (const auto &[id, e] : financialPeriods(*d.project()))
-                evmBucket_->addItem("사용자 · " + reportText(e->period.name) +
-                                        (e->action == "close" ? " · 마감" : " · 열림"),
+                evmBucket_->addItem(uiText("사용자 · ") + reportText(e->period.name) +
+                                        (e->action == "close" ? uiText(" · 마감") : uiText(" · 열림")),
                                     "custom:" + reportText(id));
             for (const auto &e : d.project()->financialPeriodEvents)
                 if (e.action == "close")
-                    evmBucket_->addItem("마감 이력 · " + reportText(e.period.name) + " · rev " +
+                    evmBucket_->addItem(uiText("마감 이력 · ") + reportText(e.period.name) + " · rev " +
                                             QString::number(e.knowledgeRevision),
                                         "closed:" + reportText(e.id));
         }
         evmBucket_->setCurrentIndex(financialPeriodId.empty()
                                         ? 2
                                         : std::max(2, evmBucket_->findData("custom:" + reportText(financialPeriodId))));
-        filters->addWidget(new QLabel("EVM 기간 단위"), 2, 0);
+        filters->addWidget(new QLabel(uiText("EVM 기간 단위")), 2, 0);
         filters->addWidget(evmBucket_, 2, 1, 1, 3);
         connect(evmBucket_, &QComboBox::currentIndexChanged, this, [this] { prepare(); });
     }
-    auto *hint = new QLabel(
-        "작업 수·누적 원가·완료일은 전체 계획/상태일 기준. 기간 필터는 일별 명세·추이와 과부하 지표에 적용됩니다.");
+    auto *hint = new QLabel(uiText(
+        "작업 수·누적 원가·완료일은 전체 계획/상태일 기준. 기간 필터는 일별 명세·추이와 과부하 지표에 적용됩니다."));
     hint->setWordWrap(true);
     if (nativePeriodEvm_)
         hint->setText(
-            "선택 기준선의 native 누계 증감. 개시 미보고는 미정, 음수는 정정입니다. 날짜배분은 현재 상태일 기준 "
-            "별도 대사입니다. 사용자 기간은 정의된 날짜·기간액을 사용하며, 마감 이력은 당시 값을 고정합니다.");
+            uiText("선택 기준선의 native 누계 증감. 개시 미보고는 미정, 음수는 정정입니다. 날짜배분은 현재 상태일 기준 "
+                   "별도 대사입니다. 사용자 기간은 정의된 날짜·기간액을 사용하며, 마감 이력은 당시 값을 고정합니다."));
     layout->addWidget(hint);
     message_ = new QLabel;
     message_->setObjectName("reportMessage");
@@ -241,7 +242,7 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     layout->addLayout(formats);
     family_ = new QComboBox;
     family_->setObjectName("reportFamily");
-    family_->addItems({"전체 보고서", "일정 보고서", "자원 보고서", "원가 보고서"});
+    family_->addItems({uiText("전체 보고서"), uiText("일정 보고서"), uiText("자원 보고서"), uiText("원가 보고서")});
     if (nativePeriodEvm_) {
         family_->setCurrentIndex(3);
         family_->setEnabled(false);
@@ -251,7 +252,7 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     paper_->setObjectName("reportPaper");
     paper_->addItems({"PDF A4", "PDF A3"});
     orientation_ = new QComboBox;
-    orientation_->addItems({"가로", "세로"});
+    orientation_->addItems({uiText("가로"), uiText("세로")});
     orientation_->setObjectName("reportOrientation");
     fontSize_ = new QComboBox;
     fontSize_->addItems({"9 pt", "10 pt", "11 pt", "12 pt"});
@@ -261,7 +262,7 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     auto *outputs = new QHBoxLayout;
     layout->addLayout(outputs);
     if (nativePeriodEvm_) {
-        auto *cancel = new QPushButton("계산 취소");
+        auto *cancel = new QPushButton(uiText("계산 취소"));
         cancel->setObjectName("cancelPeriodEvm");
         outputs->addWidget(cancel);
         connect(cancel, &QPushButton::clicked, this, [this] {
@@ -271,15 +272,15 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
                 calculation_->cancel();
             ++generation_;
             clear();
-            message_->setText("기간 EVM 계산을 취소했습니다. 재계산으로 다시 조회하세요.");
+            message_->setText(uiText("기간 EVM 계산을 취소했습니다. 재계산으로 다시 조회하세요."));
         });
     }
     outputs->addStretch();
-    xlsx_ = new QPushButton("엑셀 내보내기…");
+    xlsx_ = new QPushButton(uiText("엑셀 내보내기…"));
     xlsx_->setObjectName("exportXlsx");
-    pdf_ = new QPushButton("PDF 내보내기…");
+    pdf_ = new QPushButton(uiText("PDF 내보내기…"));
     pdf_->setObjectName("exportPdf");
-    auto *close = new QPushButton("닫기");
+    auto *close = new QPushButton(uiText("닫기"));
     outputs->addWidget(xlsx_);
     outputs->addWidget(pdf_);
     outputs->addWidget(close);
@@ -304,7 +305,7 @@ ReportDialog::ReportDialog(Document &d, const std::string &wbs, const std::strin
     connect(timer, &QTimer::timeout, this, [this] {
         if (report_ && !current()) {
             clear();
-            message_->setText("문서가 변경되었습니다. 재계산 후 내보내세요.");
+            message_->setText(uiText("문서가 변경되었습니다. 재계산 후 내보내세요."));
         }
     });
     timer->start();
@@ -368,7 +369,7 @@ void ReportDialog::prepare() {
         options.fromDate = from_->date().toString(Qt::ISODate).toStdString();
         options.toDate = to_->date().toString(Qt::ISODate).toStdString();
     }
-    message_->setText("보고서 스냅샷 계산 중…");
+    message_->setText(uiText("보고서 스냅샷 계산 중…"));
     auto *watcher = new QFutureWatcher<Prepared>(this);
     connect(watcher, &QFutureWatcher<Prepared>::finished, this,
             [this, watcher, generation, session, id = project.documentId, revision = project.revision,
@@ -380,11 +381,11 @@ void ReportDialog::prepare() {
                 if (!document_.project() || document_.project()->documentId != id ||
                     document_.project()->revision != revision || (!document_.revisionSaved()) != unsaved ||
                     session != document_.sessionGeneration()) {
-                    message_->setText("문서가 변경되었습니다. 재계산 후 내보내세요.");
+                    message_->setText(uiText("문서가 변경되었습니다. 재계산 후 내보내세요."));
                     return;
                 }
                 if (!result.error.isEmpty()) {
-                    message_->setText("보고서 오류: " + result.error);
+                    message_->setText(uiText("보고서 오류: ") + result.error);
                     return;
                 }
                 report_ = result.report;
@@ -415,7 +416,7 @@ void ReportDialog::prepare() {
             calculationCheckpoint();
             out.report = std::move(report);
         } catch (const CalculationCancelled &) {
-            out.error = "보고서 계산을 취소했습니다.";
+            out.error = uiText("보고서 계산을 취소했습니다.");
         } catch (const std::exception &e) {
             out.error = qErrorText(e);
         }
@@ -423,11 +424,11 @@ void ReportDialog::prepare() {
     }));
 }
 void ReportDialog::showReport() {
-    message_->setText(QString("%1 / revision %2 / %3 / 상태일 %4 / %5\n보고서 %6 / 생성 UTC %7")
+    message_->setText(QString(uiText("%1 / revision %2 / %3 / 상태일 %4 / %5\n보고서 %6 / 생성 UTC %7"))
                           .arg(reportText(report_->projectName))
                           .arg(report_->revision)
-                          .arg(report_->options.unsaved ? "미저장 메모리" : "저장된 원본")
-                          .arg(reportText(report_->statusAt.value_or("미설정")))
+                          .arg(report_->options.unsaved ? uiText("미저장 메모리") : uiText("저장된 원본"))
+                          .arg(reportText(report_->statusAt.value_or(uiText("미설정"))))
                           .arg(reportText(report_->scopeName))
                           .arg(reportText(report_->options.reportId))
                           .arg(reportText(report_->options.generatedAt)));
@@ -467,7 +468,7 @@ void ReportDialog::showReport() {
     }
     layout->addWidget(new Trend(report_, overview));
     scroll->setWidget(overview);
-    tabs_->addTab(scroll, "대시보드");
+    tabs_->addTab(scroll, uiText("대시보드"));
     for (std::size_t i = 0; i < report_->tables.size(); ++i) {
         const auto &t = report_->tables[i];
         auto *page = new QWidget;
@@ -499,7 +500,7 @@ void ReportDialog::showReport() {
             }
         }
         body->addWidget(view);
-        tabs_->addTab(page, t.id == "dashboard" ? "지표 명세" : reportText(t.title));
+        tabs_->addTab(page, t.id == "dashboard" ? uiText("지표 명세") : reportText(t.title));
     }
     if (nativePeriodEvm_)
         tabs_->setCurrentIndex(1);
@@ -507,7 +508,7 @@ void ReportDialog::showReport() {
 void ReportDialog::exportFile(bool pdf) {
     if (!current()) {
         clear();
-        message_->setText("문서가 변경되었습니다. 재계산 후 내보내세요.");
+        message_->setText(uiText("문서가 변경되었습니다. 재계산 후 내보내세요."));
         return;
     }
     const auto snapshot = report_;
@@ -518,7 +519,7 @@ void ReportDialog::exportFile(bool pdf) {
     const auto extension = pdf ? ".pdf" : ".xlsx";
     const auto suggested = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/PPM_" + name + "_" +
                            QDateTime::currentDateTimeUtc().toString("yyyyMMdd_HHmmss_zzz") + extension;
-    auto path = QFileDialog::getSaveFileName(this, "보고서 저장 · 새 파일명을 선택하세요", suggested,
+    auto path = QFileDialog::getSaveFileName(this, uiText("보고서 저장 · 새 파일명을 선택하세요"), suggested,
                                              pdf ? "PDF (*.pdf)" : "Excel (*.xlsx)", nullptr,
                                              QFileDialog::DontConfirmOverwrite);
     if (path.isEmpty())
@@ -529,7 +530,7 @@ void ReportDialog::exportFile(bool pdf) {
         return;
     if (!current() || report_ != snapshot) {
         clear();
-        message_->setText("문서가 변경되어 출력을 취소했습니다. 재계산하세요.");
+        message_->setText(uiText("문서가 변경되어 출력을 취소했습니다. 재계산하세요."));
         return;
     }
     PdfOptions options;
@@ -547,7 +548,7 @@ void ReportDialog::exportFile(bool pdf) {
     period_->setEnabled(false);
     from_->setEnabled(false);
     to_->setEnabled(false);
-    message_->setText("보고서 출력 중…");
+    message_->setText(uiText("보고서 출력 중…"));
     auto *watcher = new QFutureWatcher<QString>(this);
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, path, snapshot] {
         const auto result = watcher->result();
@@ -561,12 +562,12 @@ void ReportDialog::exportFile(bool pdf) {
         period_->setEnabled(true);
         from_->setEnabled(period_->isChecked());
         to_->setEnabled(period_->isChecked());
-        message_->setText(result.isEmpty()
-                              ? "내보내기 완료: " + path + "\n보고서 " + reportText(snapshot->options.reportId)
-                              : "내보내기 실패: " + result);
+        message_->setText(result.isEmpty() ? uiText("내보내기 완료: ") + path + uiText("\n보고서 ") +
+                                                 reportText(snapshot->options.reportId)
+                                           : uiText("내보내기 실패: ") + result);
         if (!current()) {
             clear();
-            message_->setText(message_->text() + "\n원본이 변경되었습니다. 다음 출력 전에 재계산하세요.");
+            message_->setText(message_->text() + uiText("\n원본이 변경되었습니다. 다음 출력 전에 재계산하세요."));
         }
         exportEnabled();
     });

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/EditorUi.h"
@@ -30,7 +31,7 @@ void MainWindow::editRates() {
         return;
     QDialog dialog(this);
     dialog.setObjectName("rateDialog");
-    dialog.setWindowTitle("통화 · 자원 유효일 단가");
+    dialog.setWindowTitle(uiText("통화 · 자원 유효일 단가"));
     dialog.resize(740, 600);
     auto *layout = new QVBoxLayout(&dialog);
     auto *currencyRow = new QHBoxLayout;
@@ -39,16 +40,17 @@ void MainWindow::editRates() {
     currency->setObjectName("costCurrency");
     currency->addItems({"KRW", "JPY", "USD", "EUR"});
     currency->setCurrentText(qs(document_.project()->currency));
-    auto *apply = new QPushButton("통화 설정", &dialog);
+    auto *apply = new QPushButton(uiText("통화 설정"), &dialog);
     apply->setObjectName("saveCurrency");
-    currencyRow->addWidget(new QLabel("프로젝트 단일 통화", &dialog));
+    currencyRow->addWidget(new QLabel(uiText("프로젝트 단일 통화"), &dialog));
     currencyRow->addWidget(currency);
     currencyRow->addWidget(apply);
-    auto *note = new QLabel("통화를 먼저 설정하세요. 단가·예산·원가 이력이 생긴 뒤 통화 재해석은 거절합니다. 환율 "
-                            "환산은 원가 메뉴의 프로젝트 전체 통화 전환에서 검토하세요.\n단가 단위: 자원 100%의 "
-                            "1근무시간당 금액. 단가/등급은 생산성 "
-                            "배수가 아닙니다. 유효일 이후 다음 단가 전까지 적용하며, 미정은 ?입니다.",
-                            &dialog);
+    auto *note =
+        new QLabel(uiText("통화를 먼저 설정하세요. 단가·예산·원가 이력이 생긴 뒤 통화 재해석은 거절합니다. 환율 "
+                          "환산은 원가 메뉴의 프로젝트 전체 통화 전환에서 검토하세요.\n단가 단위: 자원 100%의 "
+                          "1근무시간당 금액. 단가/등급은 생산성 "
+                          "배수가 아닙니다. 유효일 이후 다음 단가 전까지 적용하며, 미정은 ?입니다."),
+                   &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *choice = new QComboBox(&dialog);
@@ -66,7 +68,7 @@ void MainWindow::editRates() {
     error->setObjectName("rateError");
     error->setWordWrap(true);
     layout->addWidget(error);
-    auto *save = new QPushButton("선택 자원 단가 저장", &dialog);
+    auto *save = new QPushButton(uiText("선택 자원 단가 저장"), &dialog);
     save->setObjectName("saveRates");
     layout->addWidget(save);
     const bool editable = !document_.readOnly();
@@ -86,15 +88,15 @@ void MainWindow::editRates() {
                     lines << qs(v.effectiveDate) + "=" +
                                  moneyui::format(v.hourlyMinor, document_.project()->currency, "?");
         rates->setPlainText(lines.join('\n'));
-        label->setText("한 줄에 YYYY-MM-DD=금액 또는 ? · " + qs(document_.project()->currency) +
-                       "/h · 단가를 바꿔도 기준선·실제원가는 보존합니다.");
+        label->setText(uiText("한 줄에 YYYY-MM-DD=금액 또는 ? · ") + qs(document_.project()->currency) +
+                       uiText("/h · 단가를 바꿔도 기준선·실제원가는 보존합니다."));
     };
     connect(choice, &QComboBox::currentIndexChanged, &dialog, fill);
     connect(apply, &QPushButton::clicked, &dialog, [&] {
         try {
             document_.setCurrency(str(currency->currentText()));
             fill();
-            error->setText("통화를 설정했습니다. 파일 저장으로 보존하세요.");
+            error->setText(uiText("통화를 설정했습니다. 파일 저장으로 보존하세요."));
         } catch (const std::exception &e) {
             currency->setCurrentText(qs(document_.project()->currency));
             showEditorError(*error, e, rates);
@@ -121,7 +123,7 @@ void MainWindow::editRates() {
                     }
                     document_.putResource(std::move(r));
                     fill();
-                    error->setText("단가를 문서에 반영했습니다. 파일 저장으로 보존하세요.");
+                    error->setText(uiText("단가를 문서에 반영했습니다. 파일 저장으로 보존하세요."));
                     break;
                 }
         } catch (const std::exception &e) {
@@ -147,34 +149,34 @@ void MainWindow::editTaskCost() {
             name = qs(t.name);
     QDialog dialog(this);
     dialog.setObjectName("taskCostDialog");
-    dialog.setWindowTitle("작업 예산 · " + name);
+    dialog.setWindowTitle(uiText("작업 예산 · ") + name);
     dialog.resize(650, 340);
     auto *form = new QFormLayout(&dialog);
     auto *fixed = new QLineEdit(&dialog);
     fixed->setObjectName("fixedCost");
-    fixed->setPlaceholderText("공란=미정 · 0=고정비 없음");
+    fixed->setPlaceholderText(uiText("공란=미정 · 0=고정비 없음"));
     auto *accrual = new QComboBox(&dialog);
     accrual->setObjectName("fixedAccrual");
-    accrual->addItem("근무기간에 균등", "uniform");
-    accrual->addItem("시작 시 전액", "start");
-    accrual->addItem("완료 시 전액", "finish");
+    accrual->addItem(uiText("근무기간에 균등"), "uniform");
+    accrual->addItem(uiText("시작 시 전액"), "start");
+    accrual->addItem(uiText("완료 시 전액"), "finish");
     auto *credit = new QComboBox(&dialog);
     credit->setObjectName("evCredit");
-    credit->addItem("물리 진척 보고 × 기준선 예산", "physical");
-    credit->addItem("0/100: 실제 완료 보고 시 전액", "zero-hundred");
+    credit->addItem(uiText("물리 진척 보고 × 기준선 예산"), "physical");
+    credit->addItem(uiText("0/100: 실제 완료 보고 시 전액"), "zero-hundred");
     for (const auto &c : snapshot.taskCosts)
         if (c.taskId == id) {
             fixed->setText(moneyui::format(c.fixedMinor, snapshot.currency, ""));
             accrual->setCurrentIndex(accrual->findData(qs(c.accrual)));
             credit->setCurrentIndex(credit->findData(qs(c.credit)));
         }
-    form->addRow("추가 고정비 (" + qs(snapshot.currency) + ")", fixed);
-    form->addRow("고정비 계획 발생", accrual);
-    form->addRow("EV 성과 측정법", credit);
-    auto *note =
-        new QLabel("작업 예산 = 배정 자원비 + 추가 고정비. 실제원가는 별도로 보고합니다.\n기간 진척은 물리 진척으로 "
-                   "사용하지 않습니다. 측정법·단가·고정비는 새 기준선에 고정되며 기존 기준선은 바뀌지 않습니다.",
-                   &dialog);
+    form->addRow(uiText("추가 고정비 (") + qs(snapshot.currency) + ")", fixed);
+    form->addRow(uiText("고정비 계획 발생"), accrual);
+    form->addRow(uiText("EV 성과 측정법"), credit);
+    auto *note = new QLabel(
+        uiText("작업 예산 = 배정 자원비 + 추가 고정비. 실제원가는 별도로 보고합니다.\n기간 진척은 물리 진척으로 "
+               "사용하지 않습니다. 측정법·단가·고정비는 새 기준선에 고정되며 기존 기준선은 바뀌지 않습니다."),
+        &dialog);
     note->setWordWrap(true);
     form->addRow(note);
     auto *error = new QLabel(&dialog);
@@ -207,13 +209,14 @@ void MainWindow::reportCost() {
     const auto id = selectedTask_;
     QDialog dialog(this);
     dialog.setObjectName("costReportDialog");
-    dialog.setWindowTitle("누적 실제원가 · 물리 진척 보고");
+    dialog.setWindowTitle(uiText("누적 실제원가 · 물리 진척 보고"));
     dialog.resize(900, 640);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note = new QLabel("상태일 " + qs(*snapshot.statusAt) + " · " + qs(snapshot.currency) +
-                                "\n상태일까지의 누적 금액과 물리 진척을 보고하세요. 공란=미정, 0=확인된 0. 정정도 새 "
-                                "이력으로 누적하며 과거 보고를 덮어쓰지 않습니다.",
-                            &dialog);
+    auto *note =
+        new QLabel(uiText("상태일 ") + qs(*snapshot.statusAt) + " · " + qs(snapshot.currency) +
+                       uiText("\n상태일까지의 누적 금액과 물리 진척을 보고하세요. 공란=미정, 0=확인된 0. 정정도 새 "
+                              "이력으로 누적하며 과거 보고를 덮어쓰지 않습니다."),
+                   &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *form = new QFormLayout;
@@ -231,13 +234,14 @@ void MainWindow::reportCost() {
     author->setObjectName("costReporter");
     auto *reason = new QLineEdit(&dialog);
     reason->setObjectName("costReason");
-    form->addRow("누적 실제원가", actual);
-    form->addRow("물리 진척 (0~100%, 소수 2자리)", physical);
-    form->addRow("보고자", author);
-    form->addRow("보고/정정 사유", reason);
+    form->addRow(uiText("누적 실제원가"), actual);
+    form->addRow(uiText("물리 진척 (0~100%, 소수 2자리)"), physical);
+    form->addRow(uiText("보고자"), author);
+    form->addRow(uiText("보고/정정 사유"), reason);
     auto *history = new QTableWidget(0, 6, &dialog);
     history->setObjectName("costHistory");
-    history->setHorizontalHeaderLabels({"상태일", "누적 실제원가", "물리 진척(%)", "보고자", "사유", "기록 UTC"});
+    history->setHorizontalHeaderLabels({uiText("상태일"), uiText("누적 실제원가"), uiText("물리 진척(%)"),
+                                        uiText("보고자"), uiText("사유"), uiText("기록 UTC")});
     history->setEditTriggers(QAbstractItemView::NoEditTriggers);
     history->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     layout->addWidget(history, 1);
@@ -253,7 +257,7 @@ void MainWindow::reportCost() {
                               qs(e.recordedAt)};
             for (int c = 0; c < cells.size(); ++c) {
                 auto *item = new QTableWidgetItem(cells[c]);
-                item->setToolTip("ID " + qs(e.id) + "\n이전 보고 " + qs(e.previousEntryId) + "\n원본 " +
+                item->setToolTip("ID " + qs(e.id) + uiText("\n이전 보고 ") + qs(e.previousEntryId) + uiText("\n원본 ") +
                                  qs(e.sourceDocumentId) + " rev " + QString::number(e.recordedRevision));
                 history->setItem(row, c, item);
             }

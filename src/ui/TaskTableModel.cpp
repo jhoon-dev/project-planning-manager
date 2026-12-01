@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "calculation/ScheduleFormulaScope.h"
 #include "formatting/QtDiagnosticText.h"
 #include "formatting/PlanTokens.h"
@@ -19,20 +20,20 @@ namespace {
 QString qs(const std::string &value) {
     return QString::fromUtf8(value);
 }
-const QStringList headers{"작업명",
-                          "기간",
-                          "선행(행·종류±지연)",
-                          "시작",
-                          "완료",
-                          "총여유(h)",
-                          "임계/상태",
-                          "자원",
-                          "안정 ID",
-                          "작업 달력",
-                          "제약",
-                          "마감일",
-                          "작업 유형 · 입력 공수(h)",
-                          "분할 중단"};
+const QStringList headers{uiText("작업명"),
+                          uiText("기간"),
+                          uiText("선행(행·종류±지연)"),
+                          uiText("시작"),
+                          uiText("완료"),
+                          uiText("총여유(h)"),
+                          uiText("임계/상태"),
+                          uiText("자원"),
+                          uiText("안정 ID"),
+                          uiText("작업 달력"),
+                          uiText("제약"),
+                          uiText("마감일"),
+                          uiText("작업 유형 · 입력 공수(h)"),
+                          uiText("분할 중단")};
 } // namespace
 TaskTableModel::TaskTableModel(Document &document, QObject *parent) : QAbstractTableModel(parent), document_(document) {
     setObjectName("taskModel");
@@ -86,12 +87,13 @@ int TaskTableModel::columnForKey(const std::string &key) const {
 }
 QVariant TaskTableModel::headerData(int section, Qt::Orientation orientation, int role) const {
     if (role == Qt::ToolTipRole && orientation == Qt::Horizontal && section == 1)
-        return "기간: 숫자=일(d), h=시간, m=분 · 각 작업 달력의 하루 근무량으로 환산 · 셀에 마우스를 올려 기준 확인";
+        return uiText(
+            "기간: 숫자=일(d), h=시간, m=분 · 각 작업 달력의 하루 근무량으로 환산 · 셀에 마우스를 올려 기준 확인");
     if (role != Qt::DisplayRole || section < 0)
         return {};
     if (orientation == Qt::Horizontal)
         if (isPresentationColumn(section)) {
-            const QStringList names{"기준선 완료", "완료 편차", "상태일 보고"};
+            const QStringList names{uiText("기준선 완료"), uiText("완료 편차"), uiText("상태일 보고")};
             return names[section - (columnCount() - 3)];
         }
     if (orientation == Qt::Horizontal)
@@ -135,12 +137,12 @@ QString TaskTableModel::text(const Task &task, int column) const {
         const auto key = columnKey(column);
         if (key == "$reportState") {
             if (!project->statusAt)
-                return "상태일 없음";
+                return uiText("상태일 없음");
             const auto *report = progressAsOf(*project, task.id);
-            return !report                ? "미보고 · 미정"
-                   : report->actualFinish ? "완료 보고"
-                   : report->actualStart  ? "보고 있음"
-                                          : "미착수 보고";
+            return !report                ? uiText("미보고 · 미정")
+                   : report->actualFinish ? uiText("완료 보고")
+                   : report->actualStart  ? uiText("보고 있음")
+                                          : uiText("미착수 보고");
         }
         const auto *baseline = outcomeBaseline(*project, baselineId_);
         if (baseline)
@@ -170,7 +172,7 @@ QString TaskTableModel::text(const Task &task, int column) const {
         }
         const auto value = resolvedAttributeValue(plan_, task, key);
         return value ? qs(attributeText(attributeLabels_, key, *value)) + (unit.empty() ? "" : " " + qs(unit))
-                     : "미설정";
+                     : uiText("미설정");
     }
     const auto *row = schedule(task);
     switch (column) {
@@ -191,7 +193,7 @@ QString TaskTableModel::text(const Task &task, int column) const {
         QStringList edges;
         for (const auto &edge : dependencies(task)) {
             auto value = numbers_.contains(edge.predecessorId) ? QString::number(numbers_.at(edge.predecessorId))
-                                                               : "누락:" + qs(edge.predecessorId);
+                                                               : uiText("누락:") + qs(edge.predecessorId);
             if (edge.type != DependencyType::FS || edge.lagMinutes)
                 value += qs(enumToken(edge.type)) + (edge.lagMinutes >= 0 ? "+" : "") +
                          QString::number(edge.lagMinutes) + "m";
@@ -200,24 +202,25 @@ QString TaskTableModel::text(const Task &task, int column) const {
         return edges.join(',');
     }
     case 3:
-        return row ? qs(row->start) : "미계산";
+        return row ? qs(row->start) : uiText("미계산");
     case 4:
-        return row ? qs(row->finish) : "미계산";
+        return row ? qs(row->finish) : uiText("미계산");
     case 5:
         return row && hasScheduleFloat(*result_, *row) ? QString::number(double(row->totalFloatMinutes) / 60, 'g', 12)
                                                        : "—";
     case 6:
         return !row                   ? "—"
-               : row->completedActual ? "실제 완료"
+               : row->completedActual ? uiText("실제 완료")
                : result_->resourceLeveled
-                   ? (hasScheduleFloat(*result_, *row) ? (row->critical ? "평준화 임계" : "평준화 여유")
-                                                       : "평준화 채택")
+                   ? (hasScheduleFloat(*result_, *row) ? (row->critical ? uiText("평준화 임계") : uiText("평준화 여유"))
+                                                       : uiText("평준화 채택"))
                : result_->isForecast
-                   ? (result_->forecastFloatCalculated ? (row->critical ? "예측 임계" : "예측 여유") : "예측")
-               : row->critical ? "임계"
-                               : "여유";
+                   ? (result_->forecastFloatCalculated ? (row->critical ? uiText("예측 임계") : uiText("예측 여유"))
+                                                       : uiText("예측"))
+               : row->critical ? uiText("임계")
+                               : uiText("여유");
     case 7:
-        return assignments_.contains(task.id) ? assignments_.at(task.id) : "미설정";
+        return assignments_.contains(task.id) ? assignments_.at(task.id) : uiText("미설정");
     case 8:
         return qs(task.id);
     case 9:
@@ -225,11 +228,11 @@ QString TaskTableModel::text(const Task &task, int column) const {
     case 10:
         return qs(enumToken(task.constraintType)) + (task.constraintAt ? " " + qs(*task.constraintAt) : QString{});
     case 11:
-        return task.deadlineAt ? qs(*task.deadlineAt) : "없음";
+        return task.deadlineAt ? qs(*task.deadlineAt) : uiText("없음");
     case 12:
         return qs(taskTypeName(task.taskType)) +
                (task.workUnitMinutes ? " · " + QString::number(double(*task.workUnitMinutes) / 6000.0, 'f', 4)
-                                     : " · 기간 기준");
+                                     : uiText(" · 기간 기준"));
     case 13:
         return QString::number(task.breaks.size());
     default:
@@ -266,20 +269,23 @@ QVariant TaskTableModel::data(const QModelIndex &index, int role) const {
         return conflict ? QVariant(QBrush(QColor("#662015"))) : late ? QVariant(QBrush(QColor("#653b00"))) : QVariant{};
     if (role == Qt::ToolTipRole) {
         if (isPresentationColumn(column))
-            return "작업 ID: " + qs(task.id) + "\n" + text(task, column) +
-                   "\n현재 선택 기준선과 상태일 기준 · 편차는 기준선 달력 근무시간 (+지연 / −앞당김). 미보고는0%가 "
-                   "아닙니다.\n조회 전용 열이며 저장된 열 배치·상세 인쇄에는 포함하지 않습니다.";
+            return uiText("작업 ID: ") + qs(task.id) + "\n" + text(task, column) +
+                   uiText(
+                       "\n현재 선택 기준선과 상태일 기준 · 편차는 기준선 달력 근무시간 (+지연 / −앞당김). 미보고는0%가 "
+                       "아닙니다.\n조회 전용 열이며 저장된 열 배치·상세 인쇄에는 포함하지 않습니다.");
         if (column == 1)
-            return taskDurationHelp(plan_, task) + (text(task, 1).isEmpty() ? QString{} : "\n계획: " + text(task, 1));
+            return taskDurationHelp(plan_, task) +
+                   (text(task, 1).isEmpty() ? QString{} : uiText("\n계획: ") + text(task, 1));
         if (column >= 14) {
             const auto key = columnKey(column);
             const auto *f = customField(plan_, key);
             if (f && calculatedField(*f)) {
                 EvaluationScope scope({}, renderCache_);
-                return "<qt>계산식: " + qs(f->xmlFormula ? f->xmlFormula->source : f->expression).toHtmlEscaped() +
-                       "<br>" + qs(formulaValueText(computedValues(task)->at(key))).toHtmlEscaped() +
+                return uiText("<qt>계산식: ") +
+                       qs(f->xmlFormula ? f->xmlFormula->source : f->expression).toHtmlEscaped() + "<br>" +
+                       qs(formulaValueText(computedValues(task)->at(key))).toHtmlEscaped() +
                        (hasXmlScheduleReferences(plan_, true)
-                            ? "<br>일정 기준: " + qs(xmlScheduleCaption(plan_)).toHtmlEscaped()
+                            ? uiText("<br>일정 기준: ") + qs(xmlScheduleCaption(plan_)).toHtmlEscaped()
                             : QString{}) +
                        "</qt>";
             }
@@ -287,25 +293,27 @@ QVariant TaskTableModel::data(const QModelIndex &index, int role) const {
         if ((column == 5 || column == 6) && result_ && result_->resourceLeveled)
             return row && hasScheduleFloat(*result_, *row)
                        ? QString(result_->calculationPolicy.ends_with("resource-material-float-v1")
-                                     ? "자재 입고·재고 검산 · 구간 재생성 · 총여유 %1h · 자유여유 %2h"
+                                     ? uiText("자재 입고·재고 검산 · 구간 재생성 · 총여유 %1h · 자유여유 %2h")
                                  : result_->calculationPolicy.ends_with("resource-repartition-float-v3")
-                                     ? "구간 재생성 · 최종 반환 순서 유지 · 총여유 %1h · 자유여유 %2h"
-                                     : "자원 슬롯 순서 고정 · 총여유 %1h · 자유여유 %2h")
+                                     ? uiText("구간 재생성 · 최종 반환 순서 유지 · 총여유 %1h · 자유여유 %2h")
+                                     : uiText("자원 슬롯 순서 고정 · 총여유 %1h · 자유여유 %2h"))
                              .arg(double(row->totalFloatMinutes) / 60)
                              .arg(double(row->freeFloatMinutes) / 60)
-                       : "평준화 후 여유/임계 미산정: " + qs(result_->levelingFloatReason);
+                       : uiText("평준화 후 여유/임계 미산정: ") + qs(result_->levelingFloatReason);
         if ((column == 5 || column == 6) && row && hasScheduleFloat(*result_, *row))
-            return QString("%1 · 총여유 %2h · 자유여유 %3h\n각 작업 달력의 근무시간 · 자원 용량 평준화 전 논리 일정")
-                .arg(result_->isForecast ? "상태일 이후 잔여 예측" : "현재 계획")
+            return QString(
+                       uiText(
+                           "%1 · 총여유 %2h · 자유여유 %3h\n각 작업 달력의 근무시간 · 자원 용량 평준화 전 논리 일정"))
+                .arg(result_->isForecast ? uiText("상태일 이후 잔여 예측") : uiText("현재 계획"))
                 .arg(double(row->totalFloatMinutes) / 60, 0, 'g', 12)
                 .arg(double(row->freeFloatMinutes) / 60, 0, 'g', 12);
         if (conflict)
             return "<qt>" + issues_.at(task.id).toHtmlEscaped() + "</qt>";
         if (late)
-            return "마감 초과 · 마감일은 경고 기준이며 날짜를 강제로 이동하지 않습니다.";
+            return uiText("마감 초과 · 마감일은 경고 기준이며 날짜를 강제로 이동하지 않습니다.");
         if (column == 10)
             return qs(constraintName(task.constraintType)) + " · " + text(task, 10);
-        return "작업 ID: " + qs(task.id);
+        return uiText("작업 ID: ") + qs(task.id);
     }
     return {};
 }
@@ -624,7 +632,7 @@ void TaskTableModel::synchronize(const std::vector<std::size_t> &rows) {
                 label += ", ";
             label += names[assignment.resourceId] + " " + QString::number(assignment.units) + "%";
             if (!assignment.periods.empty())
-                label += " (기간별 " + QString::number(assignment.periods.size()) + "구간)";
+                label += uiText(" (기간별 ") + QString::number(assignment.periods.size()) + uiText("구간)");
         }
     }
     if (calculation || newSession) {

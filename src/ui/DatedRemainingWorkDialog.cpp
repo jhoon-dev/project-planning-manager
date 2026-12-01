@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/DatedRemainingWorkDialog.h"
 #include "ui/EditorUi.h"
 #include "calculation/PlannedWork.h"
@@ -31,17 +32,17 @@ struct Previewed {
 DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::string &taskId, QWidget *parent)
     : QDialog(parent), doc_(doc) {
     setObjectName("datedRemainingWorkDialog");
-    setWindowTitle("날짜별 잔여 공수 · 계획/실적 분리");
+    setWindowTitle(uiText("날짜별 잔여 공수 · 계획/실적 분리"));
     auto *layout = new QVBoxLayout(this);
     auto *note = new QLabel(
-        "고정 기간·고정 공수·고정 단위 작업의 현재 상태일 이후 날짜별 잔여 목표입니다.\n"
-        "빈칸은 기존 계획 곡선의 잔여 공수 사용, 0은 그 날짜의 수요 없음입니다. 시간(h)은 소수 4자리까지, "
-        "1/100 자원분으로 반올림합니다. 작업·자원 달력/휴일·중단을 반영합니다.\n"
-        "공수 기준은 명시 잔여 총공수에서 날짜 목표를 먼저 확보하고 미입력 날짜의 기존 곡선으로 나머지를 채워 "
-        "완료를 계산합니다. 목표 합계가 총공수를 넘으면 거절합니다. 기간 기준은 잔여 기간을 유지합니다.\n"
-        "계획 예산·기간·실제공수·진척은 변경하지 않습니다. 날짜는 고정 입력이며 상태일 변경 시 재검토합니다. "
-        "이 창은 평준화 채택 전 논리 예측의 선택 배정을 검산합니다. 가용률을 넘는 입력은 부하에서 확인하세요.\n"
-        "다른 배정에 재검토할 입력이 남으면 전체 잔여 예측은 충돌 상태를 유지합니다.",
+        uiText("고정 기간·고정 공수·고정 단위 작업의 현재 상태일 이후 날짜별 잔여 목표입니다.\n"
+               "빈칸은 기존 계획 곡선의 잔여 공수 사용, 0은 그 날짜의 수요 없음입니다. 시간(h)은 소수 4자리까지, "
+               "1/100 자원분으로 반올림합니다. 작업·자원 달력/휴일·중단을 반영합니다.\n"
+               "공수 기준은 명시 잔여 총공수에서 날짜 목표를 먼저 확보하고 미입력 날짜의 기존 곡선으로 나머지를 채워 "
+               "완료를 계산합니다. 목표 합계가 총공수를 넘으면 거절합니다. 기간 기준은 잔여 기간을 유지합니다.\n"
+               "계획 예산·기간·실제공수·진척은 변경하지 않습니다. 날짜는 고정 입력이며 상태일 변경 시 재검토합니다. "
+               "이 창은 평준화 채택 전 논리 예측의 선택 배정을 검산합니다. 가용률을 넘는 입력은 부하에서 확인하세요.\n"
+               "다른 배정에 재검토할 입력이 남으면 전체 잔여 예측은 충돌 상태를 유지합니다."),
         this);
     note->setWordWrap(true);
     layout->addWidget(note);
@@ -54,8 +55,8 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
     layout->addWidget(basisLabel_);
     table_ = new QTableWidget(0, 5, this);
     table_->setObjectName("datedRemainingTable");
-    table_->setHorizontalHeaderLabels(
-        {"날짜", "자원 가능 근무분", "기존 곡선 잔여(h)", "목표 잔여(h) · 빈칸 상속", "검토"});
+    table_->setHorizontalHeaderLabels({uiText("날짜"), uiText("자원 가능 근무분"), uiText("기존 곡선 잔여(h)"),
+                                       uiText("목표 잔여(h) · 빈칸 상속"), uiText("검토")});
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     layout->addWidget(table_, 1);
     auto *dateRow = new QHBoxLayout;
@@ -64,7 +65,7 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
     date_->setDisplayFormat("yyyy-MM-dd");
     date_->setCalendarPopup(true);
     dateRow->addWidget(date_);
-    addDate_ = new QPushButton("목표 날짜 추가", this);
+    addDate_ = new QPushButton(uiText("목표 날짜 추가"), this);
     addDate_->setObjectName("addDatedRemainingDate");
     dateRow->addWidget(addDate_);
     dateRow->addStretch();
@@ -79,7 +80,7 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
         const QSignalBlocker block(table_);
         const auto row = table_->rowCount();
         table_->insertRow(row);
-        const QStringList cells{q(day), "검산 시 확인", "", "", "추가 날짜 · 미리보기로 검산"};
+        const QStringList cells{q(day), uiText("검산 시 확인"), "", "", uiText("추가 날짜 · 미리보기로 검산")};
         for (int c = 0; c < cells.size(); ++c) {
             auto *item = new QTableWidgetItem(cells[c]);
             if (c != 3)
@@ -90,13 +91,13 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
         table_->scrollToBottom();
     });
     auto *tools = new QHBoxLayout;
-    auto *refresh = new QPushButton("최신 문서 불러오기", this);
+    auto *refresh = new QPushButton(uiText("최신 문서 불러오기"), this);
     refresh->setObjectName("reloadDatedRemainingWork");
     tools->addWidget(refresh);
-    clear_ = new QPushButton("선택 배정의 날짜 입력 해제", this);
+    clear_ = new QPushButton(uiText("선택 배정의 날짜 입력 해제"), this);
     clear_->setObjectName("clearDatedRemainingWork");
     tools->addWidget(clear_);
-    clearAll_ = new QPushButton("전체 날짜 입력 해제", this);
+    clearAll_ = new QPushButton(uiText("전체 날짜 입력 해제"), this);
     clearAll_->setObjectName("clearAllDatedRemainingWork");
     tools->addWidget(clearAll_);
     layout->addLayout(tools);
@@ -106,11 +107,11 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
     message_->setWordWrap(true);
     layout->addWidget(message_);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    preview_ = buttons->addButton("검산 미리보기", QDialogButtonBox::ActionRole);
+    preview_ = buttons->addButton(uiText("검산 미리보기"), QDialogButtonBox::ActionRole);
     preview_->setObjectName("previewDatedRemainingWork");
-    apply_ = buttons->addButton("문서에 적용", QDialogButtonBox::ActionRole);
+    apply_ = buttons->addButton(uiText("문서에 적용"), QDialogButtonBox::ActionRole);
     apply_->setObjectName("applyDatedRemainingWork");
-    cancel_ = buttons->addButton("계산 취소", QDialogButtonBox::ActionRole);
+    cancel_ = buttons->addButton(uiText("계산 취소"), QDialogButtonBox::ActionRole);
     cancel_->setObjectName("cancelDatedRemainingWork");
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, this, &DatedRemainingWorkDialog::reject);
@@ -133,7 +134,7 @@ DatedRemainingWorkDialog::DatedRemainingWorkDialog(Document &doc, const std::str
         if (control_)
             control_->cancel();
         prepared_.reset();
-        message_->setText("문서·권한이 변경되었습니다. 최신 문서를 불러온 뒤 다시 검산하세요.");
+        message_->setText(uiText("문서·권한이 변경되었습니다. 최신 문서를 불러온 뒤 다시 검산하세요."));
         controls();
     });
     reload();
@@ -207,7 +208,7 @@ void DatedRemainingWorkDialog::changed() {
     if (control_)
         control_->cancel();
     prepared_.reset();
-    message_->setText("목표를 수정했습니다. 검산 미리보기 후 문서에 적용하세요.");
+    message_->setText(uiText("목표를 수정했습니다. 검산 미리보기 후 문서에 적용하세요."));
     controls();
 }
 void DatedRemainingWorkDialog::load() {
@@ -223,7 +224,7 @@ void DatedRemainingWorkDialog::load() {
     basisLabel_->clear();
     if (!current() || !selected()) {
         busy_ = false;
-        message_->setText("자원 배정이 없습니다.");
+        message_->setText(uiText("자원 배정이 없습니다."));
         controls();
         return;
     }
@@ -231,7 +232,7 @@ void DatedRemainingWorkDialog::load() {
     busy_ = true;
     control_ = std::make_shared<CalculationControl>();
     controls();
-    message_->setText("잔여 실행·자원 달력 확인 중…");
+    message_->setText(uiText("잔여 실행·자원 달력 확인 중…"));
     auto *watcher = new QFutureWatcher<Loaded>(this);
     connect(watcher, &QFutureWatcher<Loaded>::finished, this, [this, watcher, generation] {
         auto out = watcher->result();
@@ -256,9 +257,9 @@ void DatedRemainingWorkDialog::load() {
             const auto &d = basis_->days[std::size_t(i)];
             QStringList cells{q(d.date), QString::number(d.availableMinutes), q(plannedWorkHours(d.inheritedWork)),
                               d.target ? q(plannedWorkHours(*d.target)) : QString{},
-                              d.outside            ? "실행 구간 밖 · 입력 해제 필요"
+                              d.outside            ? uiText("실행 구간 밖 · 입력 해제 필요")
                               : d.availableMinutes ? ""
-                                                   : "자원 근무시간 없음"};
+                                                   : uiText("자원 근무시간 없음")};
             for (int c = 0; c < cells.size(); ++c) {
                 auto *item = new QTableWidgetItem(cells[c]);
                 if (c != 3)
@@ -266,15 +267,16 @@ void DatedRemainingWorkDialog::load() {
                 table_->setItem(i, c, item);
             }
         }
-        basisLabel_->setText(
-            QString("현재 상태일 %1 · 논리 잔여 %2 → %3%4")
-                .arg(q(source_->statusAt.value_or("미설정")),
-                     q(basis_->dates.remainingStart.value_or(basis_->dates.start)), q(basis_->dates.finish),
-                     basis_->storedStatusAt.empty() ? QString{}
-                                                    : QString(" · 저장 입력 기준 %1").arg(q(basis_->storedStatusAt))));
+        basisLabel_->setText(QString(uiText("현재 상태일 %1 · 논리 잔여 %2 → %3%4"))
+                                 .arg(q(source_->statusAt.value_or(uiText("미설정"))),
+                                      q(basis_->dates.remainingStart.value_or(basis_->dates.start)),
+                                      q(basis_->dates.finish),
+                                      basis_->storedStatusAt.empty()
+                                          ? QString{}
+                                          : QString(uiText(" · 저장 입력 기준 %1")).arg(q(basis_->storedStatusAt))));
         message_->setText(doc_.readOnly()
-                              ? "읽기 전용 · 날짜별 입력과 기존 곡선을 조회할 수 있습니다."
-                              : "빈칸은 기존 곡선, 0은 수요 없음입니다. 검산 전에는 문서에 적용되지 않습니다.");
+                              ? uiText("읽기 전용 · 날짜별 입력과 기존 곡선을 조회할 수 있습니다.")
+                              : uiText("빈칸은 기존 곡선, 0은 수요 없음입니다. 검산 전에는 문서에 적용되지 않습니다."));
         controls();
     });
     watcher->setFuture(QtConcurrent::run([source = source_, a, control = control_] {
@@ -282,7 +284,7 @@ void DatedRemainingWorkDialog::load() {
         try {
             out.value = describeRemainingWork(*source, a.taskId, a.resourceId, control);
         } catch (const CalculationCancelled &) {
-            out.error = "계산 취소";
+            out.error = uiText("계산 취소");
         } catch (const std::exception &e) {
             out.error = qErrorText(e);
         }
@@ -309,7 +311,7 @@ void DatedRemainingWorkDialog::prepare(int mode) {
                     continue;
                 const auto work = parsePlannedWorkHours(value.toStdString());
                 if (total > maxWork - work)
-                    throw AppError(ErrorCode::REMAINING_WORK_INVALID, {"입력 공수 합계 범위를 확인하세요."});
+                    throw AppError(ErrorCode::REMAINING_WORK_INVALID, {uiText("입력 공수 합계 범위를 확인하세요.")});
                 total += work;
                 plan.days.push_back({basis_->days[std::size_t(i)].date, work});
             }
@@ -323,7 +325,7 @@ void DatedRemainingWorkDialog::prepare(int mode) {
         control_ = std::make_shared<CalculationControl>();
         busy_ = true;
         controls();
-        message_->setText("날짜별 공수·한도·실행 구간·원자 변경 검산 중…");
+        message_->setText(uiText("날짜별 공수·한도·실행 구간·원자 변경 검산 중…"));
         auto *watcher = new QFutureWatcher<Previewed>(this);
         connect(watcher, &QFutureWatcher<Previewed>::finished, this, [this, watcher, generation, mode, count, total] {
             auto out = watcher->result();
@@ -337,13 +339,13 @@ void DatedRemainingWorkDialog::prepare(int mode) {
                 return;
             }
             if (control_->cancelRequested.load() || result->state() == EditState::Cancelled)
-                message_->setText("계산을 취소했습니다. 입력은 변경하지 않았습니다.");
+                message_->setText(uiText("계산을 취소했습니다. 입력은 변경하지 않았습니다."));
             else if (result->failure())
                 showEditorError(*message_, AppError(*result->failure()));
             else if (result->state() == EditState::Ready || result->state() == EditState::NoChange) {
                 prepared_ = result;
-                message_->setText(QString("검산 완료 · 명시 입력 %1일, 합계 %2 h · 빈 날짜는 기존 곡선을 "
-                                          "사용합니다. 아직 문서에는 적용하지 않았습니다.")
+                message_->setText(QString(uiText("검산 완료 · 명시 입력 %1일, 합계 %2 h · 빈 날짜는 기존 곡선을 "
+                                                 "사용합니다. 아직 문서에는 적용하지 않았습니다."))
                                       .arg(count)
                                       .arg(q(plannedWorkHours(total))) +
                                   out.summary);
@@ -364,8 +366,8 @@ void DatedRemainingWorkDialog::prepare(int mode) {
                     const auto result = calculate(*p);
                     for (const auto &r : result.tasks)
                         if (r.taskId == taskId)
-                            out.summary =
-                                QString("\n검산 잔여 %1 → %2").arg(q(r.remainingStart.value_or(r.start)), q(r.finish));
+                            out.summary = QString(uiText("\n검산 잔여 %1 → %2"))
+                                              .arg(q(r.remainingStart.value_or(r.start)), q(r.finish));
                 } catch (const std::exception &) {
                     // PreparedEdit owns the authoritative cancellation/failure result.
                 }
@@ -389,7 +391,7 @@ void DatedRemainingWorkDialog::commit() {
         session_ = doc_.sessionGeneration();
         load();
     } else {
-        message_->setText("문서·권한 변경 또는 취소로 적용하지 않았습니다. 다시 불러와 검산하세요.");
+        message_->setText(uiText("문서·권한 변경 또는 취소로 적용하지 않았습니다. 다시 불러와 검산하세요."));
         controls();
     }
 }

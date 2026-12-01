@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/NetworkDialog.h"
@@ -55,14 +56,15 @@ void MainWindow::setupTaskEditing(QMenu *menu, QVBoxLayout *layout) {
                 [this, callback] { runAfterEdit([this, callback] { (this->*callback)(); }); });
         return a;
     };
-    insertTasks_ = action("작업 삽입…", "insertTasks", QKeySequence(Qt::Key_Insert), &MainWindow::insertSelectedTasks);
-    deleteTasks_ =
-        action("선택 작업 삭제…", "deleteTasks", QKeySequence(Qt::Key_Delete), &MainWindow::deleteSelectedTasks);
+    insertTasks_ =
+        action(uiText("작업 삽입…"), "insertTasks", QKeySequence(Qt::Key_Insert), &MainWindow::insertSelectedTasks);
+    deleteTasks_ = action(uiText("선택 작업 삭제…"), "deleteTasks", QKeySequence(Qt::Key_Delete),
+                          &MainWindow::deleteSelectedTasks);
     duplicateTasks_ =
-        action("선택 작업 복제", "duplicateTasks", QKeySequence("Ctrl+D"), &MainWindow::duplicateSelectedTasks);
-    copyTasks_ = action("표 선택 복사", "copyTaskCells", QKeySequence::Copy, &MainWindow::copySelectedCells);
-    pasteTasks_ = action("표 붙여넣기", "pasteTaskCells", QKeySequence::Paste, &MainWindow::pasteCells);
-    auto *editCell = menu->addAction("현재 셀 편집");
+        action(uiText("선택 작업 복제"), "duplicateTasks", QKeySequence("Ctrl+D"), &MainWindow::duplicateSelectedTasks);
+    copyTasks_ = action(uiText("표 선택 복사"), "copyTaskCells", QKeySequence::Copy, &MainWindow::copySelectedCells);
+    pasteTasks_ = action(uiText("표 붙여넣기"), "pasteTaskCells", QKeySequence::Paste, &MainWindow::pasteCells);
+    auto *editCell = menu->addAction(uiText("현재 셀 편집"));
     editCell->setObjectName("editTaskCell");
     editCell->setShortcut(QKeySequence(Qt::Key_F2));
     editCell->setShortcutContext(Qt::WidgetShortcut);
@@ -73,7 +75,7 @@ void MainWindow::setupTaskEditing(QMenu *menu, QVBoxLayout *layout) {
         if (index.isValid() && (index.flags() & Qt::ItemIsEditable))
             table_->edit(index);
     });
-    auto *all = menu->addAction("표 전체 선택");
+    auto *all = menu->addAction(uiText("표 전체 선택"));
     all->setShortcut(QKeySequence::SelectAll);
     all->setShortcutContext(Qt::WidgetShortcut);
     table_->addAction(all);
@@ -81,28 +83,29 @@ void MainWindow::setupTaskEditing(QMenu *menu, QVBoxLayout *layout) {
     auto *strip = new QHBoxLayout;
     taskSearch_ = new QLineEdit;
     taskSearch_->setObjectName("taskSearch");
-    taskSearch_->setAccessibleName("작업 이름·ID 검색");
-    taskSearch_->setPlaceholderText("작업 이름·ID 검색 (" +
+    taskSearch_->setAccessibleName(uiText("작업 이름·ID 검색"));
+    taskSearch_->setPlaceholderText(uiText("작업 이름·ID 검색 (") +
                                     QKeySequence(QKeySequence::Find).toString(QKeySequence::NativeText) + ")");
     taskSearch_->setClearButtonEnabled(true);
     taskSearch_->setMinimumWidth(180);
     taskSearch_->setMaximumWidth(360);
     taskSearch_->setToolTip(
-        "검색은 표·간트 보기만 바꿉니다. 일정은 전체 프로젝트를 계산하고 보고서는 선택 WBS 범위를 사용합니다.");
+        uiText("검색은 표·간트 보기만 바꿉니다. 일정은 전체 프로젝트를 계산하고 보고서는 선택 WBS 범위를 사용합니다."));
     strip->addWidget(taskSearch_, 1);
     taskFilter_ = new QComboBox;
     taskFilter_->setObjectName("taskFilter");
-    taskFilter_->setAccessibleName("작업 필터");
-    taskFilter_->addItems({"전체 작업", "계획 임계", "마일스톤", "미배정"});
+    taskFilter_->setAccessibleName(uiText("작업 필터"));
+    taskFilter_->addItems({uiText("전체 작업"), uiText("계획 임계"), uiText("마일스톤"), uiText("미배정")});
     taskFilter_->setMaximumWidth(140);
     strip->addWidget(taskFilter_);
     taskSort_ = new QComboBox;
     taskSort_->setObjectName("taskSort");
-    taskSort_->setAccessibleName("작업 정렬");
-    taskSort_->addItems({"프로젝트 원본 순서", "이름 ↑", "이름 ↓", "기간 ↑", "기간 ↓", "시작일 ↑", "시작일 ↓"});
+    taskSort_->setAccessibleName(uiText("작업 정렬"));
+    taskSort_->addItems({uiText("프로젝트 원본 순서"), uiText("이름 ↑"), uiText("이름 ↓"), uiText("기간 ↑"),
+                         uiText("기간 ↓"), uiText("시작일 ↑"), uiText("시작일 ↓")});
     taskSort_->setMaximumWidth(190);
     strip->addWidget(taskSort_);
-    auto *reset = new QPushButton("보기 초기화");
+    auto *reset = new QPushButton(uiText("보기 초기화"));
     reset->setObjectName("resetTaskView");
     reset->setMaximumWidth(100);
     strip->addWidget(reset);
@@ -112,10 +115,11 @@ void MainWindow::setupTaskEditing(QMenu *menu, QVBoxLayout *layout) {
     taskViewStatus_->setWordWrap(false);
     taskViewStatus_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     taskViewStatus_->setMinimumWidth(160);
-    taskViewStatus_->setToolTip("선행 번호는 프로젝트 원본 행 번호입니다. 검색·필터는 표와 간트 보기만 바꿉니다.");
+    taskViewStatus_->setToolTip(
+        uiText("선행 번호는 프로젝트 원본 행 번호입니다. 검색·필터는 표와 간트 보기만 바꿉니다."));
     strip->addWidget(taskViewStatus_);
     layout->insertLayout(3, strip);
-    auto *find = menu->addAction("작업 검색");
+    auto *find = menu->addAction(uiText("작업 검색"));
     find->setShortcut(QKeySequence::Find);
     connect(find, &QAction::triggered, this, [this] {
         commitPendingCell();
@@ -151,11 +155,11 @@ void MainWindow::setupTaskEditing(QMenu *menu, QVBoxLayout *layout) {
             taskSort_->setCurrentIndex(taskSort_->currentIndex() == first ? first + 1 : first);
     });
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &MainWindow::updateTaskActions);
-    auto *help = menu->addAction("입력·단축키 도움말");
+    auto *help = menu->addAction(uiText("입력·단축키 도움말"));
     help->setObjectName("taskEditingHelp");
     help->setShortcut(QKeySequence(Qt::Key_F1));
     connect(help, &QAction::triggered, this,
-            [this] { QMessageBox::information(this, "입력·단축키 도움말", editingHelp_->text()); });
+            [this] { QMessageBox::information(this, uiText("입력·단축키 도움말"), editingHelp_->text()); });
 }
 void MainWindow::resizeEvent(QResizeEvent *event) {
     QMainWindow::resizeEvent(event);
@@ -253,13 +257,14 @@ std::vector<std::string> MainWindow::selectedTaskIds() const {
 }
 void MainWindow::updateTaskActions() {
     if (auto *hint = findChild<QLabel *>("durationInputHint")) {
-        hint->setText("기간: 숫자=일(d) · 시간(h) · 분(m) · 작업을 선택하면 하루 환산 기준이 표시됩니다.");
+        hint->setText(uiText("기간: 숫자=일(d) · 시간(h) · 분(m) · 작업을 선택하면 하루 환산 기준이 표시됩니다."));
         hint->setToolTip({});
         if (document_.project())
             for (const auto &task : document_.project()->tasks)
                 if (task.id == selectedTask_) {
                     const auto help = taskDurationHelp(*document_.project(), task);
-                    hint->setText(help.section('\n', 0, 0) + " · 기간: 숫자=일(d), h=시간, m=분 · 예: 2d / 16h / 960m");
+                    hint->setText(help.section('\n', 0, 0) +
+                                  uiText(" · 기간: 숫자=일(d), h=시간, m=분 · 예: 2d / 16h / 960m"));
                     hint->setToolTip(help);
                     break;
                 }
@@ -345,8 +350,8 @@ void MainWindow::applyTaskView() {
                                                                  : 3,
                                                      sort % 2 ? Qt::AscendingOrder : Qt::DescendingOrder);
     const bool plan = result && result->status == CalculationStatus::Valid && !result->isForecast;
-    taskViewStatus_->setText(QString("표시 %1 / WBS 범위 %2").arg(visibleRows_.size()).arg(view.scopeCount) +
-                             (filter == 1 && !plan ? " · 최신 계획 계산 필요" : QString{}));
+    taskViewStatus_->setText(QString(uiText("표시 %1 / WBS 범위 %2")).arg(visibleRows_.size()).arg(view.scopeCount) +
+                             (filter == 1 && !plan ? uiText(" · 최신 계획 계산 필요") : QString{}));
 }
 void MainWindow::insertSelectedTasks() {
     if (!document_.project() || document_.readOnly())
@@ -355,15 +360,15 @@ void MainWindow::insertSelectedTasks() {
     const auto before = selectedTask_, wbs = selectedWbs_;
     QDialog dialog(this);
     dialog.setObjectName("insertTasksDialog");
-    dialog.setWindowTitle("작업 삽입");
+    dialog.setWindowTitle(uiText("작업 삽입"));
     dialog.resize(480, 320);
     auto *layout = new QVBoxLayout(&dialog);
-    layout->addWidget(new QLabel(before.empty()
-                                     ? "프로젝트 끝에 추가합니다. 작업 이름을 한 줄에 하나씩 입력하세요."
-                                     : "현재 작업의 프로젝트 원본 순서 앞에 삽입합니다. 한 줄에 한 작업입니다."));
+    layout->addWidget(
+        new QLabel(before.empty() ? uiText("프로젝트 끝에 추가합니다. 작업 이름을 한 줄에 하나씩 입력하세요.")
+                                  : uiText("현재 작업의 프로젝트 원본 순서 앞에 삽입합니다. 한 줄에 한 작업입니다.")));
     auto *names = new QPlainTextEdit;
     names->setObjectName("insertTaskNames");
-    names->setPlainText("새 작업");
+    names->setPlainText(uiText("새 작업"));
     layout->addWidget(names);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     layout->addWidget(buttons);
@@ -388,7 +393,7 @@ void MainWindow::insertSelectedTasks() {
                        }
                        return InsertTasksEdit{std::move(values), before, wbs};
                    }},
-                   "작업 삽입");
+                   uiText("작업 삽입"));
     } catch (const std::exception &e) {
         report(e);
     }
@@ -401,7 +406,7 @@ void MainWindow::deleteSelectedTasks() {
         const auto source = document_.snapshot();
         const auto revision = source->revision, session = document_.sessionGeneration();
         auto control = std::make_shared<CalculationControl>();
-        QMessageBox confirm(QMessageBox::Warning, "선택 작업 삭제", "삭제 영향을 확인하고 있습니다…",
+        QMessageBox confirm(QMessageBox::Warning, uiText("선택 작업 삭제"), uiText("삭제 영향을 확인하고 있습니다…"),
                             QMessageBox::Yes | QMessageBox::No, this);
         confirm.setObjectName("deleteTasksConfirmation");
         confirm.setDefaultButton(QMessageBox::No);
@@ -415,16 +420,17 @@ void MainWindow::deleteSelectedTasks() {
                 return;
             }
             if (!info.protectedTaskIds.empty()) {
-                confirm.setText(
-                    "선택에 실적/원가 보고 이력이 있는 작업이 포함돼 삭제할 수 없습니다. 보고 이력을 보존합니다.");
+                confirm.setText(uiText(
+                    "선택에 실적/원가 보고 이력이 있는 작업이 포함돼 삭제할 수 없습니다. 보고 이력을 보존합니다."));
                 return;
             }
-            confirm.setText(QString("작업 %1개, 선행관계 %2개, 자원 배정 %3개, 작업 예산 %4개를 삭제합니다.\n승인 "
-                                    "기준선과 저장 시나리오는 보존됩니다. 실행 취소할 수 있습니다.")
-                                .arg(info.tasks)
-                                .arg(info.links)
-                                .arg(info.assignments)
-                                .arg(info.costs));
+            confirm.setText(
+                QString(uiText("작업 %1개, 선행관계 %2개, 자원 배정 %3개, 작업 예산 %4개를 삭제합니다.\n승인 "
+                               "기준선과 저장 시나리오는 보존됩니다. 실행 취소할 수 있습니다."))
+                    .arg(info.tasks)
+                    .arg(info.links)
+                    .arg(info.assignments)
+                    .arg(info.costs));
             ready = true;
             confirm.button(QMessageBox::Yes)->setEnabled(true);
         });
@@ -433,7 +439,7 @@ void MainWindow::deleteSelectedTasks() {
                 EvaluationScope scope(control);
                 return std::pair{Document::previewRemoveTasks(*source, ids), QString{}};
             } catch (const CalculationCancelled &) {
-                return std::pair{TaskRemoval{}, QString("삭제 확인을 취소했습니다.")};
+                return std::pair{TaskRemoval{}, QString(uiText("삭제 확인을 취소했습니다."))};
             } catch (const std::exception &e) {
                 return std::pair{TaskRemoval{}, qErrorText(e)};
             }
@@ -445,14 +451,14 @@ void MainWindow::deleteSelectedTasks() {
         if (document_.sessionGeneration() != session || !document_.project() ||
             document_.project()->revision != revision)
             throw AppError(ErrorCode::MAINWINDOWTASKEDITING_003, {});
-        submitEdit(RemoveTasksEdit{ids}, "작업 삭제");
+        submitEdit(RemoveTasksEdit{ids}, uiText("작업 삭제"));
     } catch (const std::exception &e) {
         report(e);
     }
 }
 void MainWindow::duplicateSelectedTasks() {
     try {
-        submitEdit(DuplicateTasksEdit{selectedTaskIds()}, "작업 복제");
+        submitEdit(DuplicateTasksEdit{selectedTaskIds()}, uiText("작업 복제"));
     } catch (const std::exception &e) {
         report(e);
     }
@@ -488,7 +494,7 @@ void MainWindow::copySelectedCells() {
         if (text.toUtf8().size() > 4 * 1024 * 1024)
             throw AppError(ErrorCode::MAINWINDOWTASKEDITING_006, {});
         QApplication::clipboard()->setText(text);
-        statusBar()->showMessage("선택 표를 복사했습니다.");
+        statusBar()->showMessage(uiText("선택 표를 복사했습니다."));
     } catch (const std::exception &e) {
         report(e);
     }
@@ -564,7 +570,7 @@ void MainWindow::pasteCells() {
                        }
                        return BatchTaskEdit{std::move(edits)};
                    }},
-                   "표 붙여넣기");
+                   uiText("표 붙여넣기"));
     } catch (const std::exception &e) {
         report(e);
     }

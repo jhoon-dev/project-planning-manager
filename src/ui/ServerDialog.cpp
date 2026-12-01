@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ServerDialog.h"
 #include "ui/DesktopWorkspace.h"
 #include "ui/EditorUi.h"
@@ -43,36 +44,36 @@ QPushButton *button(QHBoxLayout *layout, const QString &label, const char *name)
 }
 } // namespace
 ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDialog(parent) {
-    setWindowTitle("서버 인증·실시간 협업·주기 실행");
+    setWindowTitle(uiText("서버 인증·실시간 협업·주기 실행"));
     setObjectName("serverDialog");
     resize(1180, 800);
     auto *client = new ServerClient(this);
     auto state = std::make_shared<State>();
     auto *layout = new QVBoxLayout(this);
-    auto *note = new QLabel(
+    auto *note = new QLabel(uiText(
         "서버 계정으로 인증하고 서버 원본을 편집합니다. 버전이 바뀌면 작성 중인 입력을 보존하고 충돌을 표시합니다.\n"
         "기존 로컬 파일은 명시적으로 등록·다운로드하며 자동으로 덮어쓰지 않습니다. 서버 주소와 비밀번호는 저장하지 "
-        "않습니다.");
+        "않습니다."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *credentials = new QHBoxLayout;
     layout->addLayout(credentials);
     auto *url = new QLineEdit("http://127.0.0.1:8765");
     url->setObjectName("serverUrl");
-    url->setPlaceholderText("HTTPS 서버 주소");
+    url->setPlaceholderText(uiText("HTTPS 서버 주소"));
     auto *user = new QLineEdit;
     user->setObjectName("serverUser");
-    user->setPlaceholderText("사용자");
+    user->setPlaceholderText(uiText("사용자"));
     auto *password = new QLineEdit;
     password->setObjectName("serverPassword");
     password->setEchoMode(QLineEdit::Password);
-    password->setPlaceholderText("비밀번호");
+    password->setPlaceholderText(uiText("비밀번호"));
     credentials->addWidget(url, 2);
     credentials->addWidget(user);
     credentials->addWidget(password);
-    auto *login = button(credentials, "로그인", "serverLogin");
-    auto *logout = button(credentials, "로그아웃", "serverLogout");
-    auto *status = new QLabel("서버 계정으로 로그인하세요.");
+    auto *login = button(credentials, uiText("로그인"), "serverLogin");
+    auto *logout = button(credentials, uiText("로그아웃"), "serverLogout");
+    auto *status = new QLabel(uiText("서버 계정으로 로그인하세요."));
     status->setObjectName("serverStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
@@ -87,23 +88,23 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     auto *projects = new QComboBox;
     projects->setObjectName("serverProjects");
     selection->addWidget(projects, 1);
-    auto *refreshList = button(selection, "목록 새로고침", "serverList");
-    auto *open = button(selection, "프로젝트 열기", "serverOpen");
-    auto *reload = button(selection, "서버 원본 다시 읽기", "serverReload");
-    auto *download = button(selection, "네이티브 사본 저장…", "serverDownload");
+    auto *refreshList = button(selection, uiText("목록 새로고침"), "serverList");
+    auto *open = button(selection, uiText("프로젝트 열기"), "serverOpen");
+    auto *reload = button(selection, uiText("서버 원본 다시 읽기"), "serverReload");
+    auto *download = button(selection, uiText("네이티브 사본 저장…"), "serverDownload");
     auto *source = new QLabel;
     source->setObjectName("serverSource");
     source->setTextFormat(Qt::PlainText);
     layout->addWidget(source);
     auto *table = new QTableWidget(0, 3);
     table->setObjectName("serverTasks");
-    table->setHorizontalHeaderLabels({"작업 이름", "기간 (근무 분·공란=미정)", "안정 ID"});
+    table->setHorizontalHeaderLabels({uiText("작업 이름"), uiText("기간 (근무 분·공란=미정)"), uiText("안정 ID")});
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     layout->addWidget(table, 2);
     auto *actions = new QHBoxLayout;
     layout->addLayout(actions);
-    auto *preview = button(actions, "변경 미리보기", "serverPreview");
-    auto *apply = button(actions, "검토한 변경 적용", "serverApply");
+    auto *preview = button(actions, uiText("변경 미리보기"), "serverPreview");
+    auto *apply = button(actions, uiText("검토한 변경 적용"), "serverApply");
     apply->setEnabled(false);
     auto *receipt = new QPlainTextEdit;
     receipt->setObjectName("serverReceipt");
@@ -130,7 +131,8 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     };
     const auto load = [=](bool discard) {
         if (state->dirty && !discard) {
-            status->setText("작성 중인 입력이 있습니다. 미리보기로 검토하거나 서버 원본 다시 읽기를 선택하세요.");
+            status->setText(
+                uiText("작성 중인 입력이 있습니다. 미리보기로 검토하거나 서버 원본 다시 읽기를 선택하세요."));
             return;
         }
         const auto id = projects->currentData().toString();
@@ -141,7 +143,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
             if (showError(r))
                 return;
             if (epoch != state->epoch || id != projects->currentData().toString()) {
-                status->setText("입력이 변경되어 서버 원본으로 덮어쓰지 않았습니다.");
+                status->setText(uiText("입력이 변경되어 서버 원본으로 덮어쓰지 않았습니다."));
                 return;
             }
             if (state->current.value("id") == r.json.value("id") &&
@@ -166,11 +168,11 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 stable->setFlags(stable->flags() & ~Qt::ItemIsEditable);
                 table->setItem(row, 2, stable);
             }
-            source->setText(QString("%1 · 서버 버전 %2 · 입력 revision %3")
+            source->setText(QString(uiText("%1 · 서버 버전 %2 · 입력 revision %3"))
                                 .arg(r.json.value("name").toString())
                                 .arg(r.json.value("version").toInt())
                                 .arg(qint64(summary.value("revision").toDouble())));
-            status->setText("서버 원본을 읽었습니다. 실시간 변경을 수신합니다.");
+            status->setText(uiText("서버 원본을 읽었습니다. 실시간 변경을 수신합니다."));
         });
     };
     connect(table, &QTableWidget::itemChanged, this, [=] {
@@ -180,7 +182,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     });
     const auto batch = [state, table]() -> QJsonObject {
         if (state->current.isEmpty())
-            throw std::runtime_error("서버 프로젝트를 먼저 여세요.");
+            throw std::runtime_error(uiText("서버 프로젝트를 먼저 여세요."));
         const auto summary = state->current.value("summary").toObject();
         const auto original = summary.value("tasks").toArray();
         QJsonArray operations;
@@ -196,7 +198,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 bool ok = false;
                 const auto n = duration.toLongLong(&ok);
                 if (!ok || n < 0 || n > 5000000)
-                    throw std::runtime_error("기간은 0~5000000의 정수 분입니다.");
+                    throw std::runtime_error(uiText("기간은 0~5000000의 정수 분입니다."));
                 value = qint64(n);
             }
             if (value != t.value("durationMinutes"))
@@ -205,7 +207,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 operations.append(op);
         }
         if (operations.isEmpty())
-            throw std::runtime_error("변경된 작업이 없습니다.");
+            throw std::runtime_error(uiText("변경된 작업이 없습니다."));
         return {{"expectedVersion", state->current.value("version")},
                 {"request", QJsonObject{{"format", "PPM-AUTOMATION-1"},
                                         {"documentId", state->current.value("id")},
@@ -237,7 +239,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 login->setEnabled(true);
                 if (showError(r))
                     return;
-                status->setText(r.json.value("user").toString() + " · 로그인했습니다.");
+                status->setText(r.json.value("user").toString() + uiText(" · 로그인했습니다."));
                 listing();
                 client->follow(
                     [=](const QJsonObject &changes) {
@@ -253,14 +255,15 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                                 (kind == "project-changed" || kind == "permission-changed")) {
                                 invalidate();
                                 if (state->dirty || state->applying)
-                                    status->setText("서버 원본/권한이 변경되었습니다. 작성 중인 입력을 보존했습니다. "
-                                                    "다시 읽고 대조하세요.");
+                                    status->setText(
+                                        uiText("서버 원본/권한이 변경되었습니다. 작성 중인 입력을 보존했습니다. "
+                                               "다시 읽고 대조하세요."));
                                 else
                                     load(false);
                             }
                         }
                     },
-                    [status](const QString &error) { status->setText(error + " · 연결 재시도 중"); });
+                    [status](const QString &error) { status->setText(error + uiText(" · 연결 재시도 중")); });
             });
             password->clear();
             login->setEnabled(false);
@@ -276,7 +279,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
             projects->clear();
             receipt->clear();
             source->clear();
-            status->setText(r.ok() ? "로그아웃했습니다." : r.error);
+            status->setText(r.ok() ? uiText("로그아웃했습니다.") : r.error);
         });
     });
     connect(refreshList, &QPushButton::clicked, this, listing);
@@ -292,7 +295,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 if (showError(r))
                     return;
                 if (state->epoch != epoch || state->current.value("id") != id) {
-                    status->setText("입력이 변경되었습니다. 미리보기를 다시 실행하세요.");
+                    status->setText(uiText("입력이 변경되었습니다. 미리보기를 다시 실행하세요."));
                     return;
                 }
                 state->preview = r.json;
@@ -326,23 +329,23 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     files->addWidget(local, 1);
     for (const auto &p : workspace.snapshots())
         local->addItem(q(p->name), q(p->documentId));
-    auto *upload = button(files, "선택 로컬 프로젝트 등록", "serverUpload");
+    auto *upload = button(files, uiText("선택 로컬 프로젝트 등록"), "serverUpload");
     connect(upload, &QPushButton::clicked, this, [=, &workspace] {
         guard([&] {
             auto *doc = workspace.document(local->currentData().toString().toStdString());
             if (!doc || !doc->snapshot())
-                throw std::runtime_error("열린 로컬 프로젝트를 선택하세요.");
+                throw std::runtime_error(uiText("열린 로컬 프로젝트를 선택하세요."));
             QTemporaryDir temp;
             const auto path = temp.filePath("snapshot.ppm");
             JsonProjectStore store;
             store.save(path.toStdString(), *doc->snapshot(), {});
             QFile file(path);
             if (!file.open(QIODevice::ReadOnly))
-                throw std::runtime_error("프로젝트 사본을 읽지 못했습니다.");
+                throw std::runtime_error(uiText("프로젝트 사본을 읽지 못했습니다."));
             client->upload(file.readAll(), [=](ServerClient::Result r) {
                 if (showError(r))
                     return;
-                status->setText("서버에 등록했습니다.");
+                status->setText(uiText("서버에 등록했습니다."));
                 listing();
             });
         });
@@ -350,7 +353,8 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     connect(download, &QPushButton::clicked, this, [=, this] {
         if (state->current.isEmpty())
             return;
-        const auto path = QFileDialog::getSaveFileName(this, "서버 네이티브 사본 저장", {}, "PPM 프로젝트 (*.ppm)");
+        const auto path =
+            QFileDialog::getSaveFileName(this, uiText("서버 네이티브 사본 저장"), {}, uiText("PPM 프로젝트 (*.ppm)"));
         if (path.isEmpty() || !authorizeSandboxFile(this, path))
             return;
         client->download(state->current.value("id").toString(), [=](ServerClient::Result r) {
@@ -361,7 +365,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
                 JsonProjectStore store;
                 auto lease = store.lock(path.toStdString());
                 store.save(path.toStdString(), project, {});
-                status->setText("네이티브 사본을 새 파일에 저장했습니다.");
+                status->setText(uiText("네이티브 사본을 새 파일에 저장했습니다."));
             });
         });
     });
@@ -374,16 +378,16 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
     auto *start = new QDateTimeEdit(QDateTime::currentDateTime().addSecs(60));
     start->setObjectName("serverStart");
     start->setDisplayFormat("yyyy-MM-dd HH:mm:ss");
-    schedule->addWidget(new QLabel("주기 (분)"));
+    schedule->addWidget(new QLabel(uiText("주기 (분)")));
     schedule->addWidget(interval);
-    schedule->addWidget(new QLabel("첫 실행 (현지 시각)"));
+    schedule->addWidget(new QLabel(uiText("첫 실행 (현지 시각)")));
     schedule->addWidget(start);
-    auto *createJob = button(schedule, "현재 변경으로 예약", "serverSchedule");
-    auto *history = button(schedule, "예약·실행 이력", "serverHistory");
+    auto *createJob = button(schedule, uiText("현재 변경으로 예약"), "serverSchedule");
+    auto *history = button(schedule, uiText("예약·실행 이력"), "serverHistory");
     auto *jobChoice = new QComboBox;
     jobChoice->setObjectName("serverPpm");
     schedule->addWidget(jobChoice);
-    auto *cancel = button(schedule, "예약 취소", "serverCancelJob");
+    auto *cancel = button(schedule, uiText("예약 취소"), "serverCancelJob");
     const auto jobs = [=] {
         client->request("GET", "/jobs", {}, [=](ServerClient::Result r) {
             if (showError(r))
@@ -412,7 +416,7 @@ ServerDialog::ServerDialog(DesktopWorkspace &workspace, QWidget *parent) : QDial
             client->request("POST", "/jobs", data, [=](ServerClient::Result r) {
                 if (showError(r))
                     return;
-                status->setText("예약을 저장했습니다. 서버가 실행 중일 때 실행됩니다.");
+                status->setText(uiText("예약을 저장했습니다. 서버가 실행 중일 때 실행됩니다."));
                 jobs();
             });
         });

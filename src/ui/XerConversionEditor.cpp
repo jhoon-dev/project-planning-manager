@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerConversionEditor.h"
 #include "ui/EditorUi.h"
 #include <QAbstractTableModel>
@@ -18,7 +19,7 @@ namespace ppm {
 XerConversionEditor::XerConversionEditor(const QString &title, const QString &prefix, const Project &p, QWidget *parent)
     : QGroupBox(title, parent), targetCurrency_(p.currency) {
     auto *grid = new QGridLayout(this);
-    enabled_ = new QCheckBox("이 원본의 통화·자원 단위 전환 사용", this);
+    enabled_ = new QCheckBox(uiText("이 원본의 통화·자원 단위 전환 사용"), this);
     enabled_->setObjectName(prefix + "Enabled");
     grid->addWidget(enabled_, 0, 0, 1, 5);
     auto *fields = new QWidget(this);
@@ -37,7 +38,7 @@ XerConversionEditor::XerConversionEditor(const QString &title, const QString &pr
     };
     numerator_ = spin("Numerator");
     denominator_ = spin("Denominator");
-    rows->addWidget(new QLabel("원본 1통화 = 현재 통화 ×", fields), 0, 0);
+    rows->addWidget(new QLabel(uiText("원본 1통화 = 현재 통화 ×"), fields), 0, 0);
     rows->addWidget(numerator_, 0, 1);
     rows->addWidget(new QLabel("/", fields), 0, 2);
     rows->addWidget(denominator_, 0, 3);
@@ -45,12 +46,12 @@ XerConversionEditor::XerConversionEditor(const QString &title, const QString &pr
         const auto key = i == 0 ? "Labor" : "Equipment";
         types_[i] = new QComboBox(fields);
         types_[i]->setObjectName(prefix + key + "Type");
-        types_[i]->addItem("인력", "labor");
-        types_[i]->addItem("장비", "equipment");
+        types_[i]->addItem(uiText("인력"), "labor");
+        types_[i]->addItem(uiText("장비"), "equipment");
         types_[i]->setCurrentIndex(i);
-        rows->addWidget(new QLabel(i == 0 ? "원본 인력 전체 →" : "원본 장비 전체 →", fields), i + 1, 0);
+        rows->addWidget(new QLabel(i == 0 ? uiText("원본 인력 전체 →") : uiText("원본 장비 전체 →"), fields), i + 1, 0);
         rows->addWidget(types_[i], i + 1, 1);
-        rows->addWidget(new QLabel("공수 ×", fields), i + 1, 2);
+        rows->addWidget(new QLabel(uiText("공수 ×"), fields), i + 1, 2);
         workNumerator_[i] = spin(QString(key) + "Numerator");
         workDenominator_[i] = spin(QString(key) + "Denominator");
         auto *ratioRow = new QHBoxLayout;
@@ -69,8 +70,8 @@ XerConversionEditor::XerConversionEditor(const QString &title, const QString &pr
     reference_ = new QLineEdit(fields);
     reference_->setObjectName(prefix + "Reference");
     reference_->setMaxLength(4096);
-    reference_->setPlaceholderText("환율 출처·단위/생산성 환산 근거");
-    rows->addWidget(new QLabel("전환 기준일 / 근거", fields), 3, 0);
+    reference_->setPlaceholderText(uiText("환율 출처·단위/생산성 환산 근거"));
+    rows->addWidget(new QLabel(uiText("전환 기준일 / 근거"), fields), 3, 0);
     rows->addWidget(date_, 3, 1);
     rows->addWidget(reference_, 3, 2, 1, 2);
     grid->addWidget(fields, 1, 0, 1, 5);
@@ -137,37 +138,37 @@ public:
         auto row = [&](const std::string &id, const QString &metric, const QString &before, const QString &after) {
             rows_.push_back({scope, QString::fromStdString(id), metric, before, after});
         };
-        row("", "통화", QString::fromStdString(a.currency), QString::fromStdString(b.currency));
-        auto value = [](auto n) { return n ? QString::number(*n) : QString("미정"); };
+        row("", uiText("통화"), QString::fromStdString(a.currency), QString::fromStdString(b.currency));
+        auto value = [](auto n) { return n ? QString::number(*n) : QString(uiText("미정")); };
         auto amount = [&](const auto &id, const QString &metric, auto from, auto to) {
             row(id, metric, value(from), value(to));
         };
         for (std::size_t i = 0; i < a.resources.size(); ++i)
-            row(a.resources[i].id, "자원 종류", QString::fromStdString(a.resources[i].type),
+            row(a.resources[i].id, uiText("자원 종류"), QString::fromStdString(a.resources[i].type),
                 QString::fromStdString(b.resources[i].type));
         for (std::size_t i = 0; i < a.tasks.size(); ++i)
-            amount(a.tasks[i].id, "누적 AC · 통화 최소 단위", a.tasks[i].actualMinor, b.tasks[i].actualMinor);
+            amount(a.tasks[i].id, uiText("누적 AC · 통화 최소 단위"), a.tasks[i].actualMinor, b.tasks[i].actualMinor);
         for (std::size_t i = 0; i < a.assignments.size(); ++i) {
             const auto &x = a.assignments[i], &y = b.assignments[i];
             const auto id = x.taskId + "/" + x.resourceId;
-            amount(id, "정규 공수 · 1/100분", x.regularWork, y.regularWork);
-            amount(id, "초과 공수 · 1/100분", x.overtimeWork, y.overtimeWork);
-            amount(id, "정규 원가 · 최소 단위", x.regularMinor, y.regularMinor);
-            amount(id, "초과 원가 · 최소 단위", x.overtimeMinor, y.overtimeMinor);
+            amount(id, uiText("정규 공수 · 1/100분"), x.regularWork, y.regularWork);
+            amount(id, uiText("초과 공수 · 1/100분"), x.overtimeWork, y.overtimeWork);
+            amount(id, uiText("정규 원가 · 최소 단위"), x.regularMinor, y.regularMinor);
+            amount(id, uiText("초과 원가 · 최소 단위"), x.overtimeMinor, y.overtimeMinor);
         }
         for (std::size_t i = 0; i < a.periods.size(); ++i) {
             const auto &x = a.periods[i], &y = b.periods[i];
             const auto id = x.taskId + "/" + x.resourceId + " " + x.start + "~" + x.finish;
             for (auto [name, member] :
                  std::initializer_list<std::pair<const char *, std::optional<std::int64_t> XerFinancialPeriod::*>>{
-                     {"공수", &XerFinancialPeriod::work},
-                     {"원가", &XerFinancialPeriod::actualMinor},
-                     {"인력 공수", &XerFinancialPeriod::laborWork},
-                     {"장비 공수", &XerFinancialPeriod::equipmentWork},
-                     {"인력 원가", &XerFinancialPeriod::laborMinor},
-                     {"장비 원가", &XerFinancialPeriod::equipmentMinor},
-                     {"자재 원가", &XerFinancialPeriod::materialMinor},
-                     {"직접비", &XerFinancialPeriod::expenseMinor},
+                     {uiText("공수"), &XerFinancialPeriod::work},
+                     {uiText("원가"), &XerFinancialPeriod::actualMinor},
+                     {uiText("인력 공수"), &XerFinancialPeriod::laborWork},
+                     {uiText("장비 공수"), &XerFinancialPeriod::equipmentWork},
+                     {uiText("인력 원가"), &XerFinancialPeriod::laborMinor},
+                     {uiText("장비 원가"), &XerFinancialPeriod::equipmentMinor},
+                     {uiText("자재 원가"), &XerFinancialPeriod::materialMinor},
+                     {uiText("직접비"), &XerFinancialPeriod::expenseMinor},
                      {"EV", &XerFinancialPeriod::bcwp},
                      {"PV", &XerFinancialPeriod::bcws}})
                 amount(id, QString::fromUtf8(name), x.*member, y.*member);
@@ -186,7 +187,9 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"기준", "대상·기간", "지표", "원본", "전환 결과"}.at(c))
+                   ? QVariant(QStringList{uiText("기준"), uiText("대상·기간"), uiText("지표"), uiText("원본"),
+                                          uiText("전환 결과")}
+                                  .at(c))
                    : QVariant{};
     }
 };
@@ -195,19 +198,19 @@ void previewXerConversions(QWidget *parent, const XerFinancialSnapshot &incoming
                            const XerRelinkAudit &audit) {
     QDialog d(parent);
     d.setObjectName("xerConversionPreview");
-    d.setWindowTitle("통화·자원 종류 전환 미리보기");
+    d.setWindowTitle(uiText("통화·자원 종류 전환 미리보기"));
     auto *layout = new QVBoxLayout(&d);
-    auto *note =
-        new QLabel("금액: 각 통화 최소 단위 정수, half-up 반올림 · 공수: 1/100 근무분, 정확한 정수만 허용.\n원본은 "
-                   "보존하며 현재 원장·계획·단가·생산성은 바뀌지 않습니다. 병합 검토에서 최종 결과를 확인하세요.",
-                   &d);
+    auto *note = new QLabel(
+        uiText("금액: 각 통화 최소 단위 정수, half-up 반올림 · 공수: 1/100 근무분, 정확한 정수만 허용.\n원본은 "
+               "보존하며 현재 원장·계획·단가·생산성은 바뀌지 않습니다. 병합 검토에서 최종 결과를 확인하세요."),
+        &d);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *table = new QTableView(&d);
     table->setObjectName("xerConversionValues");
     auto *model = new Preview(table);
-    model->add("새 원본", incoming, audit.incomingConversion);
-    model->add("이전 집계", previous, audit.previousConversion);
+    model->add(uiText("새 원본"), incoming, audit.incomingConversion);
+    model->add(uiText("이전 집계"), previous, audit.previousConversion);
     table->setModel(model);
     table->horizontalHeader()->setDefaultSectionSize(155);
     table->setColumnWidth(1, 300);

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/FinancialPeriodDialog.h"
 #include "ui/EditorUi.h"
 #include "ui/ReportDialog.h"
@@ -48,7 +49,9 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return o == Qt::Horizontal && role == Qt::DisplayRole
-                   ? QVariant(QStringList{"기준선 작업", "작업 ID", "기간 예산 PV", "기간 인정 EV"}.value(c))
+                   ? QVariant(QStringList{uiText("기준선 작업"), uiText("작업 ID"), uiText("기간 예산 PV"),
+                                          uiText("기간 인정 EV")}
+                                  .value(c))
                    : QVariant{};
     }
     QVariant data(const QModelIndex &i, int role) const override {
@@ -93,7 +96,7 @@ public:
             bool negative = ev.startsWith('-');
             auto earned = moneyui::parse(negative ? ev.mid(1) : ev, currency);
             if (negative && !earned)
-                throw std::runtime_error("EV 정정 금액을 입력하세요.");
+                throw std::runtime_error(uiText("EV 정정 금액을 입력하세요."));
             if (negative)
                 earned = -*earned;
             auto budget = moneyui::parse(r.pv, currency);
@@ -153,12 +156,12 @@ struct FinancialPeriodDialog::Impl {
     std::shared_ptr<Prepared> prepared;
     Impl(FinancialPeriodDialog &dlg, Document &d, const std::string &bid) : dialog(dlg), doc(d) {
         dialog.setObjectName("financialPeriodDialog");
-        dialog.setWindowTitle("사용자 정의 기간·기간 마감");
+        dialog.setWindowTitle(uiText("사용자 정의 기간·기간 마감"));
         dialog.resize(1100, 760);
         auto *body = new QVBoxLayout(&dialog);
         auto *note = new QLabel(
-            "기준선별 겹치지 않는 기간을 정의합니다. 빈 금액은 native 기간값, 0은 명시0, EV 음수는 정정입니다.\n"
-            "마감은 당시 revision의 값·근거를 고정합니다. 마감 이전 실적 정정은 최신 기간부터 재개방하세요.");
+            uiText("기준선별 겹치지 않는 기간을 정의합니다. 빈 금액은 native 기간값, 0은 명시0, EV 음수는 정정입니다.\n"
+                   "마감은 당시 revision의 값·근거를 고정합니다. 마감 이전 실적 정정은 최신 기간부터 재개방하세요."));
         note->setWordWrap(true);
         body->addWidget(note);
         tabs = new QTabWidget;
@@ -176,9 +179,9 @@ struct FinancialPeriodDialog::Impl {
         baseline->setObjectName("financialPeriodBaseline");
         action = new QComboBox;
         action->setObjectName("financialPeriodAction");
-        action->addItem("기간 정의 저장", "define");
-        action->addItem("기간 마감", "close");
-        action->addItem("마감 재개방", "reopen");
+        action->addItem(uiText("기간 정의 저장"), "define");
+        action->addItem(uiText("기간 마감"), "close");
+        action->addItem(uiText("마감 재개방"), "reopen");
         name = new QLineEdit;
         name->setObjectName("financialPeriodName");
         from = new QDateEdit;
@@ -192,22 +195,22 @@ struct FinancialPeriodDialog::Impl {
         }
         formula = new QComboBox;
         formula->setObjectName("financialPeriodFormula");
-        formula->addItem("예산 잔여", "budget-remaining-v1");
+        formula->addItem(uiText("예산 잔여"), "budget-remaining-v1");
         formula->addItem("CPI", "cpi-v1");
         formula->addItem("CPI × SPI", "cpi-spi-v1");
         reporter = new QLineEdit;
         reason = new QLineEdit;
         reporter->setObjectName("financialPeriodReporter");
         reason->setObjectName("financialPeriodReason");
-        form->addRow("사용자 기간", period);
-        form->addRow("동작", action);
-        form->addRow("이름", name);
-        form->addRow("승인 기준선", baseline);
-        form->addRow("시작일 (포함)", from);
-        form->addRow("종료일 (포함)", to);
-        form->addRow("native 누계 추정식", formula);
-        form->addRow("작성자", reporter);
-        form->addRow("사유", reason);
+        form->addRow(uiText("사용자 기간"), period);
+        form->addRow(uiText("동작"), action);
+        form->addRow(uiText("이름"), name);
+        form->addRow(uiText("승인 기준선"), baseline);
+        form->addRow(uiText("시작일 (포함)"), from);
+        form->addRow(uiText("종료일 (포함)"), to);
+        form->addRow(uiText("native 누계 추정식"), formula);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("사유"), reason);
         scroll->setWidget(formWidget);
         editLayout->addWidget(scroll, 1);
         grid = new QTableView;
@@ -219,18 +222,19 @@ struct FinancialPeriodDialog::Impl {
         grid->setColumnWidth(1, 280);
         grid->setColumnWidth(2, 150);
         editLayout->addWidget(grid, 1);
-        tabs->addTab(editor, "기간 정의 / 작업별 금액");
+        tabs->addTab(editor, uiText("기간 정의 / 작업별 금액"));
         preview = new QTableView;
         preview->setObjectName("financialPeriodPreview");
         preview->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        tabs->addTab(preview, "검토 값");
+        tabs->addTab(preview, uiText("검토 값"));
         history = new QTableWidget(0, 8);
         history->setObjectName("financialPeriodHistory");
         history->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        history->setHorizontalHeaderLabels(
-            {"기간", "동작", "시작일", "종료일", "지식 revision", "작성자 / 사유", "이력 ID", "기록 UTC"});
-        tabs->addTab(history, "불변 마감 이력");
-        confirmed = new QCheckBox("기간·금액·미정·마감 근거와 입력 잠금을 확인했습니다.");
+        history->setHorizontalHeaderLabels({uiText("기간"), uiText("동작"), uiText("시작일"), uiText("종료일"),
+                                            uiText("지식 revision"), uiText("작성자 / 사유"), uiText("이력 ID"),
+                                            uiText("기록 UTC")});
+        tabs->addTab(history, uiText("불변 마감 이력"));
+        confirmed = new QCheckBox(uiText("기간·금액·미정·마감 근거와 입력 잠금을 확인했습니다."));
         confirmed->setObjectName("confirmFinancialPeriod");
         body->addWidget(confirmed);
         message = new QLabel;
@@ -240,11 +244,11 @@ struct FinancialPeriodDialog::Impl {
         body->addWidget(message);
         auto *buttons = new QHBoxLayout;
         body->addLayout(buttons);
-        prepare = new QPushButton("검토 계산");
-        apply = new QPushButton("확인 후 반영");
-        cancel = new QPushButton("계산 취소");
-        report = new QPushButton("기간 보고서…");
-        auto *close = new QPushButton("닫기");
+        prepare = new QPushButton(uiText("검토 계산"));
+        apply = new QPushButton(uiText("확인 후 반영"));
+        cancel = new QPushButton(uiText("계산 취소"));
+        report = new QPushButton(uiText("기간 보고서…"));
+        auto *close = new QPushButton(uiText("닫기"));
         prepare->setObjectName("prepareFinancialPeriod");
         apply->setObjectName("applyFinancialPeriod");
         cancel->setObjectName("cancelFinancialPeriod");
@@ -277,7 +281,7 @@ struct FinancialPeriodDialog::Impl {
         QObject::connect(apply, &QPushButton::clicked, &dialog, [this] { commit(); });
         QObject::connect(cancel, &QPushButton::clicked, &dialog, [this] {
             invalidate();
-            message->setText("계산을 취소했습니다.");
+            message->setText(uiText("계산을 취소했습니다."));
         });
         QObject::connect(close, &QPushButton::clicked, &dialog, [this] { dialog.reject(); });
         QObject::connect(report, &QPushButton::clicked, &dialog, [this] {
@@ -291,7 +295,7 @@ struct FinancialPeriodDialog::Impl {
             if (!committing) {
                 stale = true;
                 invalidate();
-                message->setText("문서가 변경되었습니다. 창을 다시 열어 최신 상태를 조회하세요.");
+                message->setText(uiText("문서가 변경되었습니다. 창을 다시 열어 최신 상태를 조회하세요."));
             }
         });
         prepareEditorDialog(dialog);
@@ -316,7 +320,7 @@ struct FinancialPeriodDialog::Impl {
         busy = false;
         prepared.reset();
         confirmed->setChecked(false);
-        message->setText("초안이 변경되었습니다. 검토 계산을 다시 실행하세요.");
+        message->setText(uiText("초안이 변경되었습니다. 검토 계산을 다시 실행하세요."));
         if (auto *m = preview->model()) {
             preview->setModel(nullptr);
             m->deleteLater();
@@ -331,12 +335,13 @@ struct FinancialPeriodDialog::Impl {
         stale = false;
         period->clear();
         baseline->clear();
-        period->addItem("새 사용자 기간", "");
+        period->addItem(uiText("새 사용자 기간"), "");
         if (source) {
             for (const auto &b : source->baselines)
                 baseline->addItem(q(b.name), q(b.id));
             for (const auto &[key, e] : financialPeriods(*source))
-                period->addItem(q(e->period.name) + (e->action == "close" ? " · 마감" : " · 열림"), q(key));
+                period->addItem(q(e->period.name) + (e->action == "close" ? uiText(" · 마감") : uiText(" · 열림")),
+                                q(key));
             history->setRowCount(int(source->financialPeriodEvents.size()));
             int i = 0;
             for (const auto &e : source->financialPeriodEvents) {
@@ -429,7 +434,7 @@ struct FinancialPeriodDialog::Impl {
             const auto version = ++generation;
             busy = true;
             controls();
-            message->setText("기간 정의/마감 검증 중…");
+            message->setText(uiText("기간 정의/마감 검증 중…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Prepared>>(&dialog);
             QObject::connect(
                 watcher, &QFutureWatcher<std::shared_ptr<Prepared>>::finished, &dialog, [this, watcher, version, c] {
@@ -439,7 +444,7 @@ struct FinancialPeriodDialog::Impl {
                         return;
                     busy = false;
                     if (!current() || c->cancelRequested.load())
-                        message->setText("취소/문서 변경으로 반영하지 않았습니다.");
+                        message->setText(uiText("취소/문서 변경으로 반영하지 않았습니다."));
                     else if (!result->error.isEmpty())
                         message->setText(result->error);
                     else {
@@ -448,7 +453,7 @@ struct FinancialPeriodDialog::Impl {
                             preview->setModel(new PreviewModel(result->report, preview));
                             tabs->setCurrentWidget(preview);
                         }
-                        message->setText("검증 완료. 기간값과 미정, 마감 시 입력 잠금을 확인한 뒤 반영하세요.");
+                        message->setText(uiText("검증 완료. 기간값과 미정, 마감 시 입력 잠금을 확인한 뒤 반영하세요."));
                     }
                     controls();
                 });
@@ -461,7 +466,7 @@ struct FinancialPeriodDialog::Impl {
                         out->error =
                             out->edit->failure() ? q(diagnosticMessage(*out->edit->failure())) : q(out->edit->error());
                         if (out->error.isEmpty())
-                            out->error = "기간 검증 실패 또는 취소";
+                            out->error = uiText("기간 검증 실패 또는 취소");
                         return out;
                     }
                     if (sub.action != "define") {
@@ -473,7 +478,7 @@ struct FinancialPeriodDialog::Impl {
                     }
                     calculationCheckpoint();
                 } catch (const CalculationCancelled &) {
-                    out->error = "계산을 취소했습니다.";
+                    out->error = uiText("계산을 취소했습니다.");
                 } catch (const std::exception &e) {
                     out->error = qErrorText(e);
                 }
@@ -495,10 +500,10 @@ struct FinancialPeriodDialog::Impl {
         if (result == EditState::Applied) {
             const auto selected = doc.project()->financialPeriodEvents.back().period.id;
             reload(selected);
-            message->setText("새 불변 이력으로 반영했습니다.");
+            message->setText(uiText("새 불변 이력으로 반영했습니다."));
             tabs->setCurrentIndex(2);
         } else {
-            message->setText("문서/권한/저장 상태가 바뀌어 반영하지 않았습니다.");
+            message->setText(uiText("문서/권한/저장 상태가 바뀌어 반영하지 않았습니다."));
             controls();
         }
         (void)id;

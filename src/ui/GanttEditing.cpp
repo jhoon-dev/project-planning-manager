@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/GanttView.h"
 #include "formatting/PlanTokens.h"
@@ -59,8 +60,8 @@ void GanttView::mousePressEvent(QMouseEvent *e) {
             return;
         }
         if (editHint)
-            editHint("현재 최신 계획에서만 드래그할 수 있습니다. 실제/잔여 예측·읽기 전용·실제 시작 이력은 편집 "
-                     "대상에서 제외합니다.");
+            editHint(uiText("현재 최신 계획에서만 드래그할 수 있습니다. 실제/잔여 예측·읽기 전용·실제 시작 이력은 편집 "
+                            "대상에서 제외합니다."));
     }
     QGraphicsView::mousePressEvent(e);
 }
@@ -90,7 +91,7 @@ void GanttView::updateDrag(const QPoint &point) {
             start = d.start;
             finish = QString::fromStdString(cal.boundary(cal.offset(d.start.toStdString()) + duration, true));
             d.target = finish;
-            description = "기간 " + QString::number(duration) + " 근무분 · 기존 제약 유지";
+            description = uiText("기간 ") + QString::number(duration) + uiText(" 근무분 · 기존 제약 유지");
         } else {
             const bool zero =
                 usesWork(*it) ? it->workUnitMinutes.value_or(0) == 0 : it->durationMinutes.value_or(0) == 0;
@@ -104,12 +105,12 @@ void GanttView::updateDrag(const QPoint &point) {
                 finish = !zero ? QString::fromStdString(cal.boundary(local + *it->durationMinutes, true)) : start;
             }
             d.target = start;
-            description = "날짜 이동 · " +
+            description = uiText("날짜 이동 · ") +
                           QString::fromStdString(it->constraintType == ConstraintType::ASAP ||
                                                          it->constraintType == ConstraintType::ALAP
-                                                     ? "SNET 시작 이후"
+                                                     ? uiText("SNET 시작 이후")
                                                      : enumToken(it->constraintType)) +
-                          " 제약 날짜 변경";
+                          uiText(" 제약 날짜 변경");
         }
         const auto row = std::find_if(rows_.begin(), rows_.end(), [&](const auto &r) { return r.id == d.taskId; });
         const auto y = HeaderHeight + int(row - rows_.begin()) * RowHeight + RowHeight / 2;
@@ -126,12 +127,13 @@ void GanttView::updateDrag(const QPoint &point) {
         d.valid = true;
         viewport()->setCursor(d.resize ? Qt::SizeHorCursor : Qt::ClosedHandCursor);
         if (editHint)
-            editHint(description + " · " + start + " → " + finish + " · 놓으면 선행관계/달력/제약을 재계산 · Esc 취소");
+            editHint(description + " · " + start + " → " + finish +
+                     uiText(" · 놓으면 선행관계/달력/제약을 재계산 · Esc 취소"));
     } catch (const std::exception &error) {
         if (ghost_)
             ghost_->setPen(QPen(QColor("#df5040"), 2, Qt::DashLine));
         if (editHint)
-            editHint("드래그 적용 불가: " + qErrorText(error));
+            editHint(uiText("드래그 적용 불가: ") + qErrorText(error));
     }
 }
 void GanttView::mouseMoveEvent(QMouseEvent *e) {
@@ -164,7 +166,7 @@ void GanttView::keyPressEvent(QKeyEvent *e) {
     if (e->key() == Qt::Key_Escape && drag_) {
         cancelDrag();
         if (editHint)
-            editHint("간트 드래그를 취소했습니다.");
+            editHint(uiText("간트 드래그를 취소했습니다."));
         e->accept();
         return;
     }

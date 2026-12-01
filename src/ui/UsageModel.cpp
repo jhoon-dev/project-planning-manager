@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/UsageDialog.h"
 #include "reporting/ReportExport.h"
 #include <QStringList>
@@ -8,7 +9,7 @@ QString text(const std::string &s) {
     return QString::fromUtf8(s);
 }
 QString hours(const std::optional<std::int64_t> &v) {
-    return v ? QString::number(double(*v) / 6000, 'f', 2) : "미정";
+    return v ? QString::number(double(*v) / 6000, 'f', 2) : uiText("미정");
 }
 QString show(const UsageValue &v, bool cost, const std::string &currency) {
     if (cost)
@@ -18,10 +19,10 @@ QString show(const UsageValue &v, bool cost, const std::string &currency) {
     if (v.labor && *v.labor == 0 && v.equipment && *v.equipment == 0)
         return "0.00";
     if (v.equipment && *v.equipment == 0)
-        return hours(v.labor) + " 인시";
+        return hours(v.labor) + uiText(" 인시");
     if (v.labor && *v.labor == 0)
-        return hours(v.equipment) + " 장비시";
-    return hours(v.labor) + " 인시 · " + hours(v.equipment) + " 장비시";
+        return hours(v.equipment) + uiText(" 장비시");
+    return hours(v.labor) + uiText(" 인시 · ") + hours(v.equipment) + uiText(" 장비시");
 }
 } // namespace
 UsageModel::UsageModel(QObject *parent) : QAbstractItemModel(parent) {}
@@ -92,32 +93,32 @@ QVariant UsageModel::data(const QModelIndex &i, int role) const {
             }
         const bool estimated = std::any_of(result_->actualTables.begin(), result_->actualTables.end(),
                                            [](const auto &t) { return t.id == "periodActualAllocation"; });
-        return (estimated ? QString("이 조회에 비례 추정 자료 포함 · 척도/날짜별 근거는 기간 실적 표 참조\n")
+        return (estimated ? QString(uiText("이 조회에 비례 추정 자료 포함 · 척도/날짜별 근거는 기간 실적 표 참조\n"))
                           : QString{}) +
-               "작업 ID: " + text(row.taskId) + "\n자원 ID: " + text(row.resourceId) +
-               "\n기간 합계는 표시 범위만 포함 · 상위/배정 행 중복 합산 금지" +
-               "\n누계와 기간별 배분은 더하지 않음 · 보고 실제는 입력분 합계이며 미보고의 완전성을 보장하지 "
-               "않음\n미배분 실제원가: " +
+               uiText("작업 ID: ") + text(row.taskId) + uiText("\n자원 ID: ") + text(row.resourceId) +
+               uiText("\n기간 합계는 표시 범위만 포함 · 상위/배정 행 중복 합산 금지") +
+               uiText("\n누계와 기간별 배분은 더하지 않음 · 보고 실제는 입력분 합계이며 미보고의 완전성을 보장하지 "
+                      "않음\n미배분 실제원가: ") +
                displayCell({row.unallocatedActual ? decltype(ReportCell::value){*row.unallocatedActual}
                                                   : decltype(ReportCell::value){},
                             CellFormat::Money},
                            result_->currency) +
-               "\n공수 보고 " + QString::number(reports.first) + "건 · 원가 배분 보고 " +
-               QString::number(reports.second) + "건 (부분 보고 합계)";
+               uiText("\n공수 보고 ") + QString::number(reports.first) + uiText("건 · 원가 배분 보고 ") +
+               QString::number(reports.second) + uiText("건 (부분 보고 합계)");
     }
     if (role == Qt::TextAlignmentRole && i.column() > 0)
         return int(Qt::AlignRight | Qt::AlignVCenter);
     if (role != Qt::DisplayRole && role != Qt::UserRole + 2 && role != Qt::UserRole + 3)
         return {};
     if (i.column() == 0)
-        return text(row.name) + (row.baselineOnly ? " · 기준선 전용" : "");
+        return text(row.name) + (row.baselineOnly ? uiText(" · 기준선 전용") : "");
     if (i.column() == 2)
         return displayCell(
             {row.cumulativeActual ? decltype(ReportCell::value){*row.cumulativeActual} : decltype(ReportCell::value){},
              CellFormat::Money},
             result_->currency);
     if (row.fixed && metric_ == 5 && role == Qt::DisplayRole)
-        return "고정비 제외";
+        return uiText("고정비 제외");
     const auto &values = metric_ >= 6 ? row.reportedActual : row.values[std::size_t(metric_ % 3)];
     const auto v = i.column() == 1 ? (metric_ >= 6 ? usageReportedTotal(values) : usageTotal(values))
                                    : values.at(std::size_t(i.column() - 3));
@@ -138,31 +139,33 @@ QVariant UsageModel::data(const QModelIndex &i, int role) const {
     }
     if (metric_ >= 6) {
         if (metric_ == 7)
-            return v.reportOverflow[2] ? "합계 한도 초과" : v.cost ? show(v, true, result_->currency) : "미보고";
+            return v.reportOverflow[2] ? uiText("합계 한도 초과")
+                   : v.cost            ? show(v, true, result_->currency)
+                                       : uiText("미보고");
         QStringList known;
         if (v.reportOverflow[0])
-            known << "인시 합계 한도 초과";
+            known << uiText("인시 합계 한도 초과");
         if (v.reportOverflow[1])
-            known << "장비시 합계 한도 초과";
+            known << uiText("장비시 합계 한도 초과");
         if (v.labor)
-            known << hours(v.labor) + " 인시";
+            known << hours(v.labor) + uiText(" 인시");
         if (v.equipment)
-            known << hours(v.equipment) + " 장비시";
-        return known.isEmpty() ? "미보고" : known.join(" · ");
+            known << hours(v.equipment) + uiText(" 장비시");
+        return known.isEmpty() ? uiText("미보고") : known.join(" · ");
     }
     return show(v, metric_ >= 3, result_->currency);
 }
 QVariant UsageModel::headerData(int section, Qt::Orientation orientation, int role) const {
     if (role == Qt::ToolTipRole && orientation == Qt::Horizontal && section == 2)
-        return "상태일 기준 작업별 누계 · 기간/자원 미배분 · 표시 기간 합계에 더하지 않음";
+        return uiText("상태일 기준 작업별 누계 · 기간/자원 미배분 · 표시 기간 합계에 더하지 않음");
     if (role != Qt::DisplayRole || orientation != Qt::Horizontal || !result_)
         return {};
     if (section == 0)
-        return "작업 / 자원 · 배정";
+        return uiText("작업 / 자원 · 배정");
     if (section == 1)
-        return "표시 기간 합계";
+        return uiText("표시 기간 합계");
     if (section == 2)
-        return "누적 실제원가 (" + text(result_->currency) + ")";
+        return uiText("누적 실제원가 (") + text(result_->currency) + ")";
     if (section < 3 || section >= columnCount())
         return {};
     const auto &b = result_->buckets[std::size_t(section - 3)];

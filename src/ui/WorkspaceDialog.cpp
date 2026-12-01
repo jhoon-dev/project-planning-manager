@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/IntegratedWorkspaceDialog.h"
 #include "ui/GovernanceDialog.h"
 #include "ui/ServerDialog.h"
@@ -39,15 +40,15 @@ std::string str(const QString &value) {
 QString state(CalculationStatus value) {
     switch (value) {
     case CalculationStatus::Valid:
-        return "정상";
+        return uiText("정상");
     case CalculationStatus::Conflict:
-        return "충돌/과부하";
+        return uiText("충돌/과부하");
     case CalculationStatus::Incomplete:
-        return "미완성/부분 범위";
+        return uiText("미완성/부분 범위");
     case CalculationStatus::Stale:
-        return "변경됨";
+        return uiText("변경됨");
     case CalculationStatus::Cancelled:
-        return "취소";
+        return uiText("취소");
     }
     return {};
 }
@@ -115,8 +116,9 @@ public:
             return {};
         if (orientation == Qt::Vertical)
             return section + 1;
-        const QStringList labels{"공유 자원", "날짜",         "설정 가용(%)", "최대 수요(%)", "수요(공수h)",
-                                 "과부하(h)", "초과 공수(h)", "가용 미정(h)", "관련 작업"};
+        const QStringList labels{uiText("공유 자원"),    uiText("날짜"),         uiText("설정 가용(%)"),
+                                 uiText("최대 수요(%)"), uiText("수요(공수h)"),  uiText("과부하(h)"),
+                                 uiText("초과 공수(h)"), uiText("가용 미정(h)"), uiText("관련 작업")};
         return section >= 0 && section < labels.size() ? QVariant(labels[section]) : QVariant{};
     }
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override {
@@ -133,9 +135,9 @@ public:
         case 1:
             return qs(day.date);
         case 2:
-            return day.variableCapacity ? QString("시간별")
+            return day.variableCapacity ? QString(uiText("시간별"))
                    : day.capacity       ? QString::number(*day.capacity)
-                                        : QString("미정");
+                                        : QString(uiText("미정"));
         case 3:
             return QString::number(day.peakUnits);
         case 4:
@@ -147,7 +149,7 @@ public:
         case 7:
             return QString::number(double(day.unknownCapacityMinutes) / 60.0, 'f', 2);
         case 8:
-            return QString::number(day.tasks.size()) + "개 작업";
+            return QString::number(day.tasks.size()) + uiText("개 작업");
         default:
             return {};
         }
@@ -160,18 +162,18 @@ private:
 WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
     : QDialog(parent), workspace_(workspace) {
     setObjectName("workspaceDialog");
-    setWindowTitle("다중 프로젝트 · 공유 자원");
+    setWindowTitle(uiText("다중 프로젝트 · 공유 자원"));
     resize(1200, 720);
     auto *layout = new QVBoxLayout(this);
     auto *files = new QHBoxLayout;
     layout->addLayout(files);
     auto *operations = new QHBoxLayout;
     layout->addLayout(operations);
-    auto *governance = new QPushButton("조직·포트폴리오·협업·위험·자동화…");
+    auto *governance = new QPushButton(uiText("조직·포트폴리오·협업·위험·자동화…"));
     governance->setObjectName("workspaceGovernance");
     operations->addWidget(governance);
-    auto *server = new QPushButton("서버 인증·실시간 협업…");
-    auto *remaining = new QPushButton("시각별 공유 잔여 가용량…");
+    auto *server = new QPushButton(uiText("서버 인증·실시간 협업…"));
+    auto *remaining = new QPushButton(uiText("시각별 공유 잔여 가용량…"));
     remaining->setObjectName("workspaceRemainingAvailability");
     operations->addWidget(remaining);
     connect(remaining, &QPushButton::clicked, this, [this] {
@@ -196,68 +198,69 @@ WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
         bar->addWidget(value);
         return value;
     };
-    auto *create = button("새 프로젝트 창", "workspaceNewProject", files);
-    auto *open = button("프로젝트 추가…", "workspaceAddProject", files);
-    auto *openWorkspace = button("작업공간 열기…", "workspaceOpen", files);
-    auto *save = button("작업공간 저장…", "workspaceSave", files);
-    auto *integrated = button("프로젝트 간 링크·통합 일정…", "workspaceIntegrated", files);
+    auto *create = button(uiText("새 프로젝트 창"), "workspaceNewProject", files);
+    auto *open = button(uiText("프로젝트 추가…"), "workspaceAddProject", files);
+    auto *openWorkspace = button(uiText("작업공간 열기…"), "workspaceOpen", files);
+    auto *save = button(uiText("작업공간 저장…"), "workspaceSave", files);
+    auto *integrated = button(uiText("프로젝트 간 링크·통합 일정…"), "workspaceIntegrated", files);
     connect(integrated, &QPushButton::clicked, this, [this] {
         IntegratedWorkspaceDialog dialog(workspace_, this);
         dialog.exec();
         refresh();
     });
-    auto *saveAs = button("작업공간 사본…", "workspaceSaveAs", files);
+    auto *saveAs = button(uiText("작업공간 사본…"), "workspaceSaveAs", files);
     path_ = new QLabel;
     path_->setTextFormat(Qt::PlainText);
     path_->setWordWrap(true);
     layout->addWidget(path_);
-    auto *note =
-        new QLabel("프로젝트는 독립 파일/창입니다. 공유 자원은 이름 대신 명시적으로 연결합니다. 닫힌 프로젝트는 다시 "
-                   "열어야 전체 범위를 검증할 수 있습니다.\n기본 가용은 근무 구간의 용량이며 공유 달력의 휴무 시간은 "
-                   "0입니다. 같은 날짜여도 시간이 겹치지 않으면 수요를 합산하지 않습니다.");
+    auto *note = new QLabel(
+        uiText("프로젝트는 독립 파일/창입니다. 공유 자원은 이름 대신 명시적으로 연결합니다. 닫힌 프로젝트는 다시 "
+               "열어야 전체 범위를 검증할 수 있습니다.\n기본 가용은 근무 구간의 용량이며 공유 달력의 휴무 시간은 "
+               "0입니다. 같은 날짜여도 시간이 겹치지 않으면 수요를 합산하지 않습니다."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *tabs = new QTabWidget;
     layout->addWidget(tabs, 1);
     auto *projectPage = new QWidget;
     auto *projectLayout = new QVBoxLayout(projectPage);
-    projects_ =
-        table({"프로젝트", "창 상태", "입력 revision", "시작일", "계산 상태", "완료일", "저장 파일"}, projectPage);
+    projects_ = table({uiText("프로젝트"), uiText("창 상태"), uiText("입력 revision"), uiText("시작일"),
+                       uiText("계산 상태"), uiText("완료일"), uiText("저장 파일")},
+                      projectPage);
     projects_->setObjectName("workspaceProjects");
     projectLayout->addWidget(projects_);
     auto *projectActions = new QHBoxLayout;
     projectLayout->addLayout(projectActions);
-    auto *activate = button("선택 프로젝트 열기/전환", "workspaceActivate", projectActions);
-    auto *remove = button("닫힌 프로젝트 제외", "workspaceRemoveProject", projectActions);
-    tabs->addTab(projectPage, "프로젝트");
+    auto *activate = button(uiText("선택 프로젝트 열기/전환"), "workspaceActivate", projectActions);
+    auto *remove = button(uiText("닫힌 프로젝트 제외"), "workspaceRemoveProject", projectActions);
+    tabs->addTab(projectPage, uiText("프로젝트"));
     auto *resourcePage = new QWidget;
     auto *resourceLayout = new QVBoxLayout(resourcePage);
-    resources_ = table({"공유 자원", "종류", "기본 가용(%)", "연결 수"}, resourcePage);
+    resources_ = table({uiText("공유 자원"), uiText("종류"), uiText("기본 가용(%)"), uiText("연결 수")}, resourcePage);
     resources_->setObjectName("workspaceResources");
     resourceLayout->addWidget(resources_);
     auto *resourceActions = new QHBoxLayout;
     resourceLayout->addLayout(resourceActions);
-    auto *add = button("공유 자원 추가", "workspaceAddResource", resourceActions);
-    auto *edit = button("용량·달력 편집", "workspaceEditResource", resourceActions);
-    auto *deleteResource = button("공유 자원 삭제", "workspaceDeleteResource", resourceActions);
-    bindings_ = table({"프로젝트", "로컬 자원 ID", "공유 자원"}, resourcePage);
+    auto *add = button(uiText("공유 자원 추가"), "workspaceAddResource", resourceActions);
+    auto *edit = button(uiText("용량·달력 편집"), "workspaceEditResource", resourceActions);
+    auto *deleteResource = button(uiText("공유 자원 삭제"), "workspaceDeleteResource", resourceActions);
+    bindings_ = table({uiText("프로젝트"), uiText("로컬 자원 ID"), uiText("공유 자원")}, resourcePage);
     bindings_->setObjectName("workspaceBindings");
     resourceLayout->addWidget(bindings_);
     auto *bindingActions = new QHBoxLayout;
     resourceLayout->addLayout(bindingActions);
-    auto *bind = button("자원 연결/변경", "workspaceBind", bindingActions);
-    auto *unbind = button("선택 연결 해제", "workspaceUnbind", bindingActions);
-    tabs->addTab(resourcePage, "공유 자원·연결");
+    auto *bind = button(uiText("자원 연결/변경"), "workspaceBind", bindingActions);
+    auto *unbind = button(uiText("선택 연결 해제"), "workspaceUnbind", bindingActions);
+    tabs->addTab(resourcePage, uiText("공유 자원·연결"));
     auto *loadPage = new QWidget;
     auto *loadLayout = new QVBoxLayout(loadPage);
     auto *calculation = new QHBoxLayout;
     loadLayout->addLayout(calculation);
     mode_ = new QComboBox;
     mode_->setObjectName("workspaceMode");
-    mode_->addItems({"현재 예측 · 상태일 이후 잔여", "계획 일정"});
+    mode_->addItems({uiText("현재 예측 · 상태일 이후 잔여"), uiText("계획 일정")});
     calculation->addWidget(mode_);
-    analyze_ = button("통합 부하 계산", "workspaceAnalyze", calculation);
-    cancel_ = button("계산 취소", "workspaceCancel", calculation);
+    analyze_ = button(uiText("통합 부하 계산"), "workspaceAnalyze", calculation);
+    cancel_ = button(uiText("계산 취소"), "workspaceCancel", calculation);
     cancel_->setEnabled(false);
     load_ = new QTableView;
     load_->setObjectName("workspaceLoad");
@@ -272,10 +275,10 @@ WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
     task_ = new QComboBox;
     task_->setObjectName("workspaceRelatedTask");
     navigation->addWidget(task_, 1);
-    navigate_ = button("원본 작업으로 이동", "workspaceNavigate", navigation);
+    navigate_ = button(uiText("원본 작업으로 이동"), "workspaceNavigate", navigation);
     navigate_->setEnabled(false);
-    tabs->addTab(loadPage, "기간별 통합 부하");
-    status_ = new QLabel("통합 부하를 계산하세요.");
+    tabs->addTab(loadPage, uiText("기간별 통합 부하"));
+    status_ = new QLabel(uiText("통합 부하를 계산하세요."));
     status_->setTextFormat(Qt::PlainText);
     status_->setWordWrap(true);
     status_->setObjectName("workspaceStatus");
@@ -292,17 +295,18 @@ WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
         try {
             action();
         } catch (const std::exception &error) {
-            QMessageBox::warning(this, "작업공간", qErrorText(error));
+            QMessageBox::warning(this, uiText("작업공간"), qErrorText(error));
         }
     };
     connect(create, &QPushButton::clicked, this, [this] { workspace_.createProject(); });
     connect(open, &QPushButton::clicked, this, [this, protect] {
-        auto path = QFileDialog::getOpenFileName(this, "프로젝트 추가", {}, "PPM 프로젝트 (*.ppm)");
+        auto path = QFileDialog::getOpenFileName(this, uiText("프로젝트 추가"), {}, uiText("PPM 프로젝트 (*.ppm)"));
         if (!path.isEmpty())
             protect([&] { workspace_.openProject(str(path)); });
     });
     connect(openWorkspace, &QPushButton::clicked, this, [this, protect] {
-        auto path = QFileDialog::getOpenFileName(this, "작업공간 열기", {}, "PPM 작업공간 (*.ppmworkspace)");
+        auto path =
+            QFileDialog::getOpenFileName(this, uiText("작업공간 열기"), {}, uiText("PPM 작업공간 (*.ppmworkspace)"));
         if (!path.isEmpty())
             protect([&] { workspace_.openWorkspace(str(path), this); });
     });
@@ -335,8 +339,8 @@ WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
         if (index < 0 || index >= int(config.resources.size()))
             return;
         const auto id = config.resources[std::size_t(index)].id;
-        if (QMessageBox::question(this, "공유 자원 삭제",
-                                  "공유 자원과 연결을 제거하시겠습니까? 프로젝트 원본은 변경하지 않습니다.") !=
+        if (QMessageBox::question(this, uiText("공유 자원 삭제"),
+                                  uiText("공유 자원과 연결을 제거하시겠습니까? 프로젝트 원본은 변경하지 않습니다.")) !=
             QMessageBox::Yes)
             return;
         std::erase_if(config.resources, [&](const auto &value) { return value.id == id; });
@@ -359,7 +363,7 @@ WorkspaceDialog::WorkspaceDialog(DesktopWorkspace &workspace, QWidget *parent)
         navigate_->setEnabled(false);
         viewGeneration_ = ~std::uint64_t{0};
         refresh();
-        status_->setText("계산 방식이 변경되었습니다. 다시 계산하세요.");
+        status_->setText(uiText("계산 방식이 변경되었습니다. 다시 계산하세요."));
     });
     connect(load_->selectionModel(), &QItemSelectionModel::currentRowChanged, this, [this] { taskChoices(); });
     connect(navigate_, &QPushButton::clicked, this, [this] {
@@ -396,8 +400,8 @@ void WorkspaceDialog::refresh() {
         navigate_->setEnabled(false);
     }
     const auto &config = workspace_.configuration();
-    path_->setText((workspace_.dirty() ? "변경 있음 · " : "") +
-                   qs(workspace_.path().empty() ? "아직 저장하지 않은 작업공간" : workspace_.path()));
+    path_->setText((workspace_.dirty() ? uiText("변경 있음 · ") : "") +
+                   qs(workspace_.path().empty() ? uiText("아직 저장하지 않은 작업공간") : workspace_.path()));
     projects_->setRowCount(int(config.projects.size()));
     for (int i = 0; i < projects_->rowCount(); ++i) {
         const auto &ref = config.projects[std::size_t(i)];
@@ -408,10 +412,11 @@ void WorkspaceDialog::refresh() {
                 if (value.projectId == ref.documentId)
                     source = &value;
         row(projects_, i,
-            {qs(ref.name), document ? (document->dirty() ? "열림 · 미저장" : "열림") : "닫힘 · 분석 제외",
+            {qs(ref.name),
+             document ? (document->dirty() ? uiText("열림 · 미저장") : uiText("열림")) : uiText("닫힘 · 분석 제외"),
              document ? QString::number(document->project()->revision) : QString{},
              document ? qs(document->project()->startDate) : QString{},
-             source ? state(source->status) : QString("미계산/변경"),
+             source ? state(source->status) : QString(uiText("미계산/변경")),
              source ? qs(source->finish.value_or("")) : QString{}, qs(ref.path)});
     }
     if (catalogGeneration_ == workspace_.catalogGeneration())
@@ -425,8 +430,8 @@ void WorkspaceDialog::refresh() {
         const auto &resource = config.resources[std::size_t(i)];
         names[resource.id] = qs(resource.name);
         row(resources_, i,
-            {qs(resource.name), resource.type == "labor" ? "인력" : "장비",
-             resource.maxUnits ? QString::number(*resource.maxUnits) : QString("미정"),
+            {qs(resource.name), resource.type == "labor" ? uiText("인력") : uiText("장비"),
+             resource.maxUnits ? QString::number(*resource.maxUnits) : QString(uiText("미정")),
              QString::number(std::count_if(config.bindings.begin(), config.bindings.end(),
                                            [&](const auto &value) { return value.sharedId == resource.id; }))});
     }
@@ -447,28 +452,28 @@ void WorkspaceDialog::editResource(bool create) {
         resource.id = workspace_.newId();
     QDialog dialog(this);
     dialog.setObjectName("sharedResourceDialog");
-    dialog.setWindowTitle("공유 자원 · 용량/달력");
+    dialog.setWindowTitle(uiText("공유 자원 · 용량/달력"));
     dialog.resize(1000, 780);
     auto *form = new QFormLayout(&dialog);
     auto *name = new QLineEdit(qs(resource.name));
     name->setObjectName("sharedResourceName");
-    form->addRow("이름", name);
+    form->addRow(uiText("이름"), name);
     auto *type = new QComboBox;
-    type->addItem("인력", "labor");
-    type->addItem("장비", "equipment");
+    type->addItem(uiText("인력"), "labor");
+    type->addItem(uiText("장비"), "equipment");
     type->setCurrentIndex(type->findData(qs(resource.type)));
-    form->addRow("종류", type);
+    form->addRow(uiText("종류"), type);
     auto *cap = new QLineEdit(resource.maxUnits ? QString::number(*resource.maxUnits) : QString("?"));
     cap->setObjectName("sharedResourceCapacity");
-    form->addRow("기본 용량(100%=1명/대, ?=미정)", cap);
+    form->addRow(uiText("기본 용량(100%=1명/대, ?=미정)"), cap);
     auto *availableFrom = new QLineEdit(qs(resource.availableFrom.value_or("")));
     auto *availableTo = new QLineEdit(qs(resource.availableTo.value_or("")));
     availableFrom->setObjectName("sharedResourceAvailableFrom");
     availableTo->setObjectName("sharedResourceAvailableTo");
     for (auto *edit : {availableFrom, availableTo})
-        edit->setPlaceholderText("YYYY-MM-DD HH:mm · 빈칸은 제한 없음");
-    form->addRow("가용 시작 · 해당 분 포함", availableFrom);
-    form->addRow("가용 종료 · 해당 분 포함", availableTo);
+        edit->setPlaceholderText(uiText("YYYY-MM-DD HH:mm · 빈칸은 제한 없음"));
+    form->addRow(uiText("가용 시작 · 해당 분 포함"), availableFrom);
+    form->addRow(uiText("가용 종료 · 해당 분 포함"), availableTo);
     QStringList availability;
     for (const auto &period : resource.availability)
         availability << qs(period.from.value_or("")) + " ~ " + qs(period.to.value_or("")) + "=" +
@@ -478,10 +483,11 @@ void WorkspaceDialog::editResource(bool create) {
     availabilityPeriods->setMaximumHeight(110);
     availabilityPeriods->setPlaceholderText(
         "2026-11-16 09:00 ~ 2026-11-16 11:59=50\n2026-11-17 00:00 ~ =200\n ~ 2026-11-15 23:59=?");
-    form->addRow("기간별 가용량 · 종료 분 포함\n시작 ~ 종료=정수% / ?\n빈 경계는 제한 없음", availabilityPeriods);
-    auto *availabilityNote =
-        new QLabel("가용 경계 밖은 0%입니다. 경계 안에서는 날짜 예외 → 기간별 가용량 → 기본값 순서로 적용합니다. "
-                   "기간끼리 겹칠 수 없으며 공유 근무 달력은 별도로 적용합니다.");
+    form->addRow(uiText("기간별 가용량 · 종료 분 포함\n시작 ~ 종료=정수% / ?\n빈 경계는 제한 없음"),
+                 availabilityPeriods);
+    auto *availabilityNote = new QLabel(
+        uiText("가용 경계 밖은 0%입니다. 경계 안에서는 날짜 예외 → 기간별 가용량 → 기본값 순서로 적용합니다. "
+               "기간끼리 겹칠 수 없으며 공유 근무 달력은 별도로 적용합니다."));
     availabilityNote->setWordWrap(true);
     form->addRow(availabilityNote);
     QStringList days, periods, holidays, exceptions;
@@ -494,15 +500,15 @@ void WorkspaceDialog::editResource(bool create) {
     for (const auto &day : resource.exceptions)
         exceptions << qs(day.date) + "=" + (day.units ? QString::number(*day.units) : QString("?"));
     auto *weekdays = new QLineEdit(days.join(','));
-    form->addRow("근무 요일(월=1~일=7)", weekdays);
+    form->addRow(uiText("근무 요일(월=1~일=7)"), weekdays);
     auto *hours = new QLineEdit(periods.join(','));
-    form->addRow("근무 구간", hours);
+    form->addRow(uiText("근무 구간"), hours);
     auto *holiday = new QPlainTextEdit(holidays.join('\n'));
     holiday->setMaximumHeight(80);
-    form->addRow("휴일(한 줄에 YYYY-MM-DD)", holiday);
+    form->addRow(uiText("휴일(한 줄에 YYYY-MM-DD)"), holiday);
     auto *overrides = new QPlainTextEdit(exceptions.join('\n'));
     overrides->setMaximumHeight(80);
-    form->addRow("일별 용량(YYYY-MM-DD=100 또는 ?)", overrides);
+    form->addRow(uiText("일별 용량(YYYY-MM-DD=100 또는 ?)"), overrides);
     auto *error = new QLabel;
     error->setObjectName("sharedResourceError");
     error->setWordWrap(true);
@@ -572,21 +578,21 @@ void WorkspaceDialog::bindResource() {
     const auto generation = workspace_.generation();
     QDialog dialog(this);
     dialog.setObjectName("sharedBindingDialog");
-    dialog.setWindowTitle("공유 자원 연결");
+    dialog.setWindowTitle(uiText("공유 자원 연결"));
     auto *form = new QFormLayout(&dialog);
     auto *project = new QComboBox;
     project->setObjectName("bindingProject");
     for (const auto &snapshot : snapshots)
         project->addItem(qs(snapshot->name) + " · " + qs(snapshot->documentId), qs(snapshot->documentId));
-    form->addRow("열린 프로젝트", project);
+    form->addRow(uiText("열린 프로젝트"), project);
     auto *local = new QComboBox;
     local->setObjectName("bindingLocal");
-    form->addRow("프로젝트 로컬 자원", local);
+    form->addRow(uiText("프로젝트 로컬 자원"), local);
     auto *pool = new QComboBox;
     pool->setObjectName("bindingShared");
     for (const auto &resource : config.resources)
         pool->addItem(qs(resource.name), qs(resource.id));
-    form->addRow("같은 실제 자원에 연결", pool);
+    form->addRow(uiText("같은 실제 자원에 연결"), pool);
     const auto fill = [&] {
         local->clear();
         const auto id = str(project->currentData().toString());
@@ -675,7 +681,7 @@ void WorkspaceDialog::startAnalysis() {
     analyze_->setEnabled(false);
     mode_->setEnabled(false);
     cancel_->setEnabled(true);
-    status_->setText("프로젝트별 일정과 공유 자원 부하를 계산 중…");
+    status_->setText(uiText("프로젝트별 일정과 공유 자원 부하를 계산 중…"));
     control_ = std::make_shared<CalculationControl>();
     auto control = control_;
     struct Outcome {
@@ -710,10 +716,10 @@ void WorkspaceDialog::startAnalysis() {
         for (const auto &issue : result_->diagnostics)
             diagnostics << qDiagnosticText(issue);
         diagnosticDetails_->setPlainText(diagnostics.join('\n'));
-        status_->setText(state(result_->status) + " · 포함 " + QString::number(result_->includedProjects) + "/" +
-                         QString::number(result_->projects.size()) + " 프로젝트 · 미연결 자원 " +
-                         QString::number(result_->unmappedResources) + "개 · 생략한 상세 진단 " +
-                         QString::number(result_->omittedDiagnostics) + "건");
+        status_->setText(state(result_->status) + uiText(" · 포함 ") + QString::number(result_->includedProjects) +
+                         "/" + QString::number(result_->projects.size()) + uiText(" 프로젝트 · 미연결 자원 ") +
+                         QString::number(result_->unmappedResources) + uiText("개 · 생략한 상세 진단 ") +
+                         QString::number(result_->omittedDiagnostics) + uiText("건"));
         viewGeneration_ = ~std::uint64_t{0};
         refresh();
         if (loadModel_->rowCount())

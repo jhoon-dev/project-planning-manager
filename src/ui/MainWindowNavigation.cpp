@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/MainWindow.h"
 #include "ui/GanttView.h"
 #include "ui/TaskTableModel.h"
@@ -18,15 +19,8 @@
 
 namespace ppm {
 void MainWindow::setupNavigationUi() {
-    QMenu *resourceMenu = nullptr, *viewMenu = nullptr;
-    for (auto *action : menuBar()->actions()) {
-        if (action->menu() && action->text().startsWith("자원"))
-            resourceMenu = action->menu();
-        if (action->menu() && action->text().startsWith("보기"))
-            viewMenu = action->menu();
-    }
-    if (resourceMenu) {
-        resourceMenu->setObjectName("resourceMenu");
+    auto *viewMenu = menuBar()->findChild<QMenu *>("viewMenu");
+    if (auto *resourceMenu = menuBar()->findChild<QMenu *>("resourceMenu")) {
         for (auto *action : resourceMenu->actions())
             resourceMenu->removeAction(action);
         const auto add = [this](QMenu *menu, std::initializer_list<const char *> names) {
@@ -34,16 +28,16 @@ void MainWindow::setupNavigationUi() {
                 if (auto *action = findChild<QAction *>(name))
                     menu->addAction(action);
         };
-        resourceMenu->addSection("주간 자원 검토");
+        resourceMenu->addSection(uiText("주간 자원 검토"));
         add(resourceMenu,
             {"manageResources", "assignResources", "remainingAvailability", "resourceComparison", "levelingDecisions"});
-        auto *periods = resourceMenu->addMenu("기간별 공수·실적");
+        auto *periods = resourceMenu->addMenu(uiText("기간별 공수·실적"));
         periods->setObjectName("resourcePeriodsMenu");
         add(periods, {"datedRemainingWork", "projectUsage", "periodActualInput"});
-        auto *materials = resourceMenu->addMenu("자재·역할");
+        auto *materials = resourceMenu->addMenu(uiText("자재·역할"));
         materials->setObjectName("resourceMaterialsMenu");
         add(materials, {"resourcePlan", "materialActuals", "materialInventory"});
-        auto *advanced = resourceMenu->addMenu("고급 설정·곡선");
+        auto *advanced = resourceMenu->addMenu(uiText("고급 설정·곡선"));
         advanced->setObjectName("resourceAdvancedMenu");
         add(advanced, {"resourcePlanning", "resourceViews", "assignmentPeriods", "activityExtensions",
                        "manageResourceFields", "editResourceAttributes"});
@@ -51,10 +45,12 @@ void MainWindow::setupNavigationUi() {
     auto *row = findChild<QHBoxLayout *>("workspaceViewRow");
     auto *preset = new QComboBox(centralWidget());
     preset->setObjectName("taskColumnPreset");
-    preset->setAccessibleName("작업 표 빠른 열 보기");
-    preset->addItems({"열: 전체·직접 배치", "열: 일정 핵심", "열: 주간 편차·보고", "열: 자원 확인"});
-    preset->setToolTip("보기만 변경합니다. 주간 열은 조회 전용이며 선택 기준선·상태일을 따릅니다. 전체·직접 배치로 "
-                       "돌아오면 이전 열을 복원합니다.");
+    preset->setAccessibleName(uiText("작업 표 빠른 열 보기"));
+    preset->addItems(
+        {uiText("열: 전체·직접 배치"), uiText("열: 일정 핵심"), uiText("열: 주간 편차·보고"), uiText("열: 자원 확인")});
+    preset->setToolTip(
+        uiText("보기만 변경합니다. 주간 열은 조회 전용이며 선택 기준선·상태일을 따릅니다. 전체·직접 배치로 "
+               "돌아오면 이전 열을 복원합니다."));
     alignEditorControl(*preset, std::max(32, fontMetrics().height() + 16));
     row->insertWidget(2, preset);
     connect(preset, &QComboBox::currentIndexChanged, this, [this] { runAfterEdit([this] { applyColumnPreset(); }); });
@@ -83,7 +79,7 @@ void MainWindow::setupNavigationUi() {
     contextRow->addWidget(label, 1);
     auto *toggle = new QToolButton(context);
     toggle->setObjectName("navigationDetailsToggle");
-    toggle->setText("범위 상세");
+    toggle->setText(uiText("범위 상세"));
     toggle->setCheckable(true);
     toggle->setArrowType(Qt::RightArrow);
     toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -100,10 +96,10 @@ void MainWindow::setupNavigationUi() {
         details->setVisible(open);
         toggle->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
     });
-    auto *finish = new QAction("표시 완료일 보기", this);
+    auto *finish = new QAction(uiText("표시 완료일 보기"), this);
     finish->setObjectName("focusGanttFinish");
     finish->setToolTip(
-        "현재 표/간트에 표시된 작업 중 가장 늦은 완료일로 시간축을 이동합니다. 작업 선택과 필터는 유지합니다.");
+        uiText("현재 표/간트에 표시된 작업 중 가장 늦은 완료일로 시간축을 이동합니다. 작업 선택과 필터는 유지합니다."));
     connect(finish, &QAction::triggered, this, [this] { gantt_->focusFinish(); });
     if (viewMenu)
         viewMenu->addAction(finish);
@@ -175,32 +171,35 @@ void MainWindow::refreshNavigationUi() {
     finish->setEnabled(current && gantt_->hasSchedule());
     if (!p)
         return;
-    QString selected = "선택 없음";
+    QString selected = uiText("선택 없음");
     const int row = table_->currentRow();
     if (!selectedTask_.empty() && row >= 0 && std::size_t(row) < visibleRows_.size() &&
         visibleRows_[std::size_t(row)] < p->tasks.size()) {
         const auto &task = p->tasks[visibleRows_[std::size_t(row)]];
-        selected = "선택: " + QString::fromStdString(task.name) + " (ID " + QString::fromStdString(task.id) + ")";
+        selected =
+            uiText("선택: ") + QString::fromStdString(task.name) + " (ID " + QString::fromStdString(task.id) + ")";
     }
-    const auto brief = QString("표시 %1/%2개 · 선택 %3개 · 계산 전체 %2개")
+    const auto brief = QString(uiText("표시 %1/%2개 · 선택 %3개 · 계산 전체 %2개"))
                            .arg(visibleRows_.size())
                            .arg(p->tasks.size())
                            .arg(selectedTaskIds_.size());
-    auto text =
-        QString("표시 %1/%2개 · 선택 %3개 · ")
-            .arg(visibleRows_.size())
-            .arg(p->tasks.size())
-            .arg(selectedTaskIds_.size()) +
-        selected +
-        QString("\n계산·자원 비교는 전체 %1개 · 필터/WBS는 표·간트 보기만 제한 · 상태일 ").arg(p->tasks.size()) +
-        (p->statusAt ? QString::fromStdString(*p->statusAt) : "미설정") +
-        (current && calculation->projectFinish ? " · 전체 완료 " + QString::fromStdString(*calculation->projectFinish)
-                                               : " · 전체 완료 미정");
+    auto text = QString(uiText("표시 %1/%2개 · 선택 %3개 · "))
+                    .arg(visibleRows_.size())
+                    .arg(p->tasks.size())
+                    .arg(selectedTaskIds_.size()) +
+                selected +
+                QString(uiText("\n계산·자원 비교는 전체 %1개 · 필터/WBS는 표·간트 보기만 제한 · 상태일 "))
+                    .arg(p->tasks.size()) +
+                (p->statusAt ? QString::fromStdString(*p->statusAt) : uiText("미설정")) +
+                (current && calculation->projectFinish
+                     ? uiText(" · 전체 완료 ") + QString::fromStdString(*calculation->projectFinish)
+                     : uiText(" · 전체 완료 미정"));
     if (current && gantt_->hasSchedule())
-        text += "\n간트 표시 완료 " + gantt_->displayedFinish() +
-                (gantt_->finishVisible() ? " · 화면 안" : " · 화면 밖 → 표시 완료일 보기 또는 전체 맞춤");
+        text +=
+            uiText("\n간트 표시 완료 ") + gantt_->displayedFinish() +
+            (gantt_->finishVisible() ? uiText(" · 화면 안") : uiText(" · 화면 밖 → 표시 완료일 보기 또는 전체 맞춤"));
     else
-        text += "\n유효한 간트 날짜 없음 · F9로 전체 일정을 계산하세요.";
+        text += uiText("\n유효한 간트 날짜 없음 · F9로 전체 일정을 계산하세요.");
     label->setText(brief);
     label->setToolTip(text);
     details->setText(text);

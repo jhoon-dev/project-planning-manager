@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerBatchDialog.h"
 #include "ui/EditorUi.h"
 #include <QDialog>
@@ -12,7 +13,7 @@ std::optional<std::vector<std::size_t>> chooseXerBatch(QWidget *parent, const st
                                                        const QString &note) {
     QDialog dialog(parent);
     dialog.setObjectName("xerBatchSelection");
-    dialog.setWindowTitle("XER 일괄 교환 · 프로젝트 선택");
+    dialog.setWindowTitle(uiText("XER 일괄 교환 · 프로젝트 선택"));
     dialog.resize(850, 520);
     auto *layout = new QVBoxLayout(&dialog);
     auto *label = new QLabel(note, &dialog);
@@ -21,21 +22,21 @@ std::optional<std::vector<std::size_t>> chooseXerBatch(QWidget *parent, const st
     layout->addWidget(label);
     auto *list = new QListWidget(&dialog);
     list->setObjectName("xerBatchProjects");
-    list->setAccessibleName("일괄 교환 프로젝트 선택");
+    list->setAccessibleName(uiText("일괄 교환 프로젝트 선택"));
     for (const auto &choice : choices) {
         auto *item = new QListWidgetItem(choice.label, list);
         item->setFlags(choice.blocked ? Qt::NoItemFlags : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
         item->setCheckState(Qt::Unchecked);
     }
     layout->addWidget(list);
-    auto *all = new QPushButton("가능한 프로젝트 모두 선택", &dialog);
+    auto *all = new QPushButton(uiText("가능한 프로젝트 모두 선택"), &dialog);
     all->setObjectName("xerBatchSelectAll");
     layout->addWidget(all);
     auto *count = new QLabel(&dialog);
     count->setObjectName("xerBatchCount");
     layout->addWidget(count);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText("선택 프로젝트 변환·검증");
+    buttons->button(QDialogButtonBox::Ok)->setText(uiText("선택 프로젝트 변환·검증"));
     layout->addWidget(buttons);
     auto selection = [&] {
         std::vector<std::size_t> result;
@@ -46,7 +47,7 @@ std::optional<std::vector<std::size_t>> chooseXerBatch(QWidget *parent, const st
     };
     auto update = [&] {
         const auto selected = selection();
-        count->setText(QString("%1 / %2개 선택").arg(selected.size()).arg(choices.size()));
+        count->setText(QString(uiText("%1 / %2개 선택")).arg(selected.size()).arg(choices.size()));
         buttons->button(QDialogButtonBox::Ok)->setEnabled(!selected.empty());
     };
     QObject::connect(list, &QListWidget::itemChanged, &dialog, update);

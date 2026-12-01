@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/MaterialActualDialog.h"
 #include "application/Document.h"
 #include "domain/MaterialActuals.h"
@@ -33,7 +34,7 @@ std::int64_t parseQuantity(const QString &s) {
     const auto text = s.trimmed();
     if (!QRegularExpression("^[0-9]+(?:\\.[0-9]{1,3})?$").match(text).hasMatch())
         throw AppError(Diagnostic{"MATERIAL_ACTUAL_INVALID",
-                                  {"수량은 소수 3자리까지 입력하세요. 빈칸은 미확인입니다."},
+                                  {uiText("수량은 소수 3자리까지 입력하세요. 빈칸은 미확인입니다.")},
                                   {},
                                   "MATERIAL_ACTUAL_INVALID"});
     auto parts = text.split('.');
@@ -47,7 +48,10 @@ std::int64_t parseQuantity(const QString &s) {
     return n;
 }
 QString kind(const std::string &s) {
-    return s == "receipt" ? "입고" : s == "consume" ? "소모" : s == "remaining" ? "잔여 소모 확인" : "재고 확인";
+    return s == "receipt"     ? uiText("입고")
+           : s == "consume"   ? uiText("소모")
+           : s == "remaining" ? uiText("잔여 소모 확인")
+                              : uiText("재고 확인");
 }
 QString cell(QTableWidget *t, int r, int c) {
     return t->item(r, c) ? t->item(r, c)->text() : QString{};
@@ -79,8 +83,9 @@ public:
     QVariant headerData(int n, Qt::Orientation orientation, int role) const override {
         if (orientation != Qt::Horizontal || role != Qt::DisplayRole)
             return {};
-        return QStringList{"기록 ID", "종류", "자재",   "작업/소모", "계획 입고", "실제/확인 시각",
-                           "수량",    "단위", "상태일", "작성자",    "사유",      "이전 기록"}
+        return QStringList{uiText("기록 ID"),   uiText("종류"),           uiText("자재"), uiText("작업/소모"),
+                           uiText("계획 입고"), uiText("실제/확인 시각"), uiText("수량"), uiText("단위"),
+                           uiText("상태일"),    uiText("작성자"),         uiText("사유"), uiText("이전 기록")}
             .at(n);
     }
     QVariant data(const QModelIndex &i, int role) const override {
@@ -140,75 +145,76 @@ struct MaterialActualDialog::Impl {
         movementsLayout->addLayout(form);
         material = new QComboBox;
         material->setObjectName("materialActualMaterial");
-        form->addRow("자재", material);
+        form->addRow(uiText("자재"), material);
         type = new QComboBox;
         type->setObjectName("materialActualKind");
-        type->addItem("실제 입고", "receipt");
-        type->addItem("실제 소모", "consume");
-        form->addRow("종류", type);
+        type->addItem(uiText("실제 입고"), "receipt");
+        type->addItem(uiText("실제 소모"), "consume");
+        form->addRow(uiText("종류"), type);
         task = new QComboBox;
         task->setObjectName("materialActualTask");
-        form->addRow("소모 작업 (선택)", task);
+        form->addRow(uiText("소모 작업 (선택)"), task);
         receipt = new QComboBox;
         receipt->setObjectName("materialActualReceipt");
-        form->addRow("연결할 계획 입고 (선택)", receipt);
+        form->addRow(uiText("연결할 계획 입고 (선택)"), receipt);
         at = new QLineEdit;
         at->setObjectName("materialActualAt");
         at->setPlaceholderText("YYYY-MM-DD HH:mm");
-        form->addRow("실제 시각", at);
+        form->addRow(uiText("실제 시각"), at);
         amount = new QLineEdit;
         amount->setObjectName("materialActualQuantity");
-        amount->setPlaceholderText("자재 단위 · 소수 3자리 · 0은 정정 취소");
-        form->addRow("수량", amount);
+        amount->setPlaceholderText(uiText("자재 단위 · 소수 3자리 · 0은 정정 취소"));
+        form->addRow(uiText("수량"), amount);
         auto *actions = new QHBoxLayout;
         movementsLayout->addLayout(actions);
-        fresh = new QPushButton("새 거래");
+        fresh = new QPushButton(uiText("새 거래"));
         fresh->setObjectName("newMaterialActual");
         actions->addWidget(fresh);
-        submit = new QPushButton("입고·소모 제출 / 선택 거래 정정");
+        submit = new QPushButton(uiText("입고·소모 제출 / 선택 거래 정정"));
         submit->setObjectName("submitMaterialActual");
         actions->addWidget(submit);
-        tabs->addTab(movements, "실제 입고·소모 원장");
+        tabs->addTab(movements, uiText("실제 입고·소모 원장"));
         auto *reconcile = new QWidget;
         auto *reconcileLayout = new QVBoxLayout(reconcile);
-        auto *note =
-            new QLabel("원장 반영 후 현재 상태일의 재고와 앞으로 필요한 소모량을 직접 확인해 제출합니다. 계획 소모가 "
-                       "있는 모든 자재/소모행이 필요합니다. 0은 명시적인 잔여 없음이며 빈칸은 미확인입니다. 계획 입고 "
-                       "시각이 상태일 이하인 미입고 물량은 미래 공급으로 추정하지 않습니다.");
+        auto *note = new QLabel(
+            uiText("원장 반영 후 현재 상태일의 재고와 앞으로 필요한 소모량을 직접 확인해 제출합니다. 계획 소모가 "
+                   "있는 모든 자재/소모행이 필요합니다. 0은 명시적인 잔여 없음이며 빈칸은 미확인입니다. 계획 입고 "
+                   "시각이 상태일 이하인 미입고 물량은 미래 공급으로 추정하지 않습니다."));
         note->setWordWrap(true);
         reconcileLayout->addWidget(note);
         stocks = new QTableWidget(0, 7);
         stocks->setObjectName("materialActualStocks");
-        stocks->setHorizontalHeaderLabels(
-            {"자재 ID", "단위", "개시 재고", "실제 입고", "실제 소모", "계산 재고", "확인 재고 (입력)"});
+        stocks->setHorizontalHeaderLabels({uiText("자재 ID"), uiText("단위"), uiText("개시 재고"), uiText("실제 입고"),
+                                           uiText("실제 소모"), uiText("계산 재고"), uiText("확인 재고 (입력)")});
         stocks->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         reconcileLayout->addWidget(stocks, 1);
         remaining = new QTableWidget(0, 5);
         remaining->setObjectName("materialRemainingUses");
-        remaining->setHorizontalHeaderLabels({"소모 ID", "작업", "자재", "총 계획 소모", "잔여 소모 (입력)"});
+        remaining->setHorizontalHeaderLabels(
+            {uiText("소모 ID"), uiText("작업"), uiText("자재"), uiText("총 계획 소모"), uiText("잔여 소모 (입력)")});
         remaining->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
         reconcileLayout->addWidget(remaining, 1);
-        confirm = new QPushButton("상태일 재고·잔여 소모 확인 제출");
+        confirm = new QPushButton(uiText("상태일 재고·잔여 소모 확인 제출"));
         confirm->setObjectName("confirmMaterialStock");
         reconcileLayout->addWidget(confirm);
-        tabs->addTab(reconcile, "상태일 재고·잔여 소모 확인");
+        tabs->addTab(reconcile, uiText("상태일 재고·잔여 소모 확인"));
         auto *audit = new QFormLayout;
         layout->addLayout(audit);
         reporter = new QLineEdit;
         reporter->setObjectName("materialActualReporter");
-        audit->addRow("작성자 (필수)", reporter);
+        audit->addRow(uiText("작성자 (필수)"), reporter);
         reason = new QLineEdit;
         reason->setObjectName("materialActualReason");
-        audit->addRow("사유 (필수)", reason);
+        audit->addRow(uiText("사유 (필수)"), reason);
         error = new QLabel;
         error->setWordWrap(true);
         error->setTextFormat(Qt::PlainText);
         error->setObjectName("materialActualError");
         layout->addWidget(error);
         auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-        buttons->button(QDialogButtonBox::Close)->setText("닫기");
+        buttons->button(QDialogButtonBox::Close)->setText(uiText("닫기"));
         layout->addWidget(buttons);
-        auto *reload = buttons->addButton("현재 문서 다시 불러오기", QDialogButtonBox::ActionRole);
+        auto *reload = buttons->addButton(uiText("현재 문서 다시 불러오기"), QDialogButtonBox::ActionRole);
         reload->setObjectName("reloadMaterialActual");
         QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
         QObject::connect(reload, &QPushButton::clicked, &dialog, [this] { load(); });
@@ -228,7 +234,7 @@ struct MaterialActualDialog::Impl {
                                  return;
                              const auto &e = model->entry(i.row());
                              if (e.kind != "receipt" && e.kind != "consume") {
-                                 error->setText("재고·잔여 소모는 확인 탭에서 새로 제출하세요.");
+                                 error->setText(uiText("재고·잔여 소모는 확인 탭에서 새로 제출하세요."));
                                  return;
                              }
                              correction = e;
@@ -255,7 +261,7 @@ struct MaterialActualDialog::Impl {
                 s.entries.push_back(e);
                 document.recordMaterialActuals(std::move(s));
                 load();
-                error->setText("입고·소모 원장을 제출했습니다. 정정은 이전 기록을 보존합니다.");
+                error->setText(uiText("입고·소모 원장을 제출했습니다. 정정은 이전 기록을 보존합니다."));
             } catch (const std::exception &e) {
                 showEditorError(*error, e);
             }
@@ -276,7 +282,7 @@ struct MaterialActualDialog::Impl {
                     if (!stock.remaining || *stock.remaining != e.quantityMilli)
                         throw AppError(Diagnostic{
                             "MATERIAL_ACTUAL_INVALID",
-                            {"확인 재고가 원장 계산 재고와 다릅니다. 개시 재고/실제 거래를 먼저 정정하세요."},
+                            {uiText("확인 재고가 원장 계산 재고와 다릅니다. 개시 재고/실제 거래를 먼저 정정하세요.")},
                             {},
                             "MATERIAL_ACTUAL_INVALID"});
                     s.entries.push_back(e);
@@ -293,8 +299,9 @@ struct MaterialActualDialog::Impl {
                 }
                 document.recordMaterialActuals(std::move(s));
                 load();
-                error->setText("현재 상태일의 재고·잔여 소모를 확인했습니다. 잔여 자동 대기 옵션을 켜고 평준화 비교 후 "
-                               "채택하세요.");
+                error->setText(
+                    uiText("현재 상태일의 재고·잔여 소모를 확인했습니다. 잔여 자동 대기 옵션을 켜고 평준화 비교 후 "
+                           "채택하세요."));
             } catch (const std::exception &e) {
                 showEditorError(*error, e);
             }
@@ -306,7 +313,7 @@ struct MaterialActualDialog::Impl {
             stale = true;
             submit->setEnabled(false);
             confirm->setEnabled(false);
-            error->setText("문서가 변경되었습니다. 현재 문서를 다시 불러온 뒤 검토하세요.");
+            error->setText(uiText("문서가 변경되었습니다. 현재 문서를 다시 불러온 뒤 검토하세요."));
         });
         load();
     }
@@ -329,7 +336,7 @@ struct MaterialActualDialog::Impl {
     }
     void fillReceipts() {
         receipt->clear();
-        receipt->addItem("연결 없음 (계획 입고 잔량은 줄이지 않음)", QString{});
+        receipt->addItem(uiText("연결 없음 (계획 입고 잔량은 줄이지 않음)"), QString{});
         if (source)
             for (const auto &r : source->resourcePlan.receipts)
                 if (q(r.materialId) == material->currentData().toString())
@@ -343,15 +350,15 @@ struct MaterialActualDialog::Impl {
         error->clear();
         if (!source)
             return;
-        basis->setText("상태일: " + q(source->statusAt.value_or("미설정")) + " · revision " +
+        basis->setText(uiText("상태일: ") + q(source->statusAt.value_or(uiText("미설정"))) + " · revision " +
                        QString::number(source->revision) +
-                       "\n실제 거래와 확인은 추가 전용입니다. 수량 정정은 0으로 취소할 수 있습니다. 단위·개시 "
-                       "재고·기준 시각은 거래 기록 후 고정되며 실제 원가를 자동 생성하지 않습니다.");
+                       uiText("\n실제 거래와 확인은 추가 전용입니다. 수량 정정은 0으로 취소할 수 있습니다. 단위·개시 "
+                              "재고·기준 시각은 거래 기록 후 고정되며 실제 원가를 자동 생성하지 않습니다."));
         material->clear();
         for (const auto &m : source->resourcePlan.materials)
             material->addItem(q(m.name + " · " + m.unit + " · " + m.id), q(m.id));
         task->clear();
-        task->addItem("작업 연결 없음", QString{});
+        task->addItem(uiText("작업 연결 없음"), QString{});
         for (const auto &t : source->tasks)
             task->addItem(q(t.name + " · " + t.id), q(t.id));
         fillReceipts();
@@ -383,10 +390,10 @@ struct MaterialActualDialog::Impl {
                 stocks->insertRow(r);
                 put(stocks, r, 0, q(s.materialId));
                 put(stocks, r, 1, q(s.unit));
-                put(stocks, r, 2, s.opening ? quantity(*s.opening) : "미정");
+                put(stocks, r, 2, s.opening ? quantity(*s.opening) : uiText("미정"));
                 put(stocks, r, 3, quantity(s.received));
                 put(stocks, r, 4, quantity(s.consumed));
-                put(stocks, r, 5, s.remaining ? quantity(*s.remaining) : "미정");
+                put(stocks, r, 5, s.remaining ? quantity(*s.remaining) : uiText("미정"));
                 put(stocks, r, 6, s.confirmed ? quantity(*s.remaining) : QString{}, !document.readOnly());
             }
         const bool writable = !document.readOnly() && source->statusAt.has_value();
@@ -394,7 +401,7 @@ struct MaterialActualDialog::Impl {
         confirm->setEnabled(writable && !source->resourcePlan.uses.empty() &&
                             source->resourcePlan.uses.size() <= 10000);
         if (source->resourcePlan.uses.size() > 10000)
-            error->setText("잔여 소모 확인 편집은 10,000행까지 지원합니다. 부분 확인은 제출하지 않습니다.");
+            error->setText(uiText("잔여 소모 확인 편집은 10,000행까지 지원합니다. 부분 확인은 제출하지 않습니다."));
         fresh->setEnabled(writable);
         for (auto *w : {material, type, task, receipt})
             w->setEnabled(writable);
@@ -406,7 +413,7 @@ struct MaterialActualDialog::Impl {
 };
 MaterialActualDialog::MaterialActualDialog(Document &d, QWidget *parent) : QDialog(parent) {
     setObjectName("materialActualDialog");
-    setWindowTitle("실제 자재 입고·소모 원장");
+    setWindowTitle(uiText("실제 자재 입고·소모 원장"));
     resize(1120, 820);
     impl_ = std::make_unique<Impl>(d, *this);
     prepareEditorDialog(*this);

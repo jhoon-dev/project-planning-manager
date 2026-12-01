@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/OutcomeSummary.h"
 #include "ui/TaskInput.h"
 #include "calculation/WorkCalendar.h"
@@ -8,9 +9,10 @@ namespace ppm {
 QTableWidget *outcomeTable(QWidget *parent, const char *name) {
     auto *table = new QTableWidget(0, 6, parent);
     table->setObjectName(name);
-    table->setAccessibleName("완료일·편차·현재 적용 상태 비교");
-    table->setHorizontalHeaderLabels(
-        {"일정", "프로젝트 완료일", "기준선 대비", "조정 전 대비", "적용 / 검증 상태", "자원별 과부하 시간 합계"});
+    table->setAccessibleName(uiText("완료일·편차·현재 적용 상태 비교"));
+    table->setHorizontalHeaderLabels({uiText("일정"), uiText("프로젝트 완료일"), uiText("기준선 대비"),
+                                      uiText("조정 전 대비"), uiText("적용 / 검증 상태"),
+                                      uiText("자원별 과부하 시간 합계")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -45,31 +47,32 @@ QString outcomeDelta(const PlanInput *input, const std::optional<std::string> &f
 }
 QString outcomeLoad(const ResourceLoad &load) {
     if (load.days.empty() && load.status != CalculationStatus::Valid)
-        return "미정 · 유효한 부하 없음";
+        return uiText("미정 · 유효한 부하 없음");
     std::int64_t total = 0;
     bool unknown = false;
     for (const auto &day : load.days) {
         total += day.overloadMinutes;
         unknown |= !day.capacity;
     }
-    return (unknown ? "가용량 미정 · 알려진 구간 " : "") + QString::number(double(total) / 60, 'g', 10) + "h";
+    return (unknown ? uiText("가용량 미정 · 알려진 구간 ") : "") + QString::number(double(total) / 60, 'g', 10) + "h";
 }
 QString outcomeAdoption(const Project &p) {
     const auto &selection = p.remainingLeveling ? p.remainingLeveling : p.planLeveling;
     if (!selection)
-        return "현재 적용: 자원 조정 채택 없음 · 논리 일정";
-    return QString("현재 적용: ") + (p.remainingLeveling ? "잔여 예측" : "계획 (실적 반영 아님)") +
-           " 자원 조정 채택 · " + QString::fromStdString(selection->reason);
+        return uiText("현재 적용: 자원 조정 채택 없음 · 논리 일정");
+    return QString(uiText("현재 적용: ")) +
+           (p.remainingLeveling ? uiText("잔여 예측") : uiText("계획 (실적 반영 아님)")) +
+           uiText(" 자원 조정 채택 · ") + QString::fromStdString(selection->reason);
 }
 QString outcomeCoverage(const Project &p) {
     if (!p.statusAt)
-        return "전체 프로젝트 · 상태일 미설정 · 실적 반영 예측 없음";
+        return uiText("전체 프로젝트 · 상태일 미설정 · 실적 반영 예측 없음");
     std::set<std::string> reported;
     for (const auto &entry : p.progress)
         if (entry.statusAt <= *p.statusAt)
             reported.insert(entry.taskId);
-    return QString(
-               "전체 프로젝트 · 상태일 %1 · 보고 범위 %2/%3 · 미보고는 착수 여부 미확인 (기간 기준: 계획 잔여 가정)")
+    return QString(uiText("전체 프로젝트 · 상태일 %1 · 보고 범위 %2/%3 · 미보고는 착수 여부 미확인 (기간 기준: 계획 "
+                          "잔여 가정)"))
         .arg(QString::fromStdString(*p.statusAt))
         .arg(reported.size())
         .arg(p.tasks.size());
@@ -90,8 +93,9 @@ void outcomeRow(QTableWidget *table, const QString &name, const std::optional<st
                              load};
     for (int column = 0; column < values.size(); ++column) {
         auto *item = new QTableWidgetItem(values[column]);
-        item->setToolTip(values[column] + "\n편차: 선택 기준선 달력 근무시간 (+지연 / −앞당김). 기준선이 없으면 기준선 "
-                                          "대비는 —, 조정 전 대비는 현재 기본 달력을 사용합니다.");
+        item->setToolTip(values[column] +
+                         uiText("\n편차: 선택 기준선 달력 근무시간 (+지연 / −앞당김). 기준선이 없으면 기준선 "
+                                "대비는 —, 조정 전 대비는 현재 기본 달력을 사용합니다."));
         table->setItem(row, column, item);
     }
 }

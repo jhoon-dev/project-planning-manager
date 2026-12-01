@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/EditorUi.h"
@@ -35,47 +36,47 @@ void MainWindow::manageCalendars() {
         return;
     QDialog dialog(this);
     dialog.setObjectName("calendarDialog");
-    dialog.setWindowTitle("작업·자원 달력 등록·편집");
+    dialog.setWindowTitle(uiText("작업·자원 달력 등록·편집"));
     dialog.resize(660, 530);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note =
-        new QLabel("프로젝트 기본 달력은 월–금 09–12 / 13–18과 프로젝트 휴일을 사용합니다.\n사용자 달력은 독립된 근무 "
-                   "요일·시간대·휴일을 사용합니다. 새 정의/수정 후 작업 또는 자원 등록에서 배정하세요.\n야간 근무는 "
-                   "자정을 기준으로 나눈 구간으로 입력합니다. 지연/선행 시간은 후행 달력 근무분입니다.");
+    auto *note = new QLabel(
+        uiText("프로젝트 기본 달력은 월–금 09–12 / 13–18과 프로젝트 휴일을 사용합니다.\n사용자 달력은 독립된 근무 "
+               "요일·시간대·휴일을 사용합니다. 새 정의/수정 후 작업 또는 자원 등록에서 배정하세요.\n야간 근무는 "
+               "자정을 기준으로 나눈 구간으로 입력합니다. 지연/선행 시간은 후행 달력 근무분입니다."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *form = new QFormLayout;
     layout->addLayout(form);
     auto *choice = new QComboBox;
     choice->setObjectName("calendarChoice");
-    form->addRow("달력", choice);
+    form->addRow(uiText("달력"), choice);
     auto *name = new QLineEdit;
     name->setObjectName("calendarName");
-    form->addRow("이름", name);
+    form->addRow(uiText("이름"), name);
     auto *weekdays = new QLineEdit;
     weekdays->setObjectName("calendarWeekdays");
-    form->addRow("근무 요일 (월1~일7)", weekdays);
+    form->addRow(uiText("근무 요일 (월1~일7)"), weekdays);
     auto *periods = new QLineEdit;
     periods->setObjectName("calendarPeriods");
     periods->setPlaceholderText("09:00-12:00,13:00-18:00");
-    form->addRow("시간대 (쉼표 구분)", periods);
+    form->addRow(uiText("시간대 (쉼표 구분)"), periods);
     auto *holidays = new QPlainTextEdit;
     holidays->setObjectName("calendarHolidays");
-    form->addRow("휴일 YYYY-MM-DD (줄 구분)", holidays);
+    form->addRow(uiText("휴일 YYYY-MM-DD (줄 구분)"), holidays);
     auto *error = new QLabel(&dialog);
     error->setObjectName("calendarError");
     error->setWordWrap(true);
     layout->addWidget(error);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    auto *apply = buttons->addButton("등록/변경 적용", QDialogButtonBox::ActionRole);
+    auto *apply = buttons->addButton(uiText("등록/변경 적용"), QDialogButtonBox::ActionRole);
     apply->setObjectName("applyCalendar");
-    auto *remove = buttons->addButton("미배정 달력 삭제", QDialogButtonBox::ActionRole);
+    auto *remove = buttons->addButton(uiText("미배정 달력 삭제"), QDialogButtonBox::ActionRole);
     remove->setObjectName("removeCalendar");
     layout->addWidget(buttons);
     auto populate = [&](const std::string &selected) {
         choice->blockSignals(true);
         choice->clear();
-        choice->addItem("새 달력", QString{});
+        choice->addItem(uiText("새 달력"), QString{});
         for (const auto &c : document_.project()->calendars)
             choice->addItem(q(c.name), q(c.id));
         choice->setCurrentIndex(std::max(0, choice->findData(q(selected))));
@@ -158,7 +159,7 @@ void MainWindow::chooseTaskCalendar() {
     auto it = std::find_if(p.tasks.begin(), p.tasks.end(), [&](const auto &t) { return t.id == selectedTask_; });
     if (it == p.tasks.end())
         return;
-    QStringList labels{"프로젝트 기본 달력"};
+    QStringList labels{uiText("프로젝트 기본 달력")};
     std::vector<std::string> ids{std::string{}};
     int current = 0;
     for (const auto &c : p.calendars) {
@@ -168,7 +169,7 @@ void MainWindow::chooseTaskCalendar() {
             current = int(ids.size() - 1);
     }
     bool ok = false;
-    auto label = QInputDialog::getItem(this, "선택 작업 달력 배정", q(it->name), labels, current, false, &ok);
+    auto label = QInputDialog::getItem(this, uiText("선택 작업 달력 배정"), q(it->name), labels, current, false, &ok);
     if (!ok)
         return;
     try {

@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ExchangeOperation.h"
 #include "domain/CalculationControl.h"
 #include <QCloseEvent>
@@ -17,7 +18,7 @@ public:
     Progress(QWidget *parent, QString label, std::shared_ptr<CalculationControl> control)
         : QDialog(parent), control_(std::move(control)) {
         setObjectName("exchangeOperation");
-        setWindowTitle("파일 교환");
+        setWindowTitle(uiText("파일 교환"));
         setWindowModality(Qt::ApplicationModal);
         auto *layout = new QVBoxLayout(this);
         status_ = new QLabel(std::move(label), this);
@@ -27,24 +28,25 @@ public:
         progress->setObjectName("exchangeProgress");
         progress->setRange(0, 0);
         layout->addWidget(progress);
-        detail_ = new QLabel("준비 중…", this);
+        detail_ = new QLabel(uiText("준비 중…"), this);
         detail_->setObjectName("exchangeProgressText");
         layout->addWidget(detail_);
-        cancel_ = new QPushButton("취소", this);
+        cancel_ = new QPushButton(uiText("취소"), this);
         cancel_->setObjectName("exchangeCancel");
         layout->addWidget(cancel_);
         connect(cancel_, &QPushButton::clicked, this, &Progress::reject);
         connect(&timer_, &QTimer::timeout, this, [this] {
             if (!control_->cancelRequested.load())
-                detail_->setText(
-                    QString("처리·검증 중 · %1 / %2").arg(control_->completed.load()).arg(control_->total.load()));
+                detail_->setText(QString(uiText("처리·검증 중 · %1 / %2"))
+                                     .arg(control_->completed.load())
+                                     .arg(control_->total.load()));
         });
         timer_.start(100);
     }
     void reject() override {
         control_->cancel();
         cancel_->setEnabled(false);
-        detail_->setText("취소 중 · 임시 파일을 정리하고 있습니다…");
+        detail_->setText(uiText("취소 중 · 임시 파일을 정리하고 있습니다…"));
     }
     void finish() {
         timer_.stop();

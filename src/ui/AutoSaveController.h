@@ -1,4 +1,5 @@
 #pragma once
+#include "formatting/QtUiText.h"
 #include "application/Document.h"
 #include "persistence/JsonRecoveryStore.h"
 #include <QObject>
@@ -10,7 +11,7 @@ public:
                        int idleMs = 2000);
     ~AutoSaveController() override;
     QString status() const {
-        return status_ + (cleanupError_.isEmpty() ? QString{} : " · 복구본 정리 실패: " + cleanupError_);
+        return status_ + (cleanupError_.isEmpty() ? QString{} : uiText(" · 복구본 정리 실패: ") + cleanupError_);
     }
     bool busy() const {
         return busy_;

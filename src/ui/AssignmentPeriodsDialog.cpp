@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/AssignmentPeriodsDialog.h"
 #include "ui/EditorUi.h"
 #include "ui/PlannedWorkDialog.h"
@@ -42,7 +43,7 @@ public:
     explicit AssignmentCurveView(QWidget *parent) : QWidget(parent) {
         setObjectName("assignmentCurveView");
         setMinimumHeight(150);
-        setAccessibleName("작업 근무시간에 따른 계획 배정률 곡선");
+        setAccessibleName(uiText("작업 근무시간에 따른 계획 배정률 곡선"));
     }
 
 protected:
@@ -63,7 +64,7 @@ protected:
         p.drawText(QRectF(0, 5, 60, 25), Qt::AlignRight, QString::number(peak) + "%");
         p.drawText(QRectF(0, plot.bottom() - 20, 60, 25), Qt::AlignRight, "0%");
         p.drawText(QRectF(plot.left(), plot.bottom() + 5, plot.width(), 25), Qt::AlignCenter,
-                   QString("작업 시작 이후 0 ~ %1 근무분").arg(duration));
+                   QString(uiText("작업 시작 이후 0 ~ %1 근무분")).arg(duration));
         auto segment = [&](std::int64_t from, std::int64_t to, int rate) {
             to = std::min(to, duration);
             if (from >= to)
@@ -87,14 +88,14 @@ protected:
 AssignmentPeriodsDialog::AssignmentPeriodsDialog(Document &doc, const std::string &taskId, QWidget *parent)
     : QDialog(parent), doc_(doc), source_(doc.snapshot()), session_(doc.sessionGeneration()) {
     setObjectName("assignmentPeriodsDialog");
-    setWindowTitle("기간별 계획 배정 · 자원 곡선");
+    setWindowTitle(uiText("기간별 계획 배정 · 자원 곡선"));
     auto *layout = new QVBoxLayout(this);
-    auto *note =
-        new QLabel("고정 기간·공수·단위 작업 · 100% = 자원 1단위 · 구간은 실행 시작 기준 근무분 [시작, 끝)입니다.\n"
-                   "빈 구간은 기본 배정률, 0%는 수요 없음. 달력·휴일·중단을 제외하며 작업 이동 시 곡선도 이동합니다.\n"
-                   "기간 밖 구간은 보존합니다. 기간 기준 잔여는 뒤쪽 곡선, 공수 기준 잔여는 현재 실행의 0분부터 "
-                   "곡선을 재생하고 보고된 잔여 공수에 정확히 맞춥니다.",
-                   this);
+    auto *note = new QLabel(
+        uiText("고정 기간·공수·단위 작업 · 100% = 자원 1단위 · 구간은 실행 시작 기준 근무분 [시작, 끝)입니다.\n"
+               "빈 구간은 기본 배정률, 0%는 수요 없음. 달력·휴일·중단을 제외하며 작업 이동 시 곡선도 이동합니다.\n"
+               "기간 밖 구간은 보존합니다. 기간 기준 잔여는 뒤쪽 곡선, 공수 기준 잔여는 현재 실행의 0분부터 "
+               "곡선을 재생하고 보고된 잔여 공수에 정확히 맞춥니다."),
+        this);
     note->setWordWrap(true);
     layout->addWidget(note);
     assignment_ = new QComboBox(this);
@@ -119,45 +120,46 @@ AssignmentPeriodsDialog::AssignmentPeriodsDialog(Document &doc, const std::strin
     auto *tools = new QHBoxLayout;
     curve_ = new QComboBox(this);
     curve_->setObjectName("assignmentCurvePreset");
-    curve_->addItems({"균등 (구간 제거)", "앞쪽 집중", "뒤쪽 집중", "중앙 집중"});
+    curve_->addItems({uiText("균등 (구간 제거)"), uiText("앞쪽 집중"), uiText("뒤쪽 집중"), uiText("중앙 집중")});
     tools->addWidget(curve_);
-    preset_ = new QPushButton("곡선 생성", this);
+    preset_ = new QPushButton(uiText("곡선 생성"), this);
     preset_->setObjectName("generateAssignmentCurve");
     tools->addWidget(preset_);
     period_ = new QComboBox(this);
     period_->setObjectName("assignmentPeriodUnit");
-    period_->addItems({"일", "주 (월~일)", "월"});
+    period_->addItems({uiText("일"), uiText("주 (월~일)"), uiText("월")});
     tools->addWidget(period_);
-    generate_ = new QPushButton("기간 행 생성", this);
+    generate_ = new QPushButton(uiText("기간 행 생성"), this);
     generate_->setObjectName("generateAssignmentPeriods");
     tools->addWidget(generate_);
     layout->addLayout(tools);
-    auto *hint = new QLabel("곡선 생성은 현재 초안을 대체합니다. 기간 행 생성은 현재 배정률을 보존해 날짜 경계에서 "
-                            "나눕니다. 혼합률은 별도 행으로 유지됩니다.\n"
-                            "구간을 모두 지우면 균등 배정입니다. 변경 후 ‘문서에 적용’을 눌러야 저장됩니다.",
-                            this);
+    auto *hint =
+        new QLabel(uiText("곡선 생성은 현재 초안을 대체합니다. 기간 행 생성은 현재 배정률을 보존해 날짜 경계에서 "
+                          "나눕니다. 혼합률은 별도 행으로 유지됩니다.\n"
+                          "구간을 모두 지우면 균등 배정입니다. 변경 후 ‘문서에 적용’을 눌러야 저장됩니다."),
+                   this);
     hint->setWordWrap(true);
     layout->addWidget(hint);
     table_ = new QTableWidget(0, 4, this);
     table_->setObjectName("assignmentPeriodsTable");
-    table_->setHorizontalHeaderLabels(
-        {"시작 근무분 (포함)", "끝 근무분 (제외)", "대체 배정률 (%)", "계획 날짜·시간 (작업 달력)"});
+    table_->setHorizontalHeaderLabels({uiText("시작 근무분 (포함)"), uiText("끝 근무분 (제외)"),
+                                       uiText("대체 배정률 (%)"), uiText("계획 날짜·시간 (작업 달력)")});
     table_->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     for (int c = 0; c < 3; ++c)
         table_->horizontalHeader()->setSectionResizeMode(c, QHeaderView::ResizeToContents);
     table_->setSelectionBehavior(QAbstractItemView::SelectRows);
     layout->addWidget(table_, 1);
     auto *rows = new QHBoxLayout;
-    add_ = new QPushButton("구간 추가", this);
+    add_ = new QPushButton(uiText("구간 추가"), this);
     add_->setObjectName("addAssignmentPeriod");
-    remove_ = new QPushButton("선택 구간 삭제", this);
+    remove_ = new QPushButton(uiText("선택 구간 삭제"), this);
     remove_->setObjectName("removeAssignmentPeriod");
-    reset_ = new QPushButton("저장된 값 불러오기", this);
+    reset_ = new QPushButton(uiText("저장된 값 불러오기"), this);
     reset_->setObjectName("resetAssignmentPeriods");
     rows->addWidget(add_);
     rows->addWidget(remove_);
     rows->addWidget(reset_);
-    work_ = new QPushButton("계획 공수로 배정률 생성…", this);
+    work_ = new QPushButton(uiText("계획 공수로 배정률 생성…"), this);
     work_->setObjectName("editPlannedWork");
     rows->addWidget(work_);
     layout->addLayout(rows);
@@ -173,9 +175,9 @@ AssignmentPeriodsDialog::AssignmentPeriodsDialog(Document &doc, const std::strin
     message_->setTextFormat(Qt::PlainText);
     layout->addWidget(message_);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
-    apply_ = buttons->addButton("문서에 적용", QDialogButtonBox::ActionRole);
+    apply_ = buttons->addButton(uiText("문서에 적용"), QDialogButtonBox::ActionRole);
     apply_->setObjectName("applyAssignmentPeriods");
-    cancel_ = buttons->addButton("적용 계산 취소", QDialogButtonBox::ActionRole);
+    cancel_ = buttons->addButton(uiText("적용 계산 취소"), QDialogButtonBox::ActionRole);
     cancel_->setObjectName("cancelAssignmentPeriods");
     layout->addWidget(buttons);
     timer_ = new QTimer(this);
@@ -200,7 +202,7 @@ AssignmentPeriodsDialog::AssignmentPeriodsDialog(Document &doc, const std::strin
         try {
             auto values = read();
             if (values.size() >= 1024)
-                throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID, {"구간 수 초과"});
+                throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID, {uiText("구간 수 초과")});
             const auto from = values.empty() ? 0 : values.back().toMinute;
             values.push_back({from, from + 1, selected()->units});
             fill(values);
@@ -226,7 +228,7 @@ AssignmentPeriodsDialog::AssignmentPeriodsDialog(Document &doc, const std::strin
             return;
         if (control_)
             control_->cancel();
-        message_->setText("문서가 변경되었습니다. 창을 다시 열어 최신 값으로 편집하세요.");
+        message_->setText(uiText("문서가 변경되었습니다. 창을 다시 열어 최신 값으로 편집하세요."));
         controls();
     });
     for (int i = 0; i < assignment_->count(); ++i)
@@ -278,7 +280,7 @@ void AssignmentPeriodsDialog::controls() {
         b->setEnabled(editable);
     preset_->setEnabled(editable && previewDuration_ > 0);
     work_->setEnabled(editable && t->taskType == TaskType::FixedDuration);
-    work_->setToolTip("고정 공수·단위는 작업의 기간/공수 입력과 곡선 편집으로 역산합니다.");
+    work_->setToolTip(uiText("고정 공수·단위는 작업의 기간/공수 입력과 곡선 편집으로 역산합니다."));
     generate_->setEnabled(editable && dates_.has_value() && previewDuration_ > 0);
     table_->setEditTriggers(editable ? QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed
                                      : QAbstractItemView::NoEditTriggers);
@@ -293,13 +295,14 @@ void AssignmentPeriodsDialog::load() {
     message_->clear();
     const auto *a = selected();
     const auto *t = task();
-    basis_->setText(!a ? "자원 배정이 없습니다. 먼저 작업에 자원을 배정하세요."
-                       : QString("기본 %1% · 입력 기간 %2 근무분 · 배정당 최대 1,024개 구간 · %3")
-                             .arg(a->units)
-                             .arg(t->durationMinutes.value_or(0))
-                             .arg(doc_.readOnly()
-                                      ? "읽기 전용"
-                                      : "고정 공수는 공수 유지 · 고정 단위의 곡선 수정은 공수 유지 후 완료일 역산"));
+    basis_->setText(
+        !a ? uiText("자원 배정이 없습니다. 먼저 작업에 자원을 배정하세요.")
+           : QString(uiText("기본 %1% · 입력 기간 %2 근무분 · 배정당 최대 1,024개 구간 · %3"))
+                 .arg(a->units)
+                 .arg(t->durationMinutes.value_or(0))
+                 .arg(doc_.readOnly()
+                          ? uiText("읽기 전용")
+                          : uiText("고정 공수는 공수 유지 · 고정 단위의 곡선 수정은 공수 유지 후 완료일 역산")));
     fill(a ? a->periods : std::vector<AssignmentPeriod>{});
     controls();
 }
@@ -311,7 +314,7 @@ void AssignmentPeriodsDialog::fill(const std::vector<AssignmentPeriod> &values) 
         const QStringList cells{QString::number(v.fromMinute), QString::number(v.toMinute), QString::number(v.units)};
         for (int c = 0; c < 3; ++c)
             table_->setItem(i, c, new QTableWidgetItem(cells[c]));
-        auto *label = new QTableWidgetItem("계산 중…");
+        auto *label = new QTableWidgetItem(uiText("계산 중…"));
         label->setFlags(label->flags() & ~Qt::ItemIsEditable);
         table_->setItem(i, 3, label);
     }
@@ -327,11 +330,12 @@ std::vector<AssignmentPeriod> AssignmentPeriodsDialog::read() const {
             n[c] = table_->item(row, c) ? table_->item(row, c)->text().trimmed().toLongLong(&ok) : -1;
             if (!ok)
                 throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID,
-                               {"행 " + std::to_string(row + 1) + ": 정수를 입력하세요."});
+                               {uiText("행 ") + std::to_string(row + 1) + uiText(": 정수를 입력하세요.")});
         }
         if (n[0] < end || n[1] <= n[0] || n[1] > 5000000 || n[2] < 0 || n[2] > 100000)
-            throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID,
-                           {"행 " + std::to_string(row + 1) + ": 정렬·비중복 구간과 배정률 범위를 확인하세요."});
+            throw AppError(
+                ErrorCode::ASSIGNMENT_PERIOD_INVALID,
+                {uiText("행 ") + std::to_string(row + 1) + uiText(": 정렬·비중복 구간과 배정률 범위를 확인하세요.")});
         values.push_back({n[0], n[1], int(n[2])});
         end = n[1];
     }
@@ -353,7 +357,7 @@ void AssignmentPeriodsDialog::changed() {
         view_->duration = previewDuration_;
         view_->units = selected() ? selected()->units : 100;
         view_->update();
-        preview_->setText("달력을 반영한 계획 공수 계산 중…");
+        preview_->setText(uiText("달력을 반영한 계획 공수 계산 중…"));
         timer_->start();
     } catch (const std::exception &e) {
         timer_->stop();
@@ -406,15 +410,16 @@ void AssignmentPeriodsDialog::preview() {
         if (!result.error.isEmpty())
             preview_->setText(result.error);
         else
-            preview_->setText(QString("계획 %1 → %2 · 계산 기간 %5 근무분 · 자원 달력 반영 공수 %3 h%4\n곡선 면적은 "
-                                      "작업 달력 기준이며 자원 "
-                                      "비근무시간은 공수에서 제외됩니다. 실제공수 보고와는 별개입니다.")
-                                  .arg(q(dates_->start), q(dates_->finish))
-                                  .arg(double(result.work) / 6000., 0, 'f', 4)
-                                  .arg(result.remaining
-                                           ? QString(" · 잔여 %1 h").arg(double(*result.remaining) / 6000., 0, 'f', 4)
-                                           : QString{})
-                                  .arg(result.duration));
+            preview_->setText(
+                QString(uiText("계획 %1 → %2 · 계산 기간 %5 근무분 · 자원 달력 반영 공수 %3 h%4\n곡선 면적은 "
+                               "작업 달력 기준이며 자원 "
+                               "비근무시간은 공수에서 제외됩니다. 실제공수 보고와는 별개입니다."))
+                    .arg(q(dates_->start), q(dates_->finish))
+                    .arg(double(result.work) / 6000., 0, 'f', 4)
+                    .arg(result.remaining
+                             ? QString(uiText(" · 잔여 %1 h")).arg(double(*result.remaining) / 6000., 0, 'f', 4)
+                             : QString{})
+                    .arg(result.duration));
         controls();
     });
     watcher->setFuture(QtConcurrent::run([source, profile, values, control = previewControl_] {
@@ -439,12 +444,12 @@ void AssignmentPeriodsDialog::preview() {
             const auto origin = model.calendar().offset(out.dates->start);
             for (const auto &v : values) {
                 if (v.fromMinute >= out.duration)
-                    out.labels.push_back("현재 기간 밖 · 보존됨");
+                    out.labels.push_back(uiText("현재 기간 밖 · 보존됨"));
                 else
                     out.labels.push_back(
                         q(model.calendar().boundary(origin + v.fromMinute, false)) + " → " +
                         q(model.calendar().boundary(origin + std::min(v.toMinute, out.duration), true)) +
-                        (v.toMinute > out.duration ? " · 끝부분 기간 밖" : ""));
+                        (v.toMinute > out.duration ? uiText(" · 끝부분 기간 밖") : ""));
             }
             for (const auto &s : model.spans(*out.dates))
                 if (s.resourceId == profile.resourceId)
@@ -462,7 +467,7 @@ void AssignmentPeriodsDialog::preview() {
                 }
             }
         } catch (const CalculationCancelled &) {
-            out.error = "미리보기 계산을 취소했습니다.";
+            out.error = uiText("미리보기 계산을 취소했습니다.");
         } catch (const std::exception &e) {
             out.error = qErrorText(e);
         }
@@ -507,9 +512,11 @@ void AssignmentPeriodsDialog::generate() {
                 result.push_back({*it, *next, units});
         }
         if (result.size() > 1024)
-            throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID, {"구간 수 초과. 주 또는 월 단위를 선택하세요."});
+            throw AppError(ErrorCode::ASSIGNMENT_PERIOD_INVALID,
+                           {uiText("구간 수 초과. 주 또는 월 단위를 선택하세요.")});
         fill(result);
-        message_->setText("현재 배정률을 보존해 날짜 경계로 나눴습니다. 근무분 구간의 배정률을 수정한 후 적용하세요.");
+        message_->setText(
+            uiText("현재 배정률을 보존해 날짜 경계로 나눴습니다. 근무분 구간의 배정률을 수정한 후 적용하세요."));
     } catch (const std::exception &e) {
         showEditorError(*message_, e);
     }
@@ -523,7 +530,7 @@ void AssignmentPeriodsDialog::submit() {
         control_ = std::make_shared<CalculationControl>();
         busy_ = true;
         controls();
-        message_->setText("기간별 배정 검증·적용 준비 중…");
+        message_->setText(uiText("기간별 배정 검증·적용 준비 중…"));
         auto *watcher = new QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>(this);
         connect(watcher, &QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>::finished, this, [this, watcher] {
             auto result = watcher->result();
@@ -535,13 +542,13 @@ void AssignmentPeriodsDialog::submit() {
             if (state == EditState::Applied || state == EditState::NoChange) {
                 source_ = doc_.snapshot();
                 load();
-                message_->setText("문서에 반영했습니다. 파일 저장으로 보존하세요.");
+                message_->setText(uiText("문서에 반영했습니다. 파일 저장으로 보존하세요."));
             } else if (result->failure())
                 showEditorError(*message_, AppError(*result->failure()));
             else
                 message_->setText(state == EditState::Cancelled
-                                      ? "적용을 취소했습니다."
-                                      : "문서가 변경되어 적용하지 않았습니다. 창을 다시 열어 주세요.");
+                                      ? uiText("적용을 취소했습니다.")
+                                      : uiText("문서가 변경되어 적용하지 않았습니다. 창을 다시 열어 주세요."));
             controls();
         });
         watcher->setFuture(QtConcurrent::run([request = std::move(request), control = control_]() mutable {

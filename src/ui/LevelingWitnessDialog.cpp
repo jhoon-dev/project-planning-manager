@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/LevelingWitnessDialog.h"
 #include <QAbstractTableModel>
 #include <QCheckBox>
@@ -46,7 +47,7 @@ public:
         if (p.documentId != result.documentId || p.revision != result.inputRevision ||
             result.status != CalculationStatus::Valid || !result.resourceLeveled || !result.levelingFloatCalculated ||
             !result.levelingWitnesses || result.levelingWitnesses->tasks.empty()) {
-            error_ = "같은 입력의 검증된 재배치 증인이 없습니다. 평준화 비교를 다시 계산하세요.";
+            error_ = uiText("같은 입력의 검증된 재배치 증인이 없습니다. 평준화 비교를 다시 계산하세요.");
             return;
         }
         std::unordered_map<std::string, const TaskSchedule *> schedules;
@@ -55,7 +56,7 @@ public:
         for (const auto &task : p.tasks) {
             const auto it = schedules.find(task.id);
             if (it == schedules.end()) {
-                error_ = "원본 작업과 계산 결과가 일치하지 않습니다.";
+                error_ = uiText("원본 작업과 계산 결과가 일치하지 않습니다.");
                 rows_.clear();
                 positions_.clear();
                 return;
@@ -82,8 +83,9 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override {
         if (role != Qt::DisplayRole || orientation != Qt::Horizontal)
             return {};
-        const QStringList columns{"작업",      "현재 잔여 시작",  "현재 완료",       "증인 잔여 시작",
-                                  "증인 완료", "실제 시작(고정)", "실제 완료(고정)", "변경"};
+        const QStringList columns{
+            uiText("작업"),      uiText("현재 잔여 시작"),  uiText("현재 완료"),       uiText("증인 잔여 시작"),
+            uiText("증인 완료"), uiText("실제 시작(고정)"), uiText("실제 완료(고정)"), uiText("변경")};
         return section >= 0 && section < columns.size() ? QVariant(columns[section]) : QVariant{};
     }
     QVariant data(const QModelIndex &index, int role) const override {
@@ -96,7 +98,7 @@ public:
         if (role == Qt::UserRole)
             return qs(id);
         if (role == Qt::ToolTipRole)
-            return qs(id) + (changed(row) ? "\n검증된 재배치 날짜" : "\n현재 날짜 유지");
+            return qs(id) + (changed(row) ? uiText("\n검증된 재배치 날짜") : uiText("\n현재 날짜 유지"));
         if (role == Qt::BackgroundRole && (id == focus_ || changed(row)))
             return QColor(id == focus_ ? "#e4f2ff" : "#fff3cc");
         if (role == Qt::ForegroundRole && (id == focus_ || changed(row)))
@@ -119,10 +121,10 @@ public:
         case 6:
             return row.actualFinish ? qs(*row.actualFinish) : QString("—");
         case 7:
-            return QString(row.completed  ? "완료 실적"
-                           : id == focus_ ? (changed(row) ? "선택 작업 · 이동" : "선택 작업 · 유지")
-                           : changed(row) ? "함께 이동"
-                                          : "현재 유지");
+            return QString(row.completed ? uiText("완료 실적")
+                           : id == focus_ ? (changed(row) ? uiText("선택 작업 · 이동") : uiText("선택 작업 · 유지"))
+                           : changed(row) ? uiText("함께 이동")
+                                          : uiText("현재 유지"));
         }
         return {};
     }
@@ -151,7 +153,7 @@ public:
                   : std::vector<LevelingFloatWitness>::const_iterator{};
         if (!proof || found == proof->end() || !positions_.contains(id)) {
             endResetModel();
-            return error_.isEmpty() ? "선택 작업의 검증된 재배치 증인이 없습니다." : error_;
+            return error_.isEmpty() ? uiText("선택 작업의 검증된 재배치 증인이 없습니다.") : error_;
         }
         for (const auto &r : found->dates) {
             if (!positions_.contains(r.taskId) || proposed_.contains(r.taskId) || !validStamp(r.start) ||
@@ -160,21 +162,21 @@ public:
                  (!validStamp(*r.remainingStart) || *r.remainingStart < r.start || *r.remainingStart > r.finish))) {
                 proposed_.clear();
                 endResetModel();
-                return "재배치 증인 날짜를 표시할 수 없습니다.";
+                return uiText("재배치 증인 날짜를 표시할 수 없습니다.");
             }
             const auto &row = rows_[positions_.at(r.taskId)];
             if ((row.actualStart && r.start != *row.actualStart) ||
                 (row.actualFinish && r.finish != *row.actualFinish)) {
                 proposed_.clear();
                 endResetModel();
-                return "재배치 증인이 고정 실적과 일치하지 않습니다.";
+                return uiText("재배치 증인이 고정 실적과 일치하지 않습니다.");
             }
             proposed_.emplace(r.taskId, &r);
         }
         if (!proposed_.contains(id)) {
             proposed_.clear();
             endResetModel();
-            return "선택 작업의 증인 날짜가 없습니다.";
+            return uiText("선택 작업의 증인 날짜가 없습니다.");
         }
         int peers = 0;
         for (std::size_t i = 0; i < rows_.size(); ++i) {
@@ -185,9 +187,9 @@ public:
                 visible_.push_back(i);
         }
         const auto &row = rows_[positions_.at(id)];
-        const auto message = row.name + " · 총여유 " + QString::number(double(row.total) / 60, 'g', 10) +
-                             "h / 자유여유 " + QString::number(double(row.free) / 60, 'g', 10) + "h · 함께 이동 " +
-                             QString::number(peers) + "작업";
+        const auto message = row.name + uiText(" · 총여유 ") + QString::number(double(row.total) / 60, 'g', 10) +
+                             uiText("h / 자유여유 ") + QString::number(double(row.free) / 60, 'g', 10) +
+                             uiText("h · 함께 이동 ") + QString::number(peers) + uiText("작업");
         endResetModel();
         return message;
     }
@@ -196,14 +198,14 @@ LevelingWitnessDialog::LevelingWitnessDialog(const Project &p, const ScheduleRes
                                              const QString &scenario, QWidget *parent)
     : QDialog(parent) {
     setObjectName("levelingWitnessDialog");
-    setWindowTitle("평준화 총여유 근거 · " + scenario);
+    setWindowTitle(uiText("평준화 총여유 근거 · ") + scenario);
     resize(1280, 650);
     setMinimumSize(780, 420);
     auto *layout = new QVBoxLayout(this);
-    auto *source =
-        new QLabel(scenario + " · " + qs(p.name) + " · 원본 rev " + QString::number(p.revision) +
-                       (result.isForecast && p.statusAt ? " · 잔여 예측 / 상태일 " + qs(*p.statusAt) : " · 계획"),
-                   this);
+    auto *source = new QLabel(
+        scenario + " · " + qs(p.name) + uiText(" · 원본 rev ") + QString::number(p.revision) +
+            (result.isForecast && p.statusAt ? uiText(" · 잔여 예측 / 상태일 ") + qs(*p.statusAt) : uiText(" · 계획")),
+        this);
     source->setObjectName("witnessSource");
     source->setTextFormat(Qt::PlainText);
     source->setWordWrap(true);
@@ -212,11 +214,11 @@ LevelingWitnessDialog::LevelingWitnessDialog(const Project &p, const ScheduleRes
     auto *controls = new QHBoxLayout;
     tasks_ = new QComboBox(this);
     tasks_->setObjectName("witnessTask");
-    tasks_->setToolTip("검증된 총여유 재배치 증인이 있는 작업 목록입니다.");
-    changedOnly_ = new QCheckBox("선택 작업과 이동한 작업만", this);
+    tasks_->setToolTip(uiText("검증된 총여유 재배치 증인이 있는 작업 목록입니다."));
+    changedOnly_ = new QCheckBox(uiText("선택 작업과 이동한 작업만"), this);
     changedOnly_->setObjectName("witnessChangedOnly");
     changedOnly_->setChecked(true);
-    controls->addWidget(new QLabel("총여유를 확인할 작업", this));
+    controls->addWidget(new QLabel(uiText("총여유를 확인할 작업"), this));
     controls->addWidget(tasks_, 1);
     controls->addWidget(changedOnly_);
     layout->addLayout(controls);
@@ -240,23 +242,24 @@ LevelingWitnessDialog::LevelingWitnessDialog(const Project &p, const ScheduleRes
         table_->setColumnWidth(c, 148);
     table_->setColumnWidth(7, 145);
     layout->addWidget(table_, 1);
-    auto *note = new QLabel("총여유의 검증된 배치입니다. 자유여유는 다른 작업 날짜를 현재대로 고정한 수치입니다.\n"
-                            "구간 재생성을 허용하며 교차 작업의 최종 자원 반환 순서를 유지합니다. 표시하지 않은 작업은 "
-                            "현재 날짜 그대로입니다.\n"
-                            "각 작업의 증인은 서로 다른 배치일 수 있습니다. 다른 작업의 최후 날짜를 합쳐 적용하지 "
-                            "마세요. 이 창은 원본 일정을 변경하지 않습니다.",
-                            this);
+    auto *note =
+        new QLabel(uiText("총여유의 검증된 배치입니다. 자유여유는 다른 작업 날짜를 현재대로 고정한 수치입니다.\n"
+                          "구간 재생성을 허용하며 교차 작업의 최종 자원 반환 순서를 유지합니다. 표시하지 않은 작업은 "
+                          "현재 날짜 그대로입니다.\n"
+                          "각 작업의 증인은 서로 다른 배치일 수 있습니다. 다른 작업의 최후 날짜를 합쳐 적용하지 "
+                          "마세요. 이 창은 원본 일정을 변경하지 않습니다."),
+                   this);
     note->setTextFormat(Qt::PlainText);
     note->setObjectName("witnessPolicy");
     if (result.calculationPolicy.ends_with("resource-material-float-v1"))
         note->setText(
             note->text() +
-            "\n자재 입고 시각·재고·소모도 검산한 배치입니다. 잔여 예측은 확인 재고와 잔여 소모를 사용합니다.");
+            uiText("\n자재 입고 시각·재고·소모도 검산한 배치입니다. 잔여 예측은 확인 재고와 잔여 소모를 사용합니다."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *bottom = new QHBoxLayout;
     bottom->addStretch();
-    auto *close = new QPushButton("닫기", this);
+    auto *close = new QPushButton(uiText("닫기"), this);
     close->setObjectName("closeWitness");
     bottom->addWidget(close);
     layout->addLayout(bottom);

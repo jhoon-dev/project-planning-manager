@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/AsyncEditController.h"
 #include <QFutureWatcher>
@@ -73,8 +74,8 @@ void AsyncEditController::invalidate(EditState reason) {
         pending_.reset();
         QPointer<AsyncEditController> guard(this);
         if (callback)
-            callback(reason, reason == EditState::Stale ? "문서가 변경되어 대기 편집을 취소했습니다."
-                                                        : "편집 계산을 취소했습니다.");
+            callback(reason, reason == EditState::Stale ? uiText("문서가 변경되어 대기 편집을 취소했습니다.")
+                                                        : uiText("편집 계산을 취소했습니다."));
         if (!guard)
             return;
     }
@@ -144,9 +145,9 @@ void AsyncEditController::start(Pending pending) {
                 if (!guard)
                     return;
                 if (state == EditState::Cancelled)
-                    message = "편집 계산을 취소했습니다. 입력은 변경하지 않았습니다.";
+                    message = uiText("편집 계산을 취소했습니다. 입력은 변경하지 않았습니다.");
                 if (state == EditState::Stale)
-                    message = "문서가 변경되어 오래된 편집 결과를 반영하지 않았습니다.";
+                    message = uiText("문서가 변경되어 오래된 편집 결과를 반영하지 않았습니다.");
                 busy_ = false;
                 activeDurationTaskId_.reset();
                 control_.reset();

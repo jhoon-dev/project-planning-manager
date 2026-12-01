@@ -129,6 +129,7 @@ def manifest(config, package_version, probe=False):
                                                 'MaxVersionTested': '10.0.26100.0'})
     resources = element(root, 'Resources')
     element(resources, 'Resource', {'Language': 'ko-KR'})
+    element(resources, 'Resource', {'Language': 'en-US'})
     applications = element(root, 'Applications')
     # Store packages have one application; the test probe is development-only.
     entries = [('PPM', 'PPM.exe', False)]

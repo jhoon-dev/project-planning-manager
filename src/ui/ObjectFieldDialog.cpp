@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ClassificationDialogs.h"
 #include "ui/EditorUi.h"
 #include "domain/Classification.h"
@@ -61,7 +62,8 @@ public:
             return {};
         if (orientation == Qt::Vertical)
             return section + 1;
-        return QStringList{"프로젝트/자원/배정", "안정 ID", "선택 필드의 현재 값"}.value(section);
+        return QStringList{uiText("프로젝트/자원/배정"), uiText("안정 ID"), uiText("선택 필드의 현재 값")}.value(
+            section);
     }
     const std::vector<TaskAttribute> &values(int row) const {
         return scope == FieldScope::Project      ? source->projectAttributes
@@ -104,9 +106,9 @@ public:
         const auto value = attributeValue(values(index.row()), key);
         if (scope == FieldScope::Assignment && role == Qt::ToolTipRole)
             return q(rollDown->origin(source->assignments.at(std::size_t(index.row())), key)) + "\n" +
-                   (value ? q(attributeText(*source, key, *value, scope)) : QString("미설정"));
+                   (value ? q(attributeText(*source, key, *value, scope)) : QString(uiText("미설정")));
         if (!value)
-            return QStringLiteral("미설정");
+            return uiText("미설정");
         const auto *field = customField(*source, key, scope);
         return q(attributeText(*source, key, *value, scope)) +
                (field && !field->unit.empty() ? " " + q(field->unit) : "");
@@ -146,15 +148,16 @@ public:
         setObjectName(scope == FieldScope::Project      ? "projectAttributesDialog"
                       : scope == FieldScope::Assignment ? "assignmentAttributesDialog"
                                                         : "resourceAttributesDialog");
-        setWindowTitle(scope == FieldScope::Project      ? "프로젝트 사용자 필드 값"
-                       : scope == FieldScope::Assignment ? "배정 사용자 필드 값"
-                                                         : "자원 사용자 필드 값");
+        setWindowTitle(scope == FieldScope::Project      ? uiText("프로젝트 사용자 필드 값")
+                       : scope == FieldScope::Assignment ? uiText("배정 사용자 필드 값")
+                                                         : uiText("자원 사용자 필드 값"));
         auto *layout = new QVBoxLayout(this);
         auto *note = new QLabel(
-            scope == FieldScope::Project ? "프로젝트 전체의 사용자 필드 값입니다."
+            scope == FieldScope::Project ? uiText("프로젝트 전체의 사용자 필드 값입니다.")
             : scope == FieldScope::Assignment
-                ? "작업/자원 배정을 선택해 값을 적용합니다. Ctrl/Shift 또는 Ctrl+A로 여러 배정을 선택할 수 있습니다."
-                : "자원을 선택해 적용합니다. Ctrl/Shift로 여러 자원, Ctrl+A로 전체 자원을 선택할 수 있습니다.",
+                ? uiText("작업/자원 배정을 선택해 값을 적용합니다. Ctrl/Shift 또는 Ctrl+A로 여러 배정을 선택할 수 "
+                         "있습니다.")
+                : uiText("자원을 선택해 적용합니다. Ctrl/Shift로 여러 자원, Ctrl+A로 전체 자원을 선택할 수 있습니다."),
             this);
         note->setWordWrap(true);
         layout->addWidget(note);
@@ -203,12 +206,12 @@ public:
         layout->addWidget(message_);
         buttons_ = new QDialogButtonBox(QDialogButtonBox::Apply | QDialogButtonBox::Close, this);
         apply_ = buttons_->button(QDialogButtonBox::Apply);
-        apply_->setText("적용");
-        buttons_->button(QDialogButtonBox::Close)->setText("닫기");
+        apply_->setText(uiText("적용"));
+        buttons_->button(QDialogButtonBox::Close)->setText(uiText("닫기"));
         apply_->setObjectName("applyObjectField");
-        clear_ = buttons_->addButton("값 제거", QDialogButtonBox::ActionRole);
+        clear_ = buttons_->addButton(uiText("값 제거"), QDialogButtonBox::ActionRole);
         clear_->setObjectName("clearObjectField");
-        cancel_ = buttons_->addButton("적용 준비 취소", QDialogButtonBox::ActionRole);
+        cancel_ = buttons_->addButton(uiText("적용 준비 취소"), QDialogButtonBox::ActionRole);
         cancel_->setObjectName("cancelObjectField");
         layout->addWidget(buttons_);
         connect(buttons_, &QDialogButtonBox::rejected, this, &QDialog::reject);
@@ -226,7 +229,8 @@ public:
             if (!committing_ && !current()) {
                 if (control_)
                     control_->cancel();
-                message_->setText("문서가 변경되었습니다. 이 창은 이전 값의 조회만 제공합니다. 창을 다시 열어 주세요.");
+                message_->setText(
+                    uiText("문서가 변경되었습니다. 이 창은 이전 값의 조회만 제공합니다. 창을 다시 열어 주세요."));
                 controls();
             }
         });
@@ -278,16 +282,16 @@ private:
         model_->changed();
         const auto *rollSource =
             scope_ == FieldScope::Assignment && model_->rollDown ? model_->rollDown->source(model_->key) : nullptr;
-        clear_->setText(rollSource ? "원본 값 사용" : "값 제거");
+        clear_->setText(rollSource ? uiText("원본 값 사용") : uiText("값 제거"));
         const auto *field = customField(*model_->source, model_->key, scope_);
         if (!field) {
-            description_->setText("먼저 해당 범위의 사용자 필드를 정의하세요.");
+            description_->setText(uiText("먼저 해당 범위의 사용자 필드를 정의하세요."));
             controls();
             return;
         }
         if (calculatedField(*field)) {
-            description_->setText("계산식 · " + q(field->expression) +
-                                  "\n계산 결과는 읽기 전용입니다. 미설정/오류는 0과 다릅니다.");
+            description_->setText(uiText("계산식 · ") + q(field->expression) +
+                                  uiText("\n계산 결과는 읽기 전용입니다. 미설정/오류는 0과 다릅니다."));
             text_->clear();
             line_->clear();
             editor_->setCurrentIndex(1);
@@ -306,45 +310,51 @@ private:
                 mixed = true;
         }
         const auto typeName =
-            QStringList{"텍스트", "숫자", "날짜/일시", "목록", "참/거짓", "금액", "기간", "시작 일시", "종료 일시"}.at(
-                int(field->type));
+            QStringList{uiText("텍스트"), uiText("숫자"), uiText("날짜/일시"), uiText("목록"),     uiText("참/거짓"),
+                        uiText("금액"),   uiText("기간"), uiText("시작 일시"), uiText("종료 일시")}
+                .at(int(field->type));
         const auto hint =
-            field->type == CustomFieldType::Text ? "빈 문자열과 미설정은 다릅니다."
-            : field->type == CustomFieldType::Number ? "소수 6자리까지 입력합니다. 숫자 0과 미설정은 다릅니다."
-            : field->type == CustomFieldType::Cost ? "프로젝트 통화의 금액을 입력하세요. 음수·0·미설정을 구분합니다."
-            : field->type == CustomFieldType::Duration ? "분 단위입니다. 예: 90 m, 경과 90 em, 추정 90 m?"
-            : field->type == CustomFieldType::Flag     ? "예/아니요와 미설정은 다릅니다."
-            : field->type == CustomFieldType::Date ? "날짜 또는 일시를 입력하세요: YYYY-MM-DD / YYYY-MM-DDTHH:MM:SS"
+            field->type == CustomFieldType::Text ? uiText("빈 문자열과 미설정은 다릅니다.")
+            : field->type == CustomFieldType::Number ? uiText("소수 6자리까지 입력합니다. 숫자 0과 미설정은 다릅니다.")
+            : field->type == CustomFieldType::Cost
+                ? uiText("프로젝트 통화의 금액을 입력하세요. 음수·0·미설정을 구분합니다.")
+            : field->type == CustomFieldType::Duration ? uiText("분 단위입니다. 예: 90 m, 경과 90 em, 추정 90 m?")
+            : field->type == CustomFieldType::Flag ? uiText("예/아니요와 미설정은 다릅니다.")
+            : field->type == CustomFieldType::Date
+                ? uiText("날짜 또는 일시를 입력하세요: YYYY-MM-DD / YYYY-MM-DDTHH:MM:SS")
             : dateTimeCustomField(field->type)
-                ? "시간대 없는 일시: YYYY-MM-DDTHH:MM:SS[.소수6자리]. 실제 일정 제약으로 자동 채택하지 않습니다."
-            : multipleChoice(*field) ? "Ctrl/Shift로 목록의 여러 항목을 선택하세요."
-                                     : "목록에서 값을 선택하세요.";
-        description_->setText(QString("선택 %1개 · %2 %3\n%4 미설정은 ‘값 제거’를 사용하세요.")
+                ? uiText(
+                      "시간대 없는 일시: YYYY-MM-DDTHH:MM:SS[.소수6자리]. 실제 일정 제약으로 자동 채택하지 않습니다.")
+            : multipleChoice(*field) ? uiText("Ctrl/Shift로 목록의 여러 항목을 선택하세요.")
+                                     : uiText("목록에서 값을 선택하세요.");
+        description_->setText(QString(uiText("선택 %1개 · %2 %3\n%4 미설정은 ‘값 제거’를 사용하세요."))
                                   .arg(rows.size())
                                   .arg(typeName, q(attributeUnit(*model_->source, model_->key, scope_)), hint));
         if (rollSource) {
             QString origins;
             if (rows.size() == 1)
-                origins = "현재 출처: " +
+                origins = uiText("현재 출처: ") +
                           q(model_->rollDown->origin(model_->source->assignments.at(std::size_t(rows.front().row())),
                                                      model_->key)) +
                           " · ";
             description_->setText(
-                description_->text().replace(" 미설정은 ‘값 제거’를 사용하세요.", "") + "\n" + origins +
-                "직접 입력이 우선합니다. ‘원본 값 사용’은 직접 값/명시 미설정을 지우고 roll-down으로 복원합니다.");
+                description_->text().replace(uiText(" 미설정은 ‘값 제거’를 사용하세요."), "") + "\n" + origins +
+                uiText(
+                    "직접 입력이 우선합니다. ‘원본 값 사용’은 직접 값/명시 미설정을 지우고 roll-down으로 복원합니다."));
         }
         editor_->setMaximumHeight(multipleChoice(*field)                 ? 150
                                   : field->type == CustomFieldType::Text ? 100
                                                                          : std::max(32, fontMetrics().height() + 16));
         text_->setPlainText(common && !mixed ? q(*common) : "");
-        text_->setPlaceholderText(mixed ? "여러 값 · 새 값을 입력하세요" : "텍스트 (빈 문자열 입력 가능)");
+        text_->setPlaceholderText(mixed ? uiText("여러 값 · 새 값을 입력하세요")
+                                        : uiText("텍스트 (빈 문자열 입력 가능)"));
         line_->setText(common && !mixed ? q(*common) : "");
-        line_->setPlaceholderText(mixed                                  ? "여러 값 · 새 값을 입력하세요"
+        line_->setPlaceholderText(mixed ? uiText("여러 값 · 새 값을 입력하세요")
                                   : field->type == CustomFieldType::Date ? "YYYY-MM-DD / YYYY-MM-DDTHH:MM:SS"
                                   : dateTimeCustomField(field->type)     ? "YYYY-MM-DDTHH:MM:SS"
-                                  : field->type == CustomFieldType::Cost ? q(model_->source->currency) + " 금액"
+                                  : field->type == CustomFieldType::Cost ? q(model_->source->currency) + uiText(" 금액")
                                   : field->type == CustomFieldType::Duration ? "90 m · 90 em · 90 m?"
-                                                                             : "숫자 · 소수 6자리까지");
+                                                                             : uiText("숫자 · 소수 6자리까지"));
         choices_->clear();
         const auto selected = common && !mixed && field->type == CustomFieldType::Choice
                                   ? choiceSelection(*field, *common)
@@ -365,7 +375,7 @@ private:
             item->setSelected(std::find(selected.begin(), selected.end(), option.id) != selected.end());
         }
         choice_->clear();
-        choice_->addItem(mixed ? "여러 값 · 옵션을 선택하세요" : "옵션을 선택하세요", QVariant{});
+        choice_->addItem(mixed ? uiText("여러 값 · 옵션을 선택하세요") : uiText("옵션을 선택하세요"), QVariant{});
         for (const auto &option : field->options) {
             choice_->addItem(q(option.name), q(option.id));
             if (field->xmlLookup && field->xmlLookup->leafOnly &&
@@ -374,8 +384,8 @@ private:
                 qobject_cast<QStandardItemModel *>(choice_->model())->item(choice_->count() - 1)->setEnabled(false);
         }
         if (field->type == CustomFieldType::Flag) {
-            choice_->addItem("아니요", "0");
-            choice_->addItem("예", "1");
+            choice_->addItem(uiText("아니요"), "0");
+            choice_->addItem(uiText("예"), "1");
         }
         if (common && !mixed)
             choice_->setCurrentIndex(std::max(0, choice_->findData(q(*common))));
@@ -397,7 +407,7 @@ private:
             if (!clearing) {
                 if ((field->type == CustomFieldType::Choice || field->type == CustomFieldType::Flag) &&
                     !multipleChoice(*field) && !choice_->currentData().isValid())
-                    throw AppError(ErrorCode::CLASSIFICATION_INVALID, {"목록 옵션을 선택하세요."});
+                    throw AppError(ErrorCode::CLASSIFICATION_INVALID, {uiText("목록 옵션을 선택하세요.")});
                 value = field->type == CustomFieldType::Text ? text_->toPlainText().toStdString()
                         : (field->type == CustomFieldType::Choice || field->type == CustomFieldType::Flag)
                             ? choice_->currentData().toString().toStdString()
@@ -417,7 +427,7 @@ private:
             control_ = std::make_shared<CalculationControl>();
             busy_ = true;
             controls();
-            message_->setText("사용자 필드 검증·적용 준비 중…");
+            message_->setText(uiText("사용자 필드 검증·적용 준비 중…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>(this);
             connect(watcher, &QFutureWatcher<std::shared_ptr<Document::PreparedEdit>>::finished, this, [this, watcher] {
                 auto result = watcher->result();
@@ -428,15 +438,15 @@ private:
                 busy_ = false;
                 if (state == EditState::Applied || state == EditState::NoChange) {
                     model_->source = doc_.snapshot();
-                    message_->setText("문서에 반영했습니다. 파일 저장으로 보존하세요.");
+                    message_->setText(uiText("문서에 반영했습니다. 파일 저장으로 보존하세요."));
                     load();
                 } else {
                     if (result->failure())
                         showEditorError(*message_, AppError(*result->failure()));
                     else
                         message_->setText(state == EditState::Cancelled
-                                              ? "적용을 취소했습니다."
-                                              : "문서가 변경되어 적용하지 않았습니다. 창을 다시 열어 주세요.");
+                                              ? uiText("적용을 취소했습니다.")
+                                              : uiText("문서가 변경되어 적용하지 않았습니다. 창을 다시 열어 주세요."));
                     controls();
                 }
             });

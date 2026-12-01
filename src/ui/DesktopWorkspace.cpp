@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/SandboxAccess.h"
 #include "ui/DesktopWorkspace.h"
 #include "ui/MainWindow.h"
@@ -170,11 +171,11 @@ bool DesktopWorkspace::activate(const std::string &projectId, const std::string 
 }
 void DesktopWorkspace::applyConfiguration(Workspace proposed) {
     if (!permits(configuration_, actorId_, {}, WorkspaceAction::Administer))
-        throw AppError(ErrorCode::WORKSPACE_INVALID, {"작업공간 설정은 소유자만 변경할 수 있습니다."});
+        throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("작업공간 설정은 소유자만 변경할 수 있습니다.")});
     if (proposed.governance.events != configuration_.governance.events)
-        throw AppError(ErrorCode::WORKSPACE_INVALID, {"협업 기록은 전용 추가 명령을 사용하세요."});
+        throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("협업 기록은 전용 추가 명령을 사용하세요.")});
     if (proposed.governance.audit != configuration_.governance.audit)
-        throw AppError(ErrorCode::WORKSPACE_INVALID, {"감사 기록은 변경할 수 없습니다."});
+        throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("감사 기록은 변경할 수 없습니다.")});
     if (proposed.governance != Governance{} && proposed.governance != configuration_.governance) {
         const auto digest = QCryptographicHash::hash(
                                 QJsonDocument(encodeGovernance(proposed.governance)).toJson(QJsonDocument::Compact),
@@ -209,10 +210,10 @@ void DesktopWorkspace::selectActor(std::string actor) {
 }
 void DesktopWorkspace::recordCollaboration(CollaborationEvent event) {
     if (event.actorId != actorId_)
-        throw AppError(ErrorCode::WORKSPACE_INVALID, {"협업 작성자 불일치"});
+        throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("협업 작성자 불일치")});
     const auto *doc = document(event.projectId);
     if (!doc || !doc->project() || doc->project()->revision != event.projectRevision)
-        throw AppError(ErrorCode::WORKSPACE_INVALID, {"협업 원본 프로젝트 revision이 변경되었습니다."});
+        throw AppError(ErrorCode::WORKSPACE_INVALID, {uiText("협업 원본 프로젝트 revision이 변경되었습니다.")});
     appendCollaboration(configuration_, std::move(event));
     engaged_ = true;
     ++generation_;
@@ -245,7 +246,8 @@ void DesktopWorkspace::removeClosedProject(const std::string &id) {
         throw AppError(ErrorCode::WORKSPACE_INVALID, {"close the project window first"});
     for (const auto &link : configuration_.links)
         if (link.predecessorProjectId == id || link.successorProjectId == id)
-            throw AppError(ErrorCode::WORKSPACE_INVALID, {"통합 일정에서 이 프로젝트의 링크를 먼저 제거하세요."});
+            throw AppError(ErrorCode::WORKSPACE_INVALID,
+                           {uiText("통합 일정에서 이 프로젝트의 링크를 먼저 제거하세요.")});
     auto proposed = configuration_;
     std::erase_if(proposed.projects, [&](const auto &ref) { return ref.documentId == id; });
     std::erase_if(proposed.bindings, [&](const auto &binding) { return binding.projectId == id; });
@@ -259,8 +261,8 @@ bool DesktopWorkspace::saveWorkspace(QWidget *parent, bool as) {
                     throw AppError(ErrorCode::WORKSPACE_SAVE_PROJECTS_FIRST, {session->document->project()->name});
         auto target = path_;
         if (as || target.empty()) {
-            auto selected =
-                QFileDialog::getSaveFileName(parent, "작업공간 사본 저장", {}, "PPM 작업공간 (*.ppmworkspace)");
+            auto selected = QFileDialog::getSaveFileName(parent, uiText("작업공간 사본 저장"), {},
+                                                         uiText("PPM 작업공간 (*.ppmworkspace)"));
             if (selected.isEmpty())
                 return false;
             if (!selected.endsWith(".ppmworkspace", Qt::CaseInsensitive))
@@ -288,7 +290,7 @@ bool DesktopWorkspace::saveWorkspace(QWidget *parent, bool as) {
         ++generation_;
         return true;
     } catch (const std::exception &error) {
-        QMessageBox::warning(parent, "작업공간 저장 실패", qErrorText(error));
+        QMessageBox::warning(parent, uiText("작업공간 저장 실패"), qErrorText(error));
         return false;
     }
 }
@@ -299,9 +301,9 @@ bool DesktopWorkspace::confirmClosing(MainWindow *closing) {
             return session->window && session->window->isVisible() && session->window != closing;
         }))
         return true;
-    const auto answer =
-        QMessageBox::question(closing, "작업공간 변경 저장", "프로젝트 목록·공유 자원 연결의 변경을 저장하시겠습니까?",
-                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    const auto answer = QMessageBox::question(
+        closing, uiText("작업공간 변경 저장"), uiText("프로젝트 목록·공유 자원 연결의 변경을 저장하시겠습니까?"),
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (answer == QMessageBox::Cancel)
         return false;
     return answer == QMessageBox::Discard || saveWorkspace(closing);
@@ -310,9 +312,10 @@ void DesktopWorkspace::openWorkspace(const std::string &path, QWidget *parent) {
     if (!authorizeSandboxFile(parent, QString::fromStdString(path)))
         return;
     if (engaged_ && dirty()) {
-        const auto answer = QMessageBox::question(
-            parent, "작업공간 변경 저장", "현재 공유 자원/연결 변경을 저장한 뒤 작업공간을 여시겠습니까?",
-            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+        const auto answer =
+            QMessageBox::question(parent, uiText("작업공간 변경 저장"),
+                                  uiText("현재 공유 자원/연결 변경을 저장한 뒤 작업공간을 여시겠습니까?"),
+                                  QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
         if (answer == QMessageBox::Cancel || (answer == QMessageBox::Save && !saveWorkspace(parent)))
             return;
     }
@@ -333,16 +336,16 @@ void DesktopWorkspace::openWorkspace(const std::string &path, QWidget *parent) {
             active.emplace_back(session->document->path(), session->document->project()->documentId);
     auto control = std::make_shared<CalculationControl>();
     QDialog dialog(parent);
-    dialog.setWindowTitle("작업공간 열기");
+    dialog.setWindowTitle(uiText("작업공간 열기"));
     dialog.setWindowModality(Qt::ApplicationModal);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *status = new QLabel("프로젝트 파일과 잠금을 준비하고 있습니다…");
+    auto *status = new QLabel(uiText("프로젝트 파일과 잠금을 준비하고 있습니다…"));
     layout->addWidget(status);
-    auto *cancel = new QPushButton("취소");
+    auto *cancel = new QPushButton(uiText("취소"));
     layout->addWidget(cancel);
     connect(cancel, &QPushButton::clicked, &dialog, [&] {
         control->cancel();
-        status->setText("취소 중…");
+        status->setText(uiText("취소 중…"));
     });
     connect(&dialog, &QDialog::rejected, &dialog, [control] { control->cancel(); });
     QFutureWatcher<std::shared_ptr<Prepared>> watcher;
@@ -396,11 +399,11 @@ void DesktopWorkspace::openWorkspace(const std::string &path, QWidget *parent) {
     if (result->cancelled)
         return;
     if (result->failure) {
-        QMessageBox::warning(parent, "작업공간 열기 실패", qDiagnosticText(*result->failure));
+        QMessageBox::warning(parent, uiText("작업공간 열기 실패"), qDiagnosticText(*result->failure));
         return;
     }
     if (generation_ != generation) {
-        QMessageBox::warning(parent, "작업공간 변경", qDiagnosticText({"WORKSPACE_SOURCE_CHANGED", {}, {}}));
+        QMessageBox::warning(parent, uiText("작업공간 변경"), qDiagnosticText({"WORKSPACE_SOURCE_CHANGED", {}, {}}));
         return;
     }
     // No visible changes or new windows until every referenced document is ready.
@@ -416,7 +419,7 @@ void DesktopWorkspace::openWorkspace(const std::string &path, QWidget *parent) {
     try {
         validateWorkspace(proposed);
     } catch (const std::exception &error) {
-        QMessageBox::warning(parent, "작업공간 열기 실패", qErrorText(error));
+        QMessageBox::warning(parent, uiText("작업공간 열기 실패"), qErrorText(error));
         return;
     }
     for (auto &document : result->documents)

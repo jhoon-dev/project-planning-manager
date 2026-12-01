@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/MaterialInventoryDialog.h"
 #include "ui/EditorUi.h"
 #include "ui/SandboxAccess.h"
@@ -28,19 +29,19 @@ void showMaterialInventory(Document &document, QWidget *parent) {
         return;
     QDialog dialog(parent);
     dialog.setObjectName("materialInventoryDialog");
-    dialog.setWindowTitle("계획 입고·잔여 자재 재고");
+    dialog.setWindowTitle(uiText("계획 입고·잔여 자재 재고"));
     dialog.resize(1200, 700);
     auto *layout = new QVBoxLayout(&dialog);
     auto *note = new QLabel(
-        "개시 재고에 누적 계획 입고를 더하고 기준 시각 이후 계획 소모를 차감합니다. 같은 분의 입고·소모를 함께 "
-        "반영합니다. 계획 일정과 채택 계획 평준화를 사용하며 실제 입고·소모를 추정하지 않습니다.");
+        uiText("개시 재고에 누적 계획 입고를 더하고 기준 시각 이후 계획 소모를 차감합니다. 같은 분의 입고·소모를 함께 "
+               "반영합니다. 계획 일정과 채택 계획 평준화를 사용하며 실제 입고·소모를 추정하지 않습니다."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *date = new QLineEdit(QString::fromStdString(document.project()->startDate) + " 09:00");
     date->setObjectName("materialInventoryAt");
     date->setPlaceholderText("YYYY-MM-DD HH:mm");
     layout->addWidget(date);
-    auto *run = new QPushButton("계획 재고 계산");
+    auto *run = new QPushButton(uiText("계획 재고 계산"));
     run->setObjectName("calculateMaterialInventory");
     layout->addWidget(run);
     auto *status = new QLabel;
@@ -50,20 +51,21 @@ void showMaterialInventory(Document &document, QWidget *parent) {
     layout->addWidget(status);
     auto *table = new QTableWidget(0, 10);
     table->setObjectName("materialInventoryTable");
-    table->setHorizontalHeaderLabels({"자재", "단위", "개시 시각", "개시 재고", "누적 입고", "누적 소모", "잔여",
-                                      "사용 가능", "부족", "최초 부족/상태"});
+    table->setHorizontalHeaderLabels({uiText("자재"), uiText("단위"), uiText("개시 시각"), uiText("개시 재고"),
+                                      uiText("누적 입고"), uiText("누적 소모"), uiText("잔여"), uiText("사용 가능"),
+                                      uiText("부족"), uiText("최초 부족/상태")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     layout->addWidget(table, 1);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
-    buttons->button(QDialogButtonBox::Close)->setText("닫기");
+    buttons->button(QDialogButtonBox::Close)->setText(uiText("닫기"));
     layout->addWidget(buttons);
-    auto *cancel = buttons->addButton("계산 취소", QDialogButtonBox::ActionRole);
+    auto *cancel = buttons->addButton(uiText("계산 취소"), QDialogButtonBox::ActionRole);
     cancel->setEnabled(false);
     cancel->setObjectName("cancelMaterialInventory");
     std::vector<QPushButton *> exports;
     for (const auto &format : {"JSON", "XLSX", "PDF"}) {
-        auto *b = buttons->addButton(QString(format) + " 저장…", QDialogButtonBox::ActionRole);
+        auto *b = buttons->addButton(QString(format) + uiText(" 저장…"), QDialogButtonBox::ActionRole);
         b->setObjectName(QString("exportMaterialInventory") + format);
         b->setEnabled(false);
         exports.push_back(b);
@@ -89,19 +91,19 @@ void showMaterialInventory(Document &document, QWidget *parent) {
         cancel->setEnabled(false);
         run->setEnabled(true);
         dialog.setProperty("materialInventoryBusy", false);
-        status->setText("입력이나 조회 시각이 바뀌었습니다. 다시 계산하세요.");
+        status->setText(uiText("입력이나 조회 시각이 바뀌었습니다. 다시 계산하세요."));
     };
     auto listener = document.subscribe([&](auto) { invalidate(); });
     QObject::connect(date, &QLineEdit::textChanged, &dialog, [&] { invalidate(); });
     QObject::connect(cancel, &QPushButton::clicked, &dialog, [&] {
         invalidate();
-        status->setText("계산을 취소했습니다.");
+        status->setText(uiText("계산을 취소했습니다."));
     });
     QObject::connect(run, &QPushButton::clicked, &dialog, [&] {
         invalidate();
         const auto at = date->text().trimmed().toStdString();
         if (!validStamp(at)) {
-            status->setText("조회 시각을 YYYY-MM-DD HH:mm으로 입력하세요.");
+            status->setText(uiText("조회 시각을 YYYY-MM-DD HH:mm으로 입력하세요."));
             return;
         }
         auto source = document.snapshot();
@@ -112,7 +114,7 @@ void showMaterialInventory(Document &document, QWidget *parent) {
         run->setEnabled(false);
         cancel->setEnabled(true);
         dialog.setProperty("materialInventoryBusy", true);
-        status->setText("계획 일정과 입고·소모 계산 중…");
+        status->setText(uiText("계획 일정과 입고·소모 계산 중…"));
         auto *watcher = new QFutureWatcher<Output>(&dialog);
         QObject::connect(watcher, &QFutureWatcher<Output>::finished, &dialog, [&, watcher, currentTicket, session] {
             auto out = watcher->result();
@@ -135,12 +137,12 @@ void showMaterialInventory(Document &document, QWidget *parent) {
             result = std::make_shared<const Output>(std::move(out));
             table->setRowCount(int(result->points.size()));
             const auto quantity = [](auto v) {
-                return v ? QString::fromStdString(formatMaterialQuantity(*v)) : QString("미정");
+                return v ? QString::fromStdString(formatMaterialQuantity(*v)) : QString(uiText("미정"));
             };
             for (int i = 0; i < table->rowCount(); ++i) {
                 const auto &p = result->points[std::size_t(i)];
                 auto signedQuantity = [&](auto v) {
-                    return !v       ? QString("미정")
+                    return !v       ? QString(uiText("미정"))
                            : *v < 0 ? "-" + QString::fromStdString(formatMaterialQuantity(-*v))
                                     : quantity(v);
                 };
@@ -161,7 +163,7 @@ void showMaterialInventory(Document &document, QWidget *parent) {
                     table->setItem(i, c, item);
                 }
             }
-            status->setText(QString::fromStdString(result->at) + " · 계획 재고 · 입력 revision " +
+            status->setText(QString::fromStdString(result->at) + uiText(" · 계획 재고 · 입력 revision ") +
                             QString::number(result->source->revision));
             for (auto *b : exports)
                 b->setEnabled(true);
@@ -178,7 +180,7 @@ void showMaterialInventory(Document &document, QWidget *parent) {
                 for (const auto &p : out.points)
                     out.shortage[p.materialId] = query.firstShortage(p.materialId).value_or("");
             } catch (const CalculationCancelled &) {
-                out.error = "계산 취소";
+                out.error = uiText("계산 취소");
             } catch (const std::exception &e) {
                 out.error = QString::fromUtf8(e.what());
             }
@@ -196,8 +198,8 @@ void showMaterialInventory(Document &document, QWidget *parent) {
                 if (!current())
                     throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
                 const QString extension = format == 0 ? "json" : format == 1 ? "xlsx" : "pdf";
-                auto path =
-                    QFileDialog::getSaveFileName(&dialog, "계획 재고 결과 저장", {}, "계획 재고 (*." + extension + ")");
+                auto path = QFileDialog::getSaveFileName(&dialog, uiText("계획 재고 결과 저장"), {},
+                                                         uiText("계획 재고 (*.") + extension + ")");
                 if (path.isEmpty() || !authorizeSandboxFile(&dialog, path))
                     return;
                 if (!path.endsWith("." + extension, Qt::CaseInsensitive))
@@ -240,13 +242,13 @@ void showMaterialInventory(Document &document, QWidget *parent) {
                     report.revision = result->source->revision;
                     report.currency = result->source->currency;
                     report.scheduleStatus = CalculationStatus::Valid;
-                    report.scopeName = "전체 프로젝트 계획 재고";
+                    report.scopeName = uiText("전체 프로젝트 계획 재고");
                     report.options.reportId = "material-inventory";
                     report.options.generatedAt = QDateTime::currentDateTimeUtc().toString(Qt::ISODate).toStdString();
                     ReportTable output{"materialInventory",
-                                       "계획 입고·잔여 자재 재고",
-                                       "조회 시각 " + result->at +
-                                           " · 개시 재고 직전 값 + 입고 - 계획 소모 · 미정과0을 구분",
+                                       uiText("계획 입고·잔여 자재 재고"),
+                                       uiText("조회 시각 ") + result->at +
+                                           uiText(" · 개시 재고 직전 값 + 입고 - 계획 소모 · 미정과0을 구분"),
                                        ReportFamily::Resources,
                                        {},
                                        {}};
@@ -265,7 +267,7 @@ void showMaterialInventory(Document &document, QWidget *parent) {
                     else
                         exportPdf(report, path);
                 }
-                status->setText("저장했습니다: " + path);
+                status->setText(uiText("저장했습니다: ") + path);
             } catch (const std::exception &e) {
                 showEditorError(*status, e);
             }

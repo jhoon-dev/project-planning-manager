@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/LedgerIdentityDialog.h"
 #include "ui/EditorUi.h"
 #include "domain/LedgerIdentity.h"
@@ -86,8 +87,8 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"종류", "원래 이름", "원래 ID", "관측 기록 수", "이관 대상",
-                                          "대상 ID / 새 ID 입력"}
+                   ? QVariant(QStringList{uiText("종류"), uiText("원래 이름"), uiText("원래 ID"),
+                                          uiText("관측 기록 수"), uiText("이관 대상"), uiText("대상 ID / 새 ID 입력")}
                                   .at(c))
                    : QVariant{};
     }
@@ -101,12 +102,12 @@ public:
             return i.column() == 4 ? r.mode : r.newId;
         if (role != Qt::DisplayRole && role != Qt::ToolTipRole)
             return {};
-        QString target = r.mode == "fresh"          ? "새 ID 부여"
+        QString target = r.mode == "fresh"          ? uiText("새 ID 부여")
                          : r.mode.startsWith("id:") ? names_.at({r.kind, r.mode.mid(3).toStdString()})
-                                                    : "이관하지 않음";
-        return QStringList{r.kind == "task"    ? "작업"
-                           : r.type == "labor" ? "인력"
-                                               : "장비",
+                                                    : uiText("이관하지 않음");
+        return QStringList{r.kind == "task"    ? uiText("작업")
+                           : r.type == "labor" ? uiText("인력")
+                                               : uiText("장비"),
                            q(r.name),
                            q(r.id),
                            QString::number(r.count),
@@ -160,8 +161,8 @@ public:
             m.appendRow(v);
         };
         for (auto *m : {&tasks_, &labor_, &equipment_}) {
-            add(*m, "이관하지 않음", {});
-            add(*m, "새 ID 부여", "fresh");
+            add(*m, uiText("이관하지 않음"), {});
+            add(*m, uiText("새 ID 부여"), "fresh");
         }
         for (const auto &t : p.tasks)
             if (!n.contains({"task", t.id}))
@@ -214,9 +215,11 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"원장", "기록 ID", "이전 작업 ID", "이관 작업 ID", "이전 자원 ID",
-                                          "이관 자원 ID", "상태일", "관측일", "기록 UTC", "작성자", "사유",
-                                          "기록 revision", "이전 보고 ID", "원가 보고 ID", "기록 수치", "출처 문서"}
+                   ? QVariant(QStringList{uiText("원장"), uiText("기록 ID"), uiText("이전 작업 ID"),
+                                          uiText("이관 작업 ID"), uiText("이전 자원 ID"), uiText("이관 자원 ID"),
+                                          uiText("상태일"), uiText("관측일"), uiText("기록 UTC"), uiText("작성자"),
+                                          uiText("사유"), uiText("기록 revision"), uiText("이전 보고 ID"),
+                                          uiText("원가 보고 ID"), uiText("기록 수치"), uiText("출처 문서")}
                                   .at(c))
                    : QVariant{};
     }
@@ -246,19 +249,21 @@ public:
         };
         if (row < before_->progress.size()) {
             const auto &a = before_->progress[row], &b = after_->progress[row];
-            common(a, b, "진행",
-                   q(a.actualStart.value_or("미시작")) + " ~ " + q(a.actualFinish.value_or("미완료")) + " · 실제 " +
-                       QString::number(a.actualDurationMinutes) + "분 / 잔여 " + QString::number(a.remainingMinutes) +
-                       "분",
+            common(a, b, uiText("진행"),
+                   q(a.actualStart.value_or(uiText("미시작"))) + " ~ " + q(a.actualFinish.value_or(uiText("미완료"))) +
+                       uiText(" · 실제 ") + QString::number(a.actualDurationMinutes) + uiText("분 / 잔여 ") +
+                       QString::number(a.remainingMinutes) + uiText("분"),
                    q(a.previousEntryId));
         } else if ((row -= before_->progress.size()) < before_->costEntries.size()) {
             const auto &a = before_->costEntries[row], &b = after_->costEntries[row];
-            common(a, b, "누계 원가", moneyui::format(a.actualMinor, a.currency, "미정"), q(a.previousEntryId));
+            common(a, b, uiText("누계 원가"), moneyui::format(a.actualMinor, a.currency, uiText("미정")),
+                   q(a.previousEntryId));
         } else if ((row -= before_->costEntries.size()) < before_->periodActuals.size()) {
             const auto &a = before_->periodActuals[row], &b = after_->periodActuals[row];
-            common(a, b, "날짜별 원장",
-                   moneyui::format(a.actualMinor, a.currency, "미정") + " · " +
-                       (a.workUnitMinutes ? QString::number(*a.workUnitMinutes) + " (1/100분)" : "공수 미정"),
+            common(a, b, uiText("날짜별 원장"),
+                   moneyui::format(a.actualMinor, a.currency, uiText("미정")) + " · " +
+                       (a.workUnitMinutes ? QString::number(*a.workUnitMinutes) + uiText(" (1/100분)")
+                                          : uiText("공수 미정")),
                    q(a.previousEntryId));
             v[4] = q(a.resourceId);
             v[5] = q(b.resourceId);
@@ -267,7 +272,7 @@ public:
         } else {
             row -= before_->periodActuals.size();
             const auto &a = before_->stepReports[row], &b = after_->stepReports[row];
-            common(a, b, "Steps", QString::number(a.steps.size()) + "개 단계", {});
+            common(a, b, "Steps", QString::number(a.steps.size()) + uiText("개 단계"), {});
         }
         return v.at(i.column());
     }
@@ -296,17 +301,17 @@ struct LedgerIdentityDialog::Impl {
     Impl(LedgerIdentityDialog &d, Document &p)
         : dialog(d), doc(p), source(p.snapshot()), session(p.sessionGeneration()) {
         auto *layout = new QVBoxLayout(&dialog);
-        auto *note =
-            new QLabel("관측 기록의 작업·자원 ID와 현재 문서 안의 참조를 이관합니다. 기록 ID·정정 "
-                       "연결·금액·공수·날짜·작성자는 유지합니다.\n기존 대상으로 합칠 때는 대상의 현재 작업/자원 정의를 "
-                       "사용하고 원래 중복 정의를 제거합니다. 두 관측 이력이나 동결 계획의 두 객체는 합산하지 "
-                       "않습니다. 원본과 전후 상태를 불변 이력에 보존하며 일반 실행 취소로 삭제하지 않습니다.",
-                       &dialog);
+        auto *note = new QLabel(
+            uiText("관측 기록의 작업·자원 ID와 현재 문서 안의 참조를 이관합니다. 기록 ID·정정 "
+                   "연결·금액·공수·날짜·작성자는 유지합니다.\n기존 대상으로 합칠 때는 대상의 현재 작업/자원 정의를 "
+                   "사용하고 원래 중복 정의를 제거합니다. 두 관측 이력이나 동결 계획의 두 객체는 합산하지 "
+                   "않습니다. 원본과 전후 상태를 불변 이력에 보존하며 일반 실행 취소로 삭제하지 않습니다."),
+            &dialog);
         note->setWordWrap(true);
         layout->addWidget(note);
         auto *search = new QLineEdit(&dialog);
         search->setObjectName("ledgerIdSearch");
-        search->setPlaceholderText("원래 이름·ID 검색");
+        search->setPlaceholderText(uiText("원래 이름·ID 검색"));
         layout->addWidget(search);
         tabs = new QTabWidget(&dialog);
         tabs->setObjectName("ledgerIdTabs");
@@ -325,15 +330,16 @@ struct LedgerIdentityDialog::Impl {
             mapping->setItemDelegateForColumn(5, delegate);
         }
         mapping->horizontalHeader()->setDefaultSectionSize(185);
-        tabs->addTab(mapping, "이관할 원장 ID 연결");
+        tabs->addTab(mapping, uiText("이관할 원장 ID 연결"));
         QObject::connect(search, &QLineEdit::textChanged, proxy, &QSortFilterProxyModel::setFilterFixedString);
         facts = new QTableView(tabs);
         facts->setObjectName("ledgerIdFacts");
         facts->horizontalHeader()->setDefaultSectionSize(190);
-        tabs->addTab(facts, "원장 기록·참조 전후");
+        tabs->addTab(facts, uiText("원장 기록·참조 전후"));
         auto *history = new QTableWidget(source ? int(source->ledgerIdMigrations.size()) : 0, 5, tabs);
         history->setObjectName("ledgerIdHistory");
-        history->setHorizontalHeaderLabels({"기록 UTC", "작성자", "사유", "이관 ID 수", "이력 ID"});
+        history->setHorizontalHeaderLabels(
+            {uiText("기록 UTC"), uiText("작성자"), uiText("사유"), uiText("이관 ID 수"), uiText("이력 ID")});
         history->setEditTriggers(QAbstractItemView::NoEditTriggers);
         history->horizontalHeader()->setDefaultSectionSize(185);
         if (source)
@@ -344,7 +350,7 @@ struct LedgerIdentityDialog::Impl {
                 for (int c = 0; c < 5; ++c)
                     history->setItem(int(i), c, new QTableWidgetItem(v[c]));
             }
-        tabs->addTab(history, "이관 이력 · 두 번 눌러 조회");
+        tabs->addTab(history, uiText("이관 이력 · 두 번 눌러 조회"));
         auto *form = new QFormLayout;
         reporter = new QLineEdit(&dialog);
         reporter->setObjectName("ledgerIdReporter");
@@ -352,11 +358,11 @@ struct LedgerIdentityDialog::Impl {
         reason = new QLineEdit(&dialog);
         reason->setObjectName("ledgerIdReason");
         reason->setMaxLength(4096);
-        form->addRow("작성자", reporter);
-        form->addRow("같은 작업/자원으로 확인한 근거", reason);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("같은 작업/자원으로 확인한 근거"), reason);
         layout->addLayout(form);
         confirmed = new QCheckBox(
-            "선택한 ID가 같은 작업·자원임을 확인했고 원장·계획·기준선의 참조 이관과 전후 결과를 검토했습니다.",
+            uiText("선택한 ID가 같은 작업·자원임을 확인했고 원장·계획·기준선의 참조 이관과 전후 결과를 검토했습니다."),
             &dialog);
         confirmed->setObjectName("ledgerIdConfirm");
         layout->addWidget(confirmed);
@@ -366,15 +372,15 @@ struct LedgerIdentityDialog::Impl {
         message->setTextFormat(Qt::PlainText);
         layout->addWidget(message);
         auto *buttons = new QHBoxLayout;
-        analyze = new QPushButton("이관 검증·미리보기", &dialog);
+        analyze = new QPushButton(uiText("이관 검증·미리보기"), &dialog);
         analyze->setObjectName("ledgerIdAnalyze");
-        submit = new QPushButton("검증한 ID 이관 제출", &dialog);
+        submit = new QPushButton(uiText("검증한 ID 이관 제출"), &dialog);
         submit->setObjectName("ledgerIdSubmit");
-        cancel = new QPushButton("계산 취소", &dialog);
+        cancel = new QPushButton(uiText("계산 취소"), &dialog);
         cancel->setObjectName("ledgerIdCancel");
-        inspect = new QPushButton("이관 전후 원본 조회…", &dialog);
+        inspect = new QPushButton(uiText("이관 전후 원본 조회…"), &dialog);
         inspect->setObjectName("ledgerIdInspect");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         for (auto *b : {analyze, submit, cancel, inspect})
             buttons->addWidget(b);
         buttons->addStretch();
@@ -405,7 +411,7 @@ struct LedgerIdentityDialog::Impl {
             if (state == EditState::Applied)
                 dialog.accept();
             else {
-                message->setText("취소·권한·문서 변경으로 ID 이관을 제출하지 않았습니다.");
+                message->setText(uiText("취소·권한·문서 변경으로 ID 이관을 제출하지 않았습니다."));
                 controls();
             }
         });
@@ -416,7 +422,7 @@ struct LedgerIdentityDialog::Impl {
             confirmed->setChecked(false);
             const auto &e = source->ledgerIdMigrations.at(row);
             show(e.before, e.after);
-            message->setText("저장된 ID 이관 · " + q(e.reporter) + " · " + q(e.reason));
+            message->setText(uiText("저장된 ID 이관 · ") + q(e.reporter) + " · " + q(e.reason));
             controls();
         });
         QObject::connect(inspect, &QPushButton::clicked, &dialog, [this] {
@@ -424,7 +430,7 @@ struct LedgerIdentityDialog::Impl {
                 return;
             QDialog child(&dialog);
             child.setObjectName("ledgerIdOriginals");
-            child.setWindowTitle("관측 원장 ID 이관 전후 원본");
+            child.setWindowTitle(uiText("관측 원장 ID 이관 전후 원본"));
             auto *l = new QVBoxLayout(&child);
             auto *tabs = new QTabWidget(&child);
             for (bool before : {true, false}) {
@@ -432,7 +438,7 @@ struct LedgerIdentityDialog::Impl {
                     QString::fromUtf8(QJsonDocument(json::encodeProject(before ? *beforeView : *afterView)).toJson()),
                     tabs);
                 text->setReadOnly(true);
-                tabs->addTab(text, before ? "이관 전 원본" : "ID 참조 이관 결과");
+                tabs->addTab(text, before ? uiText("이관 전 원본") : uiText("ID 참조 이관 결과"));
             }
             l->addWidget(tabs);
             auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &child);
@@ -447,7 +453,7 @@ struct LedgerIdentityDialog::Impl {
                 if (control)
                     control->cancel();
                 prepared.reset();
-                message->setText("문서·권한이 바뀌었습니다. 창을 다시 여세요.");
+                message->setText(uiText("문서·권한이 바뀌었습니다. 창을 다시 여세요."));
                 controls();
             }
         });
@@ -503,7 +509,7 @@ struct LedgerIdentityDialog::Impl {
             busy = true;
             control = std::make_shared<CalculationControl>();
             controls();
-            message->setText("원장·기준선·재무/계획 이력의 ID 참조와 보존값을 검증하고 있습니다…");
+            message->setText(uiText("원장·기준선·재무/계획 이력의 ID 참조와 보존값을 검증하고 있습니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Preview>>(&dialog);
             QObject::connect(watcher, &QFutureWatcher<std::shared_ptr<Preview>>::finished, &dialog, [this, watcher] {
                 auto r = watcher->result();
@@ -512,16 +518,17 @@ struct LedgerIdentityDialog::Impl {
                 if (current() && !control->cancelRequested.load() && r->error.isEmpty()) {
                     prepared = r->edit;
                     show(r->before, r->after);
-                    message->setText("ID 이관 검증 완료 · 원장 기록 " + QString::number(facts->model()->rowCount()) +
-                                     "건 · 작업 " + QString::number(r->before->tasks.size()) + " → " +
-                                     QString::number(r->after->tasks.size()) + " · 자원 " +
-                                     QString::number(r->before->resources.size()) + " → " +
-                                     QString::number(r->after->resources.size()) +
-                                     "\n기록 ID·수치·관측/기록 시점은 보존합니다. 계획/원장/기준선 참조의 이관을 "
-                                     "확인한 뒤 제출하세요.");
+                    message->setText(
+                        uiText("ID 이관 검증 완료 · 원장 기록 ") + QString::number(facts->model()->rowCount()) +
+                        uiText("건 · 작업 ") + QString::number(r->before->tasks.size()) + " → " +
+                        QString::number(r->after->tasks.size()) + uiText(" · 자원 ") +
+                        QString::number(r->before->resources.size()) + " → " +
+                        QString::number(r->after->resources.size()) +
+                        uiText("\n기록 ID·수치·관측/기록 시점은 보존합니다. 계획/원장/기준선 참조의 이관을 "
+                               "확인한 뒤 제출하세요."));
                 } else {
                     prepared.reset();
-                    message->setText(r->error.isEmpty() ? "취소되었거나 문서가 바뀌었습니다." : r->error);
+                    message->setText(r->error.isEmpty() ? uiText("취소되었거나 문서가 바뀌었습니다.") : r->error);
                 }
                 controls();
             });
@@ -532,7 +539,7 @@ struct LedgerIdentityDialog::Impl {
                     r->edit = Document::prepareEdit(std::move(request), c);
                     if (r->edit->state() != EditState::Ready) {
                         r->error = r->edit->failure() ? q(diagnosticMessage(*r->edit->failure()))
-                                                      : "이관 검증을 취소했습니다.";
+                                                      : uiText("이관 검증을 취소했습니다.");
                         return r;
                     }
                     const auto p = r->edit->previewProject();
@@ -540,7 +547,7 @@ struct LedgerIdentityDialog::Impl {
                     r->before = e.before;
                     r->after = e.after;
                 } catch (const CalculationCancelled &) {
-                    r->error = "취소했습니다.";
+                    r->error = uiText("취소했습니다.");
                 } catch (const std::exception &e) {
                     r->error = q(errorText(e));
                 }
@@ -553,7 +560,7 @@ struct LedgerIdentityDialog::Impl {
 };
 LedgerIdentityDialog::LedgerIdentityDialog(Document &d, QWidget *p) : QDialog(p) {
     setObjectName("ledgerIdentityDialog");
-    setWindowTitle("관측 원장 ID 이관");
+    setWindowTitle(uiText("관측 원장 ID 이관"));
     impl_ = std::make_unique<Impl>(*this, d);
 }
 LedgerIdentityDialog::~LedgerIdentityDialog() = default;

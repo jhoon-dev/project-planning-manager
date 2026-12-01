@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerFinancialMergeDialog.h"
 #include "persistence/XerFinancialJson.h"
 #include "formatting/Money.h"
@@ -62,7 +63,9 @@ public:
             return {};
         if (o == Qt::Vertical)
             return c + 1;
-        return QStringList{"작업", "자원", "정규 공수 h/u", "초과 공수 h/u", "정규 원가", "초과 원가"}.value(c);
+        return QStringList{uiText("작업"),          uiText("자원"),      uiText("정규 공수 h/u"),
+                           uiText("초과 공수 h/u"), uiText("정규 원가"), uiText("초과 원가")}
+            .value(c);
     }
     Qt::ItemFlags flags(const QModelIndex &i) const override {
         return QAbstractTableModel::flags(i) | (i.column() >= 2 ? Qt::ItemIsEditable : Qt::NoItemFlags);
@@ -146,10 +149,11 @@ public:
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         if (role != Qt::DisplayRole)
             return {};
-        return o == Qt::Vertical ? QVariant(c + 1)
-                                 : QVariant(QStringList{"기간 교체 선택", "작업 / 자원", "기간", "원본 공수u / 원가",
-                                                        "현재 공수u / 원가", "검토 내용"}
-                                                .value(c));
+        return o == Qt::Vertical
+                   ? QVariant(c + 1)
+                   : QVariant(QStringList{uiText("기간 교체 선택"), uiText("작업 / 자원"), uiText("기간"),
+                                          uiText("원본 공수u / 원가"), uiText("현재 공수u / 원가"), uiText("검토 내용")}
+                                  .value(c));
     }
     Qt::ItemFlags flags(const QModelIndex &i) const override {
         auto f = QAbstractTableModel::flags(i);
@@ -191,7 +195,7 @@ public:
             }
             current = text(work, cost);
         }
-        return QStringList{r.periodIndex ? "현재 원장으로 교체" : "별도 정정 필요",
+        return QStringList{r.periodIndex ? uiText("현재 원장으로 교체") : uiText("별도 정정 필요"),
                            name(r.taskId) + (r.resourceId.empty() ? "" : " / " + name(r.resourceId)),
                            q(r.start) + " ~ " + q(r.finish),
                            original,
@@ -250,10 +254,11 @@ public:
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         if (role != Qt::DisplayRole)
             return {};
-        return o == Qt::Vertical ? QVariant(c + 1)
-                                 : QVariant(QStringList{"작업", "현재 누계 AC", "현재 날짜 원가", "병합 자원 누계",
-                                                        "병합 경비 명세", "집계 미배분"}
-                                                .value(c));
+        return o == Qt::Vertical
+                   ? QVariant(c + 1)
+                   : QVariant(QStringList{uiText("작업"), uiText("현재 누계 AC"), uiText("현재 날짜 원가"),
+                                          uiText("병합 자원 누계"), uiText("병합 경비 명세"), uiText("집계 미배분")}
+                                  .value(c));
     }
     QVariant data(const QModelIndex &i, int role) const override {
         if (!i.isValid() || role != Qt::DisplayRole)
@@ -304,18 +309,19 @@ struct XerFinancialMergeDialog::Impl {
                                                         : (doc.project() ? *doc.project() : Project{}));
         session = doc.sessionGeneration();
         auto *body = new QVBoxLayout(&dialog);
-        auto *note = new QLabel("현재 날짜 원장과 누계 AC는 유지하며 원본/최신 집계의 미배분 잔량에 날짜 명세를 "
-                                "연결합니다.\n날짜 없는 집계와 현재 날짜 실적이 겹치면 기간 교체를 선택한 뒤 다시 "
-                                "분석하세요. 정규/초과근무 구분이 부족하면 누계 구분 탭에서 명시 입력하세요.\n병합은 "
-                                "새 이력이며 원본과 이전 기록을 지우지 않습니다. 검증된 미리보기만 제출합니다.",
-                                &dialog);
+        auto *note =
+            new QLabel(uiText("현재 날짜 원장과 누계 AC는 유지하며 원본/최신 집계의 미배분 잔량에 날짜 명세를 "
+                              "연결합니다.\n날짜 없는 집계와 현재 날짜 실적이 겹치면 기간 교체를 선택한 뒤 다시 "
+                              "분석하세요. 정규/초과근무 구분이 부족하면 누계 구분 탭에서 명시 입력하세요.\n병합은 "
+                              "새 이력이며 원본과 이전 기록을 지우지 않습니다. 검증된 미리보기만 제출합니다."),
+                       &dialog);
         note->setTextFormat(Qt::PlainText);
         if (relink)
-            note->setText("새 원본 " + q(relink->incoming.sourceName) + " · 프로젝트 " + q(relink->incoming.projectId) +
-                          "\n" + note->text());
+            note->setText(uiText("새 원본 ") + q(relink->incoming.sourceName) + uiText(" · 프로젝트 ") +
+                          q(relink->incoming.projectId) + "\n" + note->text());
         note->setWordWrap(true);
-        note->setText("상태일 " + q(source->statusAt.value_or("미설정")) + " · 통화 " + q(source->currency) + "\n" +
-                      note->text());
+        note->setText(uiText("상태일 ") + q(source->statusAt.value_or(uiText("미설정"))) + uiText(" · 통화 ") +
+                      q(source->currency) + "\n" + note->text());
         body->addWidget(note);
         tabs = new QTabWidget(&dialog);
         tabs->setObjectName("xerMergeTabs");
@@ -329,11 +335,11 @@ struct XerFinancialMergeDialog::Impl {
         review->horizontalHeader()->setDefaultSectionSize(170);
         review->horizontalHeader()->setStretchLastSection(true);
         review->setWordWrap(false);
-        tabs->addTab(review, "병합 검토·충돌");
+        tabs->addTab(review, uiText("병합 검토·충돌"));
         auto *totalPage = new QWidget(tabs);
         auto *totalLayout = new QVBoxLayout(totalPage);
         search = new QLineEdit(totalPage);
-        search->setPlaceholderText("작업·자원 검색");
+        search->setPlaceholderText(uiText("작업·자원 검색"));
         totalLayout->addWidget(search);
         auto *table = new QTableView(totalPage);
         table->setObjectName("xerMergeTotals");
@@ -346,42 +352,43 @@ struct XerFinancialMergeDialog::Impl {
         table->horizontalHeader()->setDefaultSectionSize(160);
         totalLayout->addWidget(table);
         QObject::connect(search, &QLineEdit::textChanged, proxy, &QSortFilterProxyModel::setFilterFixedString);
-        tabs->addTab(totalPage, "정규·초과 누계 구분");
+        tabs->addTab(totalPage, uiText("정규·초과 누계 구분"));
         auto *costs = new QTableView(tabs);
         costs->setObjectName("xerMergeBalance");
         balance = new BalanceModel(costs);
         costs->setModel(balance);
         costs->horizontalHeader()->setDefaultSectionSize(165);
-        tabs->addTab(costs, "원가 대사");
+        tabs->addTab(costs, uiText("원가 대사"));
         details = new QTableWidget(0, 4, tabs);
         details->setObjectName("xerMergeLedger");
-        details->setHorizontalHeaderLabels({"작업 / 자원", "실제 날짜", "공수 u", "원가"});
+        details->setHorizontalHeaderLabels(
+            {uiText("작업 / 자원"), uiText("실제 날짜"), uiText("공수 u"), uiText("원가")});
         details->setEditTriggers(QAbstractItemView::NoEditTriggers);
         details->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
-        tabs->addTab(details, "연결할 날짜 원장");
+        tabs->addTab(details, uiText("연결할 날짜 원장"));
         auto *form = new QFormLayout;
         reporter = new QLineEdit(&dialog);
         reporter->setObjectName("xerMergeReporter");
         reason = new QLineEdit(&dialog);
         reason->setObjectName("xerMergeReason");
-        form->addRow("작성자", reporter);
-        form->addRow("병합 사유", reason);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("병합 사유"), reason);
         body->addLayout(form);
-        message = new QLabel("분석을 실행해 자동 병합 결과와 충돌을 확인하세요.", &dialog);
+        message = new QLabel(uiText("분석을 실행해 자동 병합 결과와 충돌을 확인하세요."), &dialog);
         message->setObjectName("xerMergeMessage");
         message->setTextFormat(Qt::PlainText);
         message->setWordWrap(true);
         body->addWidget(message);
         auto *actions = new QHBoxLayout;
-        analyze = new QPushButton("병합 분석·미리보기", &dialog);
+        analyze = new QPushButton(uiText("병합 분석·미리보기"), &dialog);
         analyze->setObjectName("xerMergeAnalyze");
-        submit = new QPushButton("검증된 병합 제출", &dialog);
+        submit = new QPushButton(uiText("검증된 병합 제출"), &dialog);
         submit->setObjectName("xerMergeSubmit");
-        cancel = new QPushButton("분석 취소", &dialog);
+        cancel = new QPushButton(uiText("분석 취소"), &dialog);
         cancel->setObjectName("xerMergeCancel");
-        reset = new QPushButton("선택 초기화", &dialog);
+        reset = new QPushButton(uiText("선택 초기화"), &dialog);
         reset->setObjectName("xerMergeReset");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         actions->addWidget(analyze);
         actions->addWidget(submit);
         actions->addWidget(cancel);
@@ -411,7 +418,7 @@ struct XerFinancialMergeDialog::Impl {
                 if (control)
                     control->cancel();
                 prepared.reset();
-                message->setText("문서/저장 상태가 변경되었습니다. 창을 다시 열어 분석하세요.");
+                message->setText(uiText("문서/저장 상태가 변경되었습니다. 창을 다시 열어 분석하세요."));
                 controls();
             }
         });
@@ -441,7 +448,7 @@ struct XerFinancialMergeDialog::Impl {
     void invalidate() {
         prepared.reset();
         submit->setEnabled(false);
-        message->setText("입력이 바뀌었습니다. 다시 분석한 뒤 제출하세요.");
+        message->setText(uiText("입력이 바뀌었습니다. 다시 분석한 뒤 제출하세요."));
     }
     void preview() {
         try {
@@ -459,7 +466,7 @@ struct XerFinancialMergeDialog::Impl {
             control = std::make_shared<CalculationControl>();
             busy = true;
             controls();
-            message->setText("원본과 현재 원장의 날짜·누계·소유를 대조하고 있습니다…");
+            message->setText(uiText("원본과 현재 원장의 날짜·누계·소유를 대조하고 있습니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<MergePreview>>(&dialog);
             QObject::connect(
                 watcher, &QFutureWatcher<std::shared_ptr<MergePreview>>::finished, &dialog, [this, watcher] {
@@ -467,7 +474,7 @@ struct XerFinancialMergeDialog::Impl {
                     watcher->deleteLater();
                     busy = false;
                     if (!current() || p->cancelled)
-                        message->setText("분석이 취소되었거나 문서가 변경되어 반영하지 않았습니다.");
+                        message->setText(uiText("분석이 취소되었거나 문서가 변경되어 반영하지 않았습니다."));
                     else if (!p->error.isEmpty())
                         message->setText(p->error);
                     else {
@@ -488,9 +495,9 @@ struct XerFinancialMergeDialog::Impl {
                             const auto &e = *entries.at(id);
                             const QStringList values{
                                 names[e.taskId] + " / " +
-                                    (e.resourceId.empty() ? QString("작업 직접비") : names[e.resourceId]),
-                                q(e.date), e.workUnitMinutes ? QString::number(*e.workUnitMinutes) : "미보고",
-                                moneyui::format(e.actualMinor, source->currency, "미보고")};
+                                    (e.resourceId.empty() ? QString(uiText("작업 직접비")) : names[e.resourceId]),
+                                q(e.date), e.workUnitMinutes ? QString::number(*e.workUnitMinutes) : uiText("미보고"),
+                                moneyui::format(e.actualMinor, source->currency, uiText("미보고"))};
                             for (int c = 0; c < 4; ++c)
                                 details->setItem(row, c, new QTableWidgetItem(values[c]));
                             ++row;
@@ -498,14 +505,15 @@ struct XerFinancialMergeDialog::Impl {
                         if (p->edit && p->edit->state() == EditState::Ready) {
                             prepared = p;
                             message->setText(
-                                "병합 검증 완료 · 날짜 원장 " + QString::number(row) +
-                                "행 연결 · 현재 원장·누계 AC 유지. 대사와 기간 교체 선택을 확인한 뒤 제출하세요.");
+                                uiText("병합 검증 완료 · 날짜 원장 ") + QString::number(row) +
+                                uiText(
+                                    "행 연결 · 현재 원장·누계 AC 유지. 대사와 기간 교체 선택을 확인한 뒤 제출하세요."));
                             tabs->setCurrentIndex(2);
                         } else if (p->edit && p->edit->failure())
                             message->setText(q(diagnosticMessage(*p->edit->failure())));
                         else {
-                            message->setText("미해결 충돌이 있습니다. 기간 교체 선택·누계 구분 또는 현재 문서의 "
-                                             "연결/AC를 정정한 뒤 다시 분석하세요.");
+                            message->setText(uiText("미해결 충돌이 있습니다. 기간 교체 선택·누계 구분 또는 현재 문서의 "
+                                                    "연결/AC를 정정한 뒤 다시 분석하세요."));
                             tabs->setCurrentIndex(0);
                         }
                     }
@@ -541,7 +549,7 @@ struct XerFinancialMergeDialog::Impl {
         if (state == EditState::Applied)
             dialog.accept();
         else {
-            message->setText("취소 또는 문서 변경으로 병합을 제출하지 않았습니다.");
+            message->setText(uiText("취소 또는 문서 변경으로 병합을 제출하지 않았습니다."));
             controls();
         }
     }
@@ -549,7 +557,7 @@ struct XerFinancialMergeDialog::Impl {
 XerFinancialMergeDialog::XerFinancialMergeDialog(Document &d, QWidget *parent, std::optional<XerRelinkAudit> relink)
     : QDialog(parent) {
     setObjectName("xerFinancialMergeDialog");
-    setWindowTitle("XER 원본·현재 원장 자동 병합");
+    setWindowTitle(uiText("XER 원본·현재 원장 자동 병합"));
     impl_ = std::make_unique<Impl>(*this, d, std::move(relink));
 }
 XerFinancialMergeDialog::~XerFinancialMergeDialog() = default;

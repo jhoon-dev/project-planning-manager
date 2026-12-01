@@ -1,6 +1,9 @@
 #pragma once
+#include "formatting/QtUiText.h"
+#include <QStringList>
 class QCoreApplication;
 namespace ppm {
-// PPM currently has a Korean UI, independent of the operating system language.
+UiLanguage preferredUiLanguage(const QStringList &preferences);
 void installUiTranslations(QCoreApplication &);
+void installUiTranslations(QCoreApplication &, UiLanguage);
 } // namespace ppm

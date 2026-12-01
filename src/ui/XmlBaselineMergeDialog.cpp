@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XmlBaselineDialog.h"
 #include "ui/ExchangeOperation.h"
 #include "ui/EditorUi.h"
@@ -25,14 +26,18 @@ QString q(const std::string &s) {
     return QString::fromStdString(s);
 }
 QString kindName(const std::string &kind) {
-    return kind == "task" ? "작업" : kind == "wbs" ? "WBS 요약" : kind == "resource" ? "자원" : "프로젝트 요약";
+    return kind == "task"       ? uiText("작업")
+           : kind == "wbs"      ? uiText("WBS 요약")
+           : kind == "resource" ? uiText("자원")
+                                : uiText("프로젝트 요약");
 }
 QString values(const XmlBaselineRow &r, const std::string &currency) {
-    auto amount = [](const auto &v) { return v ? q(formatFieldNumber(*v)) : QString("미설정"); };
-    return QString("B%1 · %2 → %3 · 기간 %4분 · 공수 %5분 · 원가 %6 · 시간분포 %7")
+    auto amount = [](const auto &v) { return v ? q(formatFieldNumber(*v)) : QString(uiText("미설정")); };
+    return QString(uiText("B%1 · %2 → %3 · 기간 %4분 · 공수 %5분 · 원가 %6 · 시간분포 %7"))
         .arg(r.number)
-        .arg(q(r.start.value_or("미설정")), q(r.finish.value_or("미설정")), amount(r.duration), amount(r.work),
-             r.cost ? q(formatFieldCost(*r.cost, currency) + " " + currency) : QString("미설정"))
+        .arg(q(r.start.value_or(uiText("미설정"))), q(r.finish.value_or(uiText("미설정"))), amount(r.duration),
+             amount(r.work),
+             r.cost ? q(formatFieldCost(*r.cost, currency) + " " + currency) : QString(uiText("미설정")))
         .arg(r.timephased.size());
 }
 } // namespace
@@ -41,28 +46,30 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
         throw AppError(ErrorCode::DOCUMENT_NOT_EDITABLE);
     const auto snapshot = doc.snapshot();
     const auto session = doc.sessionGeneration();
-    auto projected = prepareExchange<std::vector<XmlBaselineRow>>(parent, doc, "현재 기준선 값 준비 중…", [snapshot] {
-        QJsonArray diagnostics;
-        return projectXmlBaselines(*snapshot, diagnostics);
-    });
+    auto projected =
+        prepareExchange<std::vector<XmlBaselineRow>>(parent, doc, uiText("현재 기준선 값 준비 중…"), [snapshot] {
+            QJsonArray diagnostics;
+            return projectXmlBaselines(*snapshot, diagnostics);
+        });
     if (!projected)
         return false;
     const auto &current = *projected;
     QDialog dialog(parent);
     dialog.setObjectName("xmlBaselineMergeDialog");
-    dialog.setWindowTitle("외부 XML 기준선 · 현재 문서 병합");
+    dialog.setWindowTitle(uiText("외부 XML 기준선 · 현재 문서 병합"));
     dialog.resize(1100, 700);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note = new QLabel(
+    auto *note = new QLabel(uiText(
         "선택한 번호 전체를 교체합니다. 작업·WBS·자원을 현재 객체에 연결하거나 명시 제외하세요. "
         "배정은 연결된 작업/자원의 기존 배정에 대응합니다. 선택 번호의 누락·제외 객체/필드는 미설정이 됩니다. "
         "선택하지 않은 번호와 현재 계획·실적·native 승인본은 유지합니다. 다른 통화는 먼저 명시 전환해야 합니다. 원본 "
-        "XML 파일은 함께 보관하세요.");
+        "XML 파일은 함께 보관하세요."));
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *numbersTable = new QTableWidget(0, 5);
     numbersTable->setObjectName("xmlBaselineMergeSlots");
-    numbersTable->setHorizontalHeaderLabels({"선택", "번호", "수신 행", "현재 값 출처", "검토"});
+    numbersTable->setHorizontalHeaderLabels(
+        {uiText("선택"), uiText("번호"), uiText("수신 행"), uiText("현재 값 출처"), uiText("검토")});
     numbersTable->setEditTriggers(QAbstractItemView::NoEditTriggers);
     numbersTable->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     numbersTable->horizontalHeader()->setStretchLastSection(true);
@@ -87,7 +94,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
         numbersTable->setItem(i, 0, select);
         numbersTable->setItem(i, 1, new QTableWidgetItem(QString("Baseline%1").arg(number)));
         numbersTable->setItem(i, 2, new QTableWidgetItem(QString::number(summary.first)));
-        QString origin = "채택 없음";
+        QString origin = uiText("채택 없음");
         if (snapshot->xmlBaselines &&
             std::any_of(snapshot->xmlBaselines->rows.begin(), snapshot->xmlBaselines->rows.end(),
                         [&](const auto &r) { return r.number == number; })) {
@@ -99,14 +106,16 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
                     origin = q("native v" + std::to_string(b.version) + " · " + b.name);
         numbersTable->setItem(i, 3, new QTableWidgetItem(origin));
         numbersTable->setItem(
-            i, 4, new QTableWidgetItem(summary.second.isEmpty() ? "번호 전체 교체 · 누락은 미설정" : summary.second));
+            i, 4,
+            new QTableWidgetItem(summary.second.isEmpty() ? uiText("번호 전체 교체 · 누락은 미설정") : summary.second));
     }
     numbersTable->setMaximumHeight(210);
     layout->addWidget(numbersTable);
     const auto links = xmlBaselineLinks(all);
     auto *table = new QTableWidget(int(links.size()), 5);
     table->setObjectName("xmlBaselineMergeLinks");
-    table->setHorizontalHeaderLabels({"범위", "원본 객체", "현재 대상 · 명시 제외", "수신 값", "현재 값"});
+    table->setHorizontalHeaderLabels(
+        {uiText("범위"), uiText("원본 객체"), uiText("현재 대상 · 명시 제외"), uiText("수신 값"), uiText("현재 값")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Interactive);
     table->setColumnWidth(0, 85);
@@ -124,8 +133,8 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
             item->setData(unresolved, Qt::UserRole + 2);
             model->appendRow(item);
         };
-        add("대상 선택…", "", false, true);
-        add("명시 제외", "", true, false);
+        add(uiText("대상 선택…"), "", false, true);
+        add(uiText("명시 제외"), "", true, false);
         if (std::string(kind) == "project")
             add(q(snapshot->name), "", false, false);
         if (std::string(kind) == "task")
@@ -197,7 +206,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
                     incoming.push_back(values(r, input.project.currency));
                 else if (r.kind == "assignment" && ((l.kind == "task" && r.id == l.sourceId) ||
                                                     (l.kind == "resource" && r.resourceId == l.sourceId)))
-                    incoming.push_back("배정 " + q(r.id + "/" + r.resourceId) + " · " +
+                    incoming.push_back(uiText("배정 ") + q(r.id + "/" + r.resourceId) + " · " +
                                        values(r, input.project.currency));
             if (!target->currentData(Qt::UserRole + 1).toBool() && !target->currentData(Qt::UserRole + 2).toBool())
                 for (const auto &r : current)
@@ -205,11 +214,13 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
                         ((r.kind == l.kind && r.id == id) ||
                          (r.kind == "assignment" &&
                           ((l.kind == "task" && r.id == id) || (l.kind == "resource" && r.resourceId == id)))))
-                        previous.push_back(
-                            (r.kind == "assignment" ? "배정 " + q(r.id + "/" + r.resourceId) + " · " : QString{}) +
-                            values(r, snapshot->currency));
+                        previous.push_back((r.kind == "assignment"
+                                                ? uiText("배정 ") + q(r.id + "/" + r.resourceId) + " · "
+                                                : QString{}) +
+                                           values(r, snapshot->currency));
             table->item(int(i), 3)->setText(incoming.join('\n'));
-            table->item(int(i), 4)->setText(previous.isEmpty() ? "명시 값 없음 / 대상 미선택" : previous.join('\n'));
+            table->item(int(i), 4)->setText(previous.isEmpty() ? uiText("명시 값 없음 / 대상 미선택")
+                                                               : previous.join('\n'));
             for (int c : {1, 3, 4})
                 table->item(int(i), c)->setToolTip(table->item(int(i), c)->text());
         }
@@ -221,7 +232,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
     refresh();
     layout->addWidget(table);
     auto *replace = new QCheckBox(
-        "선택 번호의 기존 외부/native 참조를 수신 값으로 교체하고, 누락 객체·필드는 미설정으로 전환함을 확인");
+        uiText("선택 번호의 기존 외부/native 참조를 수신 값으로 교체하고, 누락 객체·필드는 미설정으로 전환함을 확인"));
     replace->setObjectName("xmlBaselineMergeReplace");
     layout->addWidget(replace);
     auto *form = new QFormLayout;
@@ -231,15 +242,15 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
     auto *reason = new QLineEdit;
     reason->setObjectName("xmlBaselineMergeReason");
     reason->setMaxLength(512);
-    form->addRow("검토자", reporter);
-    form->addRow("병합 사유", reason);
+    form->addRow(uiText("검토자"), reporter);
+    form->addRow(uiText("병합 사유"), reason);
     layout->addLayout(form);
-    auto *history = new QPushButton(QString("보존된 병합 이력 %1건…").arg(snapshot->xmlBaselineMerges.size()));
+    auto *history = new QPushButton(QString(uiText("보존된 병합 이력 %1건…")).arg(snapshot->xmlBaselineMerges.size()));
     history->setEnabled(!snapshot->xmlBaselineMerges.empty());
     layout->addWidget(history);
     QObject::connect(history, &QPushButton::clicked, &dialog, [&] {
         QDialog view(&dialog);
-        view.setWindowTitle("XML 기준선 병합 이력");
+        view.setWindowTitle(uiText("XML 기준선 병합 이력"));
         view.resize(800, 500);
         auto *body = new QVBoxLayout(&view);
         auto *text = new QPlainTextEdit;
@@ -252,9 +263,10 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
             for (int n : numbers)
                 labels.append(QString::number(n));
             text->appendPlainText(
-                q(e.incoming.recordedAt + " · " + e.incoming.reporter + " · " + e.incoming.sourceName) + "\n번호 " +
-                labels.join(", ") + q(" · " + e.incoming.reason + "\nSHA256 " + e.incoming.sourceSha256) +
-                QString("\n이전 %1행 → 적용 %2행 · 연결 %3건\n")
+                q(e.incoming.recordedAt + " · " + e.incoming.reporter + " · " + e.incoming.sourceName) +
+                uiText("\n번호 ") + labels.join(", ") +
+                q(" · " + e.incoming.reason + "\nSHA256 " + e.incoming.sourceSha256) +
+                QString(uiText("\n이전 %1행 → 적용 %2행 · 연결 %3건\n"))
                     .arg(e.before ? e.before->rows.size() : 0)
                     .arg(e.after.rows.size())
                     .arg(e.links.size()));
@@ -271,7 +283,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
     error->setWordWrap(true);
     layout->addWidget(error);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("연결·교체 검토 완료 · 현재 문서에 병합");
+    buttons->button(QDialogButtonBox::Ok)->setText(uiText("연결·교체 검토 완료 · 현재 문서에 병합"));
     layout->addWidget(buttons);
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, [&] {
@@ -279,7 +291,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
             if (session != doc.sessionGeneration() || !doc.project() || doc.project()->revision != snapshot->revision)
                 throw AppError(ErrorCode::EXCHANGE_SOURCE_CHANGED);
             if (reporter->text().trimmed().isEmpty() || reason->text().trimmed().isEmpty())
-                throw AppError(ErrorCode::FORMULA_INVALID, {"검토자와 병합 사유를 입력하세요."});
+                throw AppError(ErrorCode::FORMULA_INVALID, {uiText("검토자와 병합 사유를 입력하세요.")});
             XmlBaselineOptions options;
             for (int i = 0; i < numbersTable->rowCount(); ++i)
                 if (numbersTable->item(i, 0)->checkState() == Qt::Checked)
@@ -293,7 +305,7 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
                 if (!table->isRowHidden(int(i))) {
                     auto *target = qobject_cast<QComboBox *>(table->cellWidget(int(i), 2));
                     if (target->currentData(Qt::UserRole + 2).toBool())
-                        throw AppError(ErrorCode::FORMULA_INVALID, {"대상을 연결하거나 명시 제외하세요."});
+                        throw AppError(ErrorCode::FORMULA_INVALID, {uiText("대상을 연결하거나 명시 제외하세요.")});
                     auto l = links[i];
                     l.targetId = target->currentData().toString().toStdString();
                     l.exclude = target->currentData(Qt::UserRole + 1).toBool();
@@ -301,14 +313,15 @@ bool reviewXmlBaselineMerge(QWidget *parent, Document &doc, const ProjectXmlExch
                 }
             const bool overwrite = replace->isChecked();
             auto submission = prepareExchange<XmlBaselineMergeSubmission>(
-                &dialog, doc, "XML 원본·연결·기준선 재대조 중…", [snapshot, input, options, mapping, overwrite] {
+                &dialog, doc, uiText("XML 원본·연결·기준선 재대조 중…"),
+                [snapshot, input, options, mapping, overwrite] {
                     return prepareXmlBaselineMerge(*snapshot, input, options, mapping, overwrite);
                 });
             if (!submission)
                 return;
             auto request = doc.makeEditRequest(XmlBaselineMergeEdit{std::move(*submission)});
             auto prepared = prepareExchange<std::shared_ptr<Document::PreparedEdit>>(
-                &dialog, doc, "기준선 병합·이력 검증 중…",
+                &dialog, doc, uiText("기준선 병합·이력 검증 중…"),
                 [request = std::move(request)]() mutable { return Document::prepareEdit(std::move(request), {}); });
             if (!prepared)
                 return;

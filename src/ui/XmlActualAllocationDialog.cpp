@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XmlActualAllocationDialog.h"
 #include "ui/ExchangeOperation.h"
 #include "ui/EditorUi.h"
@@ -27,10 +28,11 @@ QString qs(const std::string &s) {
     return QString::fromStdString(s);
 }
 QString work(const QJsonValue &v) {
-    return v.isNull() ? QString("미보고") : QString::number(qint64(v.toDouble())) + "u";
+    return v.isNull() ? QString(uiText("미보고")) : QString::number(qint64(v.toDouble())) + "u";
 }
 QString money(const QJsonValue &v, const std::string &currency) {
-    return v.isNull() ? QString("미보고") : qs(formatFieldCost(qint64(v.toDouble()), currency) + " " + currency);
+    return v.isNull() ? QString(uiText("미보고"))
+                      : qs(formatFieldCost(qint64(v.toDouble()), currency) + " " + currency);
 }
 } // namespace
 bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlExchange &input) {
@@ -42,12 +44,12 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
     const auto session = doc.sessionGeneration();
     QDialog dialog(parent);
     dialog.setObjectName("xmlAllocationDialog");
-    dialog.setWindowTitle("다일 실적 · 비례 배분 검토");
+    dialog.setWindowTitle(uiText("다일 실적 · 비례 배분 검토"));
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note = new QLabel(
+    auto *note = new QLabel(uiText(
         "원본 Value를 구간 전체 총량으로 확인한 자료만 일별 비례 추정합니다. 현재 상태일을 유지하며 날짜별 총량·기존 "
         "값·누계 AC를 비교하세요. 근무분 기준은 현재 작업·자원 달력의 교집합(휴일/중단 포함)이며 배정률/단가는 "
-        "가중치에 쓰지 않습니다. 가중분0인 날은 생략합니다. 전체 총량의 의미와 추정임을 확인해야 반영할 수 있습니다.");
+        "가중치에 쓰지 않습니다. 가중분0인 날은 생략합니다. 전체 총량의 의미와 추정임을 확인해야 반영할 수 있습니다."));
     note->setWordWrap(true);
     note->setTextFormat(Qt::PlainText);
     layout->addWidget(note);
@@ -64,7 +66,7 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         if (r.type == "labor" || r.type == "equipment")
             resourceNames[r.id] = r.name;
     auto *model = new QStandardItemModel(&dialog);
-    auto *blank = new QStandardItem("native 배정 선택…");
+    auto *blank = new QStandardItem(uiText("native 배정 선택…"));
     blank->setData(-1, Qt::UserRole);
     model->appendRow(blank);
     for (const auto &a : snapshot->assignments)
@@ -77,8 +79,9 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         }
     auto *table = new QTableWidget(int(ranges.size()), 7);
     table->setObjectName("xmlAllocationRanges");
-    table->setHorizontalHeaderLabels({"선택", "XML 배정/구간", "원본 범위 [시작,끝)", "종류/Unit",
-                                      "원본 Value · 총량 확인 필요", "native 배정", "검토"});
+    table->setHorizontalHeaderLabels({uiText("선택"), uiText("XML 배정/구간"), uiText("원본 범위 [시작,끝)"),
+                                      uiText("종류/Unit"), uiText("원본 Value · 총량 확인 필요"), uiText("native 배정"),
+                                      uiText("검토")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->setMinimumHeight(110);
@@ -90,8 +93,8 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         table->setItem(int(i), 0, select);
         const QStringList values{
             qs(r.assignmentUid + " / " + std::to_string(r.sourceIndex) + " · " + r.name),
-            qs(r.start + " → " + r.finish + (r.wholeDays ? " · 전체일 버킷" : "")),
-            QString(r.type == 2 ? "공수 Type2 / " : "원가 Type6 / ") + QString::number(r.unit),
+            qs(r.start + " → " + r.finish + (r.wholeDays ? uiText(" · 전체일 버킷") : "")),
+            QString(r.type == 2 ? uiText("공수 Type2 / ") : uiText("원가 Type6 / ")) + QString::number(r.unit),
             r.type == 2
                 ? work(r.workUnitMinutes ? QJsonValue(double(*r.workUnitMinutes)) : QJsonValue(QJsonValue::Null))
                 : money(r.actualMinor ? QJsonValue(double(*r.actualMinor)) : QJsonValue(QJsonValue::Null),
@@ -104,17 +107,18 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         target->setModel(model);
         target->setMaximumWidth(330);
         table->setCellWidget(int(i), 5, target);
-        table->setItem(int(i), 6, new QTableWidgetItem(qs(r.issue.empty() ? "미선택 · 총량 의미 확인" : r.issue)));
+        table->setItem(int(i), 6,
+                       new QTableWidgetItem(qs(r.issue.empty() ? uiText("미선택 · 총량 의미 확인") : r.issue)));
     }
     table->resizeRowsToContents();
     layout->addWidget(table, 1);
     auto *basis = new QComboBox;
     basis->setObjectName("xmlAllocationBasis");
-    basis->addItem("배분 기준 선택…", -1);
-    basis->addItem("날짜별 경과분 · 주말 포함", int(XmlAllocationBasis::ElapsedMinutes));
-    basis->addItem("현재 작업·자원 달력 교집합 근무분", int(XmlAllocationBasis::WorkingIntersectionMinutes));
+    basis->addItem(uiText("배분 기준 선택…"), -1);
+    basis->addItem(uiText("날짜별 경과분 · 주말 포함"), int(XmlAllocationBasis::ElapsedMinutes));
+    basis->addItem(uiText("현재 작업·자원 달력 교집합 근무분"), int(XmlAllocationBasis::WorkingIntersectionMinutes));
     layout->addWidget(basis);
-    auto *confirmed = new QCheckBox("원본 Value는 구간 전체 총량 · 일별 배분은 비례 추정임을 확인");
+    auto *confirmed = new QCheckBox(uiText("원본 Value는 구간 전체 총량 · 일별 배분은 비례 추정임을 확인"));
     confirmed->setObjectName("xmlAllocationConfirm");
     layout->addWidget(confirmed);
     auto *form = new QFormLayout;
@@ -124,21 +128,22 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
     auto *reason = new QLineEdit;
     reason->setObjectName("xmlAllocationReason");
     reason->setMaxLength(512);
-    form->addRow("작성자", reporter);
-    form->addRow("배분 사유", reason);
+    form->addRow(uiText("작성자"), reporter);
+    form->addRow(uiText("배분 사유"), reason);
     layout->addLayout(form);
-    auto *previewButton = new QPushButton("선택 구간 · 일별 배분 미리보기");
+    auto *previewButton = new QPushButton(uiText("선택 구간 · 일별 배분 미리보기"));
     previewButton->setObjectName("xmlAllocationPreview");
     layout->addWidget(previewButton);
     auto *days = new QTableWidget(0, 8);
     days->setObjectName("xmlAllocationDays");
-    days->setHorizontalHeaderLabels({"native 배정", "날짜", "원본 가중분/합계:배분", "배분 공수", "배분 원가(원본)",
-                                     "현재 공수/원가", "반영 공수/원가", "처리"});
+    days->setHorizontalHeaderLabels({uiText("native 배정"), uiText("날짜"), uiText("원본 가중분/합계:배분"),
+                                     uiText("배분 공수"), uiText("배분 원가(원본)"), uiText("현재 공수/원가"),
+                                     uiText("반영 공수/원가"), uiText("처리")});
     days->setEditTriggers(QAbstractItemView::NoEditTriggers);
     days->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     days->setMinimumHeight(120);
     layout->addWidget(days, 1);
-    auto *summary = new QLabel("배분 미리보기를 먼저 확인하세요. 원본 XML을 함께 보관하세요.");
+    auto *summary = new QLabel(uiText("배분 미리보기를 먼저 확인하세요. 원본 XML을 함께 보관하세요."));
     summary->setObjectName("xmlAllocationSummary");
     summary->setWordWrap(true);
     layout->addWidget(summary);
@@ -146,9 +151,9 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         new QLineEdit(QDir(doc.path().empty() ? QDir::homePath() : QFileInfo(qs(doc.path())).absolutePath())
                           .filePath("xml-proportional-review"));
     destination->setObjectName("xmlAllocationDestination");
-    destination->setAccessibleName("새 배분 검토 기록 폴더 전체 경로");
+    destination->setAccessibleName(uiText("새 배분 검토 기록 폴더 전체 경로"));
     layout->addWidget(destination);
-    auto *exportButton = new QPushButton("검토 기록을 새 폴더에 저장 (원본 XML/native·배분 JSON)");
+    auto *exportButton = new QPushButton(uiText("검토 기록을 새 폴더에 저장 (원본 XML/native·배분 JSON)"));
     exportButton->setObjectName("xmlAllocationExport");
     exportButton->setEnabled(false);
     layout->addWidget(exportButton);
@@ -157,7 +162,7 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
     error->setWordWrap(true);
     layout->addWidget(error);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-    buttons->button(QDialogButtonBox::Ok)->setText("미리보기 재검증 · 비례 추정 채택");
+    buttons->button(QDialogButtonBox::Ok)->setText(uiText("미리보기 재검증 · 비례 추정 채택"));
     buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
     layout->addWidget(buttons);
     std::optional<XmlActualAllocation> preview;
@@ -172,9 +177,9 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         for (std::size_t i = 0; i < ranges.size(); ++i)
             if (ranges[i]->issue.empty())
                 table->item(int(i), 6)->setText(table->item(int(i), 0)->checkState() == Qt::Checked
-                                                    ? "선택 · 미리보기 필요"
-                                                    : "미선택 · 총량 의미 확인");
-        summary->setText("선택/기준/총량 확인/작성자/사유 변경 · 다시 미리보기하세요.");
+                                                    ? uiText("선택 · 미리보기 필요")
+                                                    : uiText("미선택 · 총량 의미 확인"));
+        summary->setText(uiText("선택/기준/총량 확인/작성자/사유 변경 · 다시 미리보기하세요."));
     };
     QObject::connect(table, &QTableWidget::itemChanged, &dialog, [&](QTableWidgetItem *v) {
         if (v->column() == 0)
@@ -195,7 +200,7 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
         try {
             unchanged();
             if (basis->currentData().toInt() < 0)
-                throw AppError(ErrorCode::XML_PROGRESS_INVALID, {"배분 기준을 선택하세요."});
+                throw AppError(ErrorCode::XML_PROGRESS_INVALID, {uiText("배분 기준을 선택하세요.")});
             preparedOptions = {*snapshot->statusAt,
                                reporter->text().trimmed().toStdString(),
                                reason->text().trimmed().toStdString(),
@@ -214,28 +219,28 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
             const auto policy = preparedPolicy;
             const auto m = preparedMappings;
             auto out = prepareExchange<XmlActualAllocation>(
-                &dialog, doc, "원본·가중분·정수 배분·누계·마감 검증 중…",
+                &dialog, doc, uiText("원본·가중분·정수 배분·누계·마감 검증 중…"),
                 [snapshot, input, o, m, policy] { return prepareXmlActualAllocation(*snapshot, input, o, m, policy); });
             if (!out)
                 return;
             preview = std::move(*out);
             for (int i = 0; i < table->rowCount(); ++i)
                 if (table->item(i, 0)->checkState() == Qt::Checked)
-                    table->item(i, 6)->setText("검증 완료 · 비례 추정");
+                    table->item(i, 6)->setText(uiText("검증 완료 · 비례 추정"));
             const auto values = preview->report["days"].toArray();
             days->setRowCount(values.size());
             int n = 0;
             for (const auto &v : values) {
                 const auto r = v.toObject();
-                const QStringList cells{r["taskId"].toString() + " / " + r["resourceId"].toString(),
-                                        r["date"].toString(),
-                                        r["parts"].toString(),
-                                        work(r["allocatedWork"]),
-                                        money(r["allocatedCostSourceMinor"], input.actualCurrency),
-                                        work(r["oldWork"]) + " / " + money(r["oldCostNativeMinor"], snapshot->currency),
-                                        work(r["adoptedWork"]) + " / " +
-                                            money(r["adoptedCostNativeMinor"], snapshot->currency),
-                                        r["alreadyApplied"].toBool() ? "기반영 · 현재 정정 유지" : "비례 추정 · 신규"};
+                const QStringList cells{
+                    r["taskId"].toString() + " / " + r["resourceId"].toString(),
+                    r["date"].toString(),
+                    r["parts"].toString(),
+                    work(r["allocatedWork"]),
+                    money(r["allocatedCostSourceMinor"], input.actualCurrency),
+                    work(r["oldWork"]) + " / " + money(r["oldCostNativeMinor"], snapshot->currency),
+                    work(r["adoptedWork"]) + " / " + money(r["adoptedCostNativeMinor"], snapshot->currency),
+                    r["alreadyApplied"].toBool() ? uiText("기반영 · 현재 정정 유지") : uiText("비례 추정 · 신규")};
                 for (int c = 0; c < cells.size(); ++c) {
                     days->setItem(n, c, new QTableWidgetItem(cells[c]));
                     days->item(n, c)->setToolTip(cells[c]);
@@ -243,14 +248,14 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
                 ++n;
             }
             days->resizeRowsToContents();
-            QString text = QString("구간 %1개 · 일별 %2행 · 신규 보고 %3건 · 비례 추정, 측정값 아님\n")
+            QString text = QString(uiText("구간 %1개 · 일별 %2행 · 신규 보고 %3건 · 비례 추정, 측정값 아님\n"))
                                .arg(preparedMappings.size())
                                .arg(values.size())
                                .arg(preview->batches.size());
             for (const auto &v : preview->report["costReconciliation"].toArray()) {
                 const auto a = v.toObject();
-                text += a["taskId"].toString() + " 누계 " + money(a["cumulative"], snapshot->currency) + " / 배분 " +
-                        money(a["afterAllocated"], snapshot->currency) + " / 미배분 " +
+                text += a["taskId"].toString() + uiText(" 누계 ") + money(a["cumulative"], snapshot->currency) +
+                        uiText(" / 배분 ") + money(a["afterAllocated"], snapshot->currency) + uiText(" / 미배분 ") +
                         money(a["unallocated"], snapshot->currency) + "\n";
             }
             summary->setText(text);
@@ -273,9 +278,10 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
             const auto path = destination->text().trimmed();
             QString folder;
             if (runExchangeOperation(
-                    &dialog, doc, "배분 검토 기록 게시 중…",
+                    &dialog, doc, uiText("배분 검토 기록 게시 중…"),
                     [&] { folder = publishXmlActualAllocation(*snapshot, input, o, m, policy, out, path); }, true))
-                summary->setText(summary->text() + "검토 기록: " + folder + "\nsource.ppm은 채택 전 원본 사본입니다.");
+                summary->setText(summary->text() + uiText("검토 기록: ") + folder +
+                                 uiText("\nsource.ppm은 채택 전 원본 사본입니다."));
         } catch (const std::exception &e) {
             showEditorError(*error, e);
         }
@@ -291,14 +297,14 @@ bool reviewXmlActualAllocation(QWidget *parent, Document &doc, const ProjectXmlE
             const auto policy = preparedPolicy;
             const auto m = preparedMappings;
             auto rows = prepareExchange<std::vector<PeriodActualSubmission>>(
-                &dialog, doc, "미리보기·원본·가중분 재검증 중…", [snapshot, input, o, m, policy, out] {
+                &dialog, doc, uiText("미리보기·원본·가중분 재검증 중…"), [snapshot, input, o, m, policy, out] {
                     return confirmXmlActualAllocation(*snapshot, input, o, m, policy, out);
                 });
             if (!rows)
                 return;
             auto request = doc.makeEditRequest(PeriodActualBatchEdit{std::move(*rows), *snapshot->statusAt});
             auto prepared = prepareExchange<std::shared_ptr<Document::PreparedEdit>>(
-                &dialog, doc, "정정 원장·마감 기간 검증 중…",
+                &dialog, doc, uiText("정정 원장·마감 기간 검증 중…"),
                 [request = std::move(request)]() mutable { return Document::prepareEdit(std::move(request), {}); });
             if (!prepared)
                 return;

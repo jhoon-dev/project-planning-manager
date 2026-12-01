@@ -61,6 +61,7 @@ class PackagingContract(unittest.TestCase):
         self.assertEqual(root.find('f:Properties/f:PublisherDisplayName', ns).text,
                          self.config['PublisherDisplayName'])
         self.assertEqual([c.get('Name') for c in root.find('f:Capabilities', ns)], ['runFullTrust'])
+        self.assertEqual([r.get('Language') for r in root.findall('f:Resources/f:Resource', ns)], ['ko-KR', 'en-US'])
         self.assertEqual(len(root.find('f:Applications', ns)), 1)
         app = root.find('f:Applications', ns)[0]
         self.assertEqual(app.get('Id'), 'PPM')

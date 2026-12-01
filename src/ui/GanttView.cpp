@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/PlanTokens.h"
 #include "ui/GanttView.h"
 #include "calculation/Effort.h"
@@ -29,7 +30,7 @@ QColor normalColor() {
 } // namespace
 GanttView::GanttView(QWidget *parent) : QGraphicsView(parent) {
     setObjectName("ganttView");
-    setAccessibleName("간트 일정 · 표와 같은 작업 선택");
+    setAccessibleName(uiText("간트 일정 · 표와 같은 작업 선택"));
     setScene(new QGraphicsScene(this));
     scene()->setItemIndexMethod(QGraphicsScene::NoIndex);
     setAlignment(Qt::AlignLeft | Qt::AlignTop);
@@ -150,7 +151,7 @@ void GanttView::setPlan(const Project *p, const ScheduleResult *result, const st
             }
             for (const auto &c : p->calendars)
                 if (c.id == t.calendarId) {
-                    rows_.back().calendar += " · 근무 요일 ";
+                    rows_.back().calendar += uiText(" · 근무 요일 ");
                     for (int d : c.weekdays)
                         rows_.back().calendar += QString::number(d) + " ";
                     for (const auto &period : c.periods)
@@ -159,7 +160,7 @@ void GanttView::setPlan(const Project *p, const ScheduleResult *result, const st
                                                      .arg(period.begin % 60, 2, 10, QChar('0'))
                                                      .arg(period.end / 60, 2, 10, QChar('0'))
                                                      .arg(period.end % 60, 2, 10, QChar('0'));
-                    rows_.back().calendar += " · 휴일 ";
+                    rows_.back().calendar += uiText(" · 휴일 ");
                     for (const auto &date : c.holidays)
                         rows_.back().calendar += qs(date) + " ";
                 }
@@ -332,7 +333,7 @@ void GanttView::rebuild() {
     selectionBand_ = nullptr;
     if (dayCount_ == 0) {
         auto *message =
-            scene()->addText("일정 계산 후 간트가 표시됩니다.\n기간과 선행관계를 입력하고 F9로 계산하세요.");
+            scene()->addText(uiText("일정 계산 후 간트가 표시됩니다.\n기간과 선행관계를 입력하고 F9로 계산하세요."));
         message->setDefaultTextColor(palette().color(QPalette::Text));
         message->setPos(12, 16);
         scene()->setSceneRect(0, 0, 380, std::max(120, HeaderHeight + int(displayRowCount_) * RowHeight));
@@ -358,7 +359,7 @@ void GanttView::rebuild() {
     if (fitted_)
         dayWidth_ = std::clamp(qreal(std::max(1, viewport()->width() - 20)) / dayCount_, qreal(.05), qreal(64));
     if (rows_.empty()) {
-        auto *message = scene()->addText("선택한 WBS에 작업이 없습니다.");
+        auto *message = scene()->addText(uiText("선택한 WBS에 작업이 없습니다."));
         message->setDefaultTextColor(palette().color(QPalette::Text));
         message->setPos(12, HeaderHeight + 8);
     }
@@ -402,7 +403,7 @@ void GanttView::rebuild() {
                                             QPen(QColor("#a0a0a0"), 1, Qt::DashLine), QBrush(QColor("#a0a0a0")));
             oldBar->setData(0, qs(row.id));
             oldBar->setData(1, "baseline");
-            oldBar->setToolTip("고정 기준선\n" + old.start + " → " + old.finish);
+            oldBar->setToolTip(uiText("고정 기준선\n") + old.start + " → " + old.finish);
             oldBar->setZValue(1);
         }
         QAbstractGraphicsShapeItem *bar;
@@ -423,7 +424,7 @@ void GanttView::rebuild() {
             auto *connector = scene()->addLine(start, y, finish, y, QPen(normalColor(), 1, Qt::DotLine));
             connector->setData(0, qs(row.id));
             connector->setData(1, "splitConnector");
-            connector->setToolTip("점선: 비근무/중단 구간 · 공수·부하에서 제외");
+            connector->setToolTip(uiText("점선: 비근무/중단 구간 · 공수·부하에서 제외"));
             connector->setZValue(1);
         } else
             bar = scene()->addRect(QRectF(start, y - 6, std::max(qreal(3), finish - start), 12));
@@ -435,18 +436,19 @@ void GanttView::rebuild() {
         bar->setData(0, qs(row.id));
         bar->setData(1, milestone ? "milestone" : "task");
         bar->setZValue(2);
-        const auto kind = row.completedActual ? "실제 완료"
-                          : resourceLeveled_ ? (row.floatMinutes ? (critical ? "평준화 임계 · 계산 기준은 진단 참조"
-                                                                             : "평준화 여유 · 계산 기준은 진단 참조")
-                                                                 : "평준화 채택 · 여유/임계 미산정")
-                          : isForecast_
-                              ? (row.floatMinutes ? (critical ? "예측 임계 작업" : "예측 여유 작업") : "실적 반영 예측")
-                          : !row.floatMinutes ? "여유/임계 미산정"
-                          : critical          ? (milestone ? "임계 마일스톤" : "임계 작업")
-                          : milestone         ? "마일스톤"
-                                              : "여유 작업";
+        const auto kind =
+            row.completedActual ? uiText("실제 완료")
+            : resourceLeveled_ ? (row.floatMinutes ? (critical ? uiText("평준화 임계 · 계산 기준은 진단 참조")
+                                                               : uiText("평준화 여유 · 계산 기준은 진단 참조"))
+                                                   : uiText("평준화 채택 · 여유/임계 미산정"))
+            : isForecast_ ? (row.floatMinutes ? (critical ? uiText("예측 임계 작업") : uiText("예측 여유 작업"))
+                                              : uiText("실적 반영 예측"))
+            : !row.floatMinutes ? uiText("여유/임계 미산정")
+            : critical          ? (milestone ? uiText("임계 마일스톤") : uiText("임계 작업"))
+            : milestone         ? uiText("마일스톤")
+                                : uiText("여유 작업");
         const auto progressText = isForecast_ && row.progress == GanttProgress::Plan
-                                      ? QString("시작 예정 · 현재 계획 시작이 상태일 이후")
+                                      ? QString(uiText("시작 예정 · 현재 계획 시작이 상태일 이후"))
                                       : ganttProgressText(row.progress);
         QString tooltip = row.name + "\n" + kind + " · " + progressText + "\n" + row.start + " → " + row.finish +
                           "\nID: " + qs(row.id);
@@ -458,12 +460,12 @@ void GanttView::rebuild() {
                                       : ganttFinishVariance(*baselineCalendar_, old.task, old.finish.toStdString(),
                                                             row.finish.toStdString());
             delayed = variance && *variance > 0;
-            tooltip += "\n선택 기준선 완료: " + old.finish + " · " +
-                       (!variance ? "비교 미정"
-                        : delayed ? "기준선보다 늦음 (기준선 작업 달력 근무분)"
-                                  : "기준선보다 늦지 않음");
+            tooltip += uiText("\n선택 기준선 완료: ") + old.finish + " · " +
+                       (!variance ? uiText("비교 미정")
+                        : delayed ? uiText("기준선보다 늦음 (기준선 작업 달력 근무분)")
+                                  : uiText("기준선보다 늦지 않음"));
         } else
-            tooltip += "\n기준선 비교 없음 · 지연 여부 미정";
+            tooltip += uiText("\n기준선 비교 없음 · 지연 여부 미정");
         if (delayed) {
             QPolygonF flag;
             flag << QPointF(finish - 5, y - 12) << QPointF(finish + 5, y - 12) << QPointF(finish, y - 7);
@@ -474,26 +476,30 @@ void GanttView::rebuild() {
             marker->setZValue(4);
         }
         if (row.floatMinutes)
-            tooltip += QString("\n총여유 %1h · 자유여유 %2h (작업 달력 · %3)")
+            tooltip += QString(uiText("\n총여유 %1h · 자유여유 %2h (작업 달력 · %3)"))
                            .arg(double(row.floatMinutes->first) / 60, 0, 'g', 12)
                            .arg(double(row.floatMinutes->second) / 60, 0, 'g', 12)
-                           .arg(resourceLeveled_ ? "채택 자원 순서 기준" : "자원 용량 평준화 전");
-        tooltip += "\n작업 달력: " + row.calendar +
-                   "\n막대는 시작~완료 구간입니다. 비근무 시간은 기간/자원 공수에서 제외합니다.";
-        tooltip += "\n제약: " + qs(constraintName(row.constraintType)) + " (" + qs(enumToken(row.constraintType)) +
-                   ")" + (row.constraintAt ? " " + qs(*row.constraintAt) : QString{}) +
-                   "\n마감: " + (row.deadlineAt ? qs(*row.deadlineAt) : "없음");
-        tooltip += (editable_ && row.editable)
-                       ? "\n드래그=날짜 이동 · 오른쪽 끝/Shift+드래그=기간 · 15분 격자 · Esc=취소 · 적용 후 자동 재계산"
-                       : "\n현재 작업은 드래그할 수 없습니다 (읽기 전용/예측/실제 시작 이력).";
+                           .arg(resourceLeveled_ ? uiText("채택 자원 순서 기준") : uiText("자원 용량 평준화 전"));
+        tooltip += uiText("\n작업 달력: ") + row.calendar +
+                   uiText("\n막대는 시작~완료 구간입니다. 비근무 시간은 기간/자원 공수에서 제외합니다.");
+        tooltip += uiText("\n제약: ") + qs(constraintName(row.constraintType)) + " (" +
+                   qs(enumToken(row.constraintType)) + ")" +
+                   (row.constraintAt ? " " + qs(*row.constraintAt) : QString{}) + uiText("\n마감: ") +
+                   (row.deadlineAt ? qs(*row.deadlineAt) : uiText("없음"));
+        tooltip +=
+            (editable_ && row.editable)
+                ? uiText(
+                      "\n드래그=날짜 이동 · 오른쪽 끝/Shift+드래그=기간 · 15분 격자 · Esc=취소 · 적용 후 자동 재계산")
+                : uiText("\n현재 작업은 드래그할 수 없습니다 (읽기 전용/예측/실제 시작 이력).");
         if (row.remainingStart)
-            tooltip += "\n잔여 작업 재개: " + qs(*row.remainingStart);
+            tooltip += uiText("\n잔여 작업 재개: ") + qs(*row.remainingStart);
         int hidden = 0;
         for (const auto &prev : row.predecessors)
             if (!rowIndex_.contains(prev))
                 ++hidden;
         if (hidden)
-            tooltip += "\n현재 WBS 밖 선행: " + QString::number(hidden) + "개 (전체 프로젝트 계산에 반영됨)";
+            tooltip +=
+                uiText("\n현재 WBS 밖 선행: ") + QString::number(hidden) + uiText("개 (전체 프로젝트 계산에 반영됨)");
         bar->setToolTip(tooltip);
         if (editable_ && row.editable && !milestone) {
             auto *handle =
@@ -501,7 +507,7 @@ void GanttView::rebuild() {
             handle->setData(0, qs(row.id));
             handle->setData(1, "resizeHandle");
             handle->setZValue(5);
-            handle->setToolTip("오른쪽 끝 드래그: 작업 달력 근무 기간 변경 · 기존 제약 유지");
+            handle->setToolTip(uiText("오른쪽 끝 드래그: 작업 달력 근무 기간 변경 · 기존 제약 유지"));
             handle->setVisible(row.id == selectedId_);
         }
         if (row.deadlineAt) {
@@ -511,23 +517,23 @@ void GanttView::rebuild() {
                 auto *marker = scene()->addLine(x, y - 14, x, y + 13, QPen(color, 2, Qt::DashLine));
                 marker->setData(0, qs(row.id));
                 marker->setData(1, "deadline");
-                marker->setToolTip("마감 " + qs(*row.deadlineAt) + " · 완료 " + row.finish +
-                                   " · 경고 기준 (날짜 강제 이동 없음)");
+                marker->setToolTip(uiText("마감 ") + qs(*row.deadlineAt) + uiText(" · 완료 ") + row.finish +
+                                   uiText(" · 경고 기준 (날짜 강제 이동 없음)"));
                 marker->setZValue(1);
             }
         }
         QStringList flags;
         if (row.progress != GanttProgress::Plan)
-            flags << (row.progress == GanttProgress::Completed    ? "완료"
-                      : row.progress == GanttProgress::InProgress ? "진행"
-                      : row.progress == GanttProgress::NotStarted ? "미착수 보고"
-                                                                  : "미보고");
+            flags << (row.progress == GanttProgress::Completed    ? uiText("완료")
+                      : row.progress == GanttProgress::InProgress ? uiText("진행")
+                      : row.progress == GanttProgress::NotStarted ? uiText("미착수 보고")
+                                                                  : uiText("미보고"));
         if (critical)
-            flags << "임계";
+            flags << uiText("임계");
         else if ((resourceLeveled_ || isForecast_) && !row.floatMinutes && !row.completedActual)
-            flags << "여유 미정";
+            flags << uiText("여유 미정");
         if (delayed)
-            flags << "기준선 지연";
+            flags << uiText("기준선 지연");
         auto *label = scene()->addSimpleText(row.name + (milestone ? " ◆" : "") +
                                              (flags.isEmpty() ? "" : " [" + flags.join(" · ") + "]"));
         label->setBrush(palette().color(QPalette::Text));
@@ -557,11 +563,11 @@ void GanttView::rebuild() {
                                                      1.5, Qt::DashLine));
             link->setData(1, "resourceDependency");
             link->setData(0, qs(resource.predecessorId + "->" + row.id));
-            link->setToolTip("자원 순서 " + qs(resource.resourceId) + " · " + QString::number(resource.units) + "% · " +
-                             (resource.driving ? "driving" : "여유") +
+            link->setToolTip(uiText("자원 순서 ") + qs(resource.resourceId) + " · " + QString::number(resource.units) +
+                             "% · " + (resource.driving ? "driving" : uiText("여유")) +
                              (resource.releaseAt.empty()
                                   ? QString{}
-                                  : "\n실행 구간 " + qs(resource.releaseAt) + " → " + qs(resource.acquireAt)));
+                                  : uiText("\n실행 구간 ") + qs(resource.releaseAt) + " → " + qs(resource.acquireAt)));
             link->setZValue(1);
         }
         for (const auto &edge : row.edges) {
@@ -594,9 +600,9 @@ void GanttView::rebuild() {
             link->setData(0, qs(predecessor + "->" + row.id));
             link->setData(1, "dependency");
             link->setToolTip(qs(enumToken(edge.type)) + (edge.lagMinutes >= 0 ? "+" : "") +
-                             QString::number(edge.lagMinutes) + "m · 후행 달력 근무분 · " +
-                             (row.policyIgnoredIncoming ? "채택 진척 정책 비활성 · "
-                              : historical              ? "실제 날짜 고정 · "
+                             QString::number(edge.lagMinutes) + uiText("m · 후행 달력 근무분 · ") +
+                             (row.policyIgnoredIncoming ? uiText("채택 진척 정책 비활성 · ")
+                              : historical              ? uiText("실제 날짜 고정 · ")
                                                         : "") +
                              qs(predecessor) + " → " + qs(row.id));
             QPolygonF arrow;

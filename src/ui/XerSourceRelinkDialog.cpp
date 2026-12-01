@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerSourceRelinkDialog.h"
 #include "ui/XerFinancialMergeDialog.h"
 #include "ui/XerConversionEditor.h"
@@ -71,9 +72,9 @@ public:
             return {};
         return o == Qt::Vertical
                    ? QVariant(c + 1)
-                   : QVariant(
-                         QStringList{"기준", "종류", "원본 ID", "원본 이름", "현재 연결 대상", "연결 대상 ID"}.value(
-                             c));
+                   : QVariant(QStringList{uiText("기준"), uiText("종류"), uiText("원본 ID"), uiText("원본 이름"),
+                                          uiText("현재 연결 대상"), uiText("연결 대상 ID")}
+                                  .value(c));
     }
     QVariant data(const QModelIndex &i, int role) const override {
         if (!i.isValid())
@@ -85,11 +86,11 @@ public:
             return q(r.link.targetId);
         if (role != Qt::DisplayRole && role != Qt::ToolTipRole)
             return {};
-        return QStringList{r.incoming ? "새 원본" : "이전 집계",
-                           r.link.kind == "task" ? "작업" : "자원",
+        return QStringList{r.incoming ? uiText("새 원본") : uiText("이전 집계"),
+                           r.link.kind == "task" ? uiText("작업") : uiText("자원"),
                            q(r.link.sourceId),
                            r.name,
-                           r.link.targetId.empty() ? "미연결 / 관측 없는 항목 제외"
+                           r.link.targetId.empty() ? uiText("미연결 / 관측 없는 항목 제외")
                                                    : targetNames_.at({r.link.kind, r.link.targetId}),
                            q(r.link.targetId)}
             .value(i.column());
@@ -123,7 +124,7 @@ class LinkDelegate final : public QStyledItemDelegate {
 public:
     LinkDelegate(const Project &p, QObject *parent) : QStyledItemDelegate(parent) {
         for (auto *m : {&tasks_, &resources_}) {
-            auto *item = new QStandardItem("미연결 / 관측 없는 항목 제외");
+            auto *item = new QStandardItem(uiText("미연결 / 관측 없는 항목 제외"));
             item->setData(QString{}, Qt::UserRole);
             m->appendRow(item);
         }
@@ -179,10 +180,11 @@ struct XerSourceRelinkDialog::Impl {
         : dialog(d), doc(p), source(std::make_shared<const Project>(p.project() ? *p.project() : Project{})),
           session(p.sessionGeneration()) {
         auto *layout = new QVBoxLayout(&dialog);
-        label = new QLabel("새 XER를 선택하세요. 원본과 현재 원장은 바꾸지 않고 연결표와 새 원본을 이력으로 "
-                           "등록합니다.\n같은 ID·유일한 동일 이름은 후보이며, 실제 연결 대상과 프로젝트를 확인해야 "
-                           "합니다. 관측값이 있는 항목은 제외할 수 없습니다.",
-                           &dialog);
+        label =
+            new QLabel(uiText("새 XER를 선택하세요. 원본과 현재 원장은 바꾸지 않고 연결표와 새 원본을 이력으로 "
+                              "등록합니다.\n같은 ID·유일한 동일 이름은 후보이며, 실제 연결 대상과 프로젝트를 확인해야 "
+                              "합니다. 관측값이 있는 항목은 제외할 수 없습니다."),
+                       &dialog);
         label->setObjectName("xerRelinkSource");
         label->setTextFormat(Qt::PlainText);
         label->setWordWrap(true);
@@ -190,14 +192,14 @@ struct XerSourceRelinkDialog::Impl {
         auto *fileRow = new QHBoxLayout;
         encoding = new QComboBox(&dialog);
         encoding->addItems({"UTF-8", "Windows-1252"});
-        open = new QPushButton("새 XER 버전 선택…", &dialog);
+        open = new QPushButton(uiText("새 XER 버전 선택…"), &dialog);
         open->setObjectName("xerRelinkOpen");
         fileRow->addWidget(encoding);
         fileRow->addWidget(open);
         fileRow->addStretch();
         layout->addLayout(fileRow);
         auto *search = new QLineEdit(&dialog);
-        search->setPlaceholderText("기준·작업·자원·ID·이름 검색");
+        search->setPlaceholderText(uiText("기준·작업·자원·ID·이름 검색"));
         layout->addWidget(search);
         table = new QTableView(&dialog);
         table->setObjectName("xerRelinkLinks");
@@ -215,20 +217,22 @@ struct XerSourceRelinkDialog::Impl {
         table->horizontalHeader()->setStretchLastSection(true);
         table->setWordWrap(false);
         layout->addWidget(table, 1);
-        incomingConversion = new XerConversionEditor("새 원본 전환", "xerIncomingConversion", *source, &dialog);
-        previousConversion = new XerConversionEditor("이전 집계 전환", "xerPreviousConversion", *source, &dialog);
+        incomingConversion = new XerConversionEditor(uiText("새 원본 전환"), "xerIncomingConversion", *source, &dialog);
+        previousConversion =
+            new XerConversionEditor(uiText("이전 집계 전환"), "xerPreviousConversion", *source, &dialog);
         if (activeXerFinancials(*source))
             previousConversion->source(*activeXerFinancials(*source));
         layout->addWidget(incomingConversion);
         layout->addWidget(previousConversion);
-        preview = new QPushButton("통화·자원 전환값 미리보기…", &dialog);
+        preview = new QPushButton(uiText("통화·자원 전환값 미리보기…"), &dialog);
         preview->setObjectName("xerRelinkConversionPreview");
         layout->addWidget(preview);
         QObject::connect(search, &QLineEdit::textChanged, proxy, &QSortFilterProxyModel::setFilterFixedString);
-        replace = new QCheckBox("새 원본의 빈 누계·빠진 기간을 미보고로 채택 (해제하면 이전 보존값 유지)", &dialog);
+        replace =
+            new QCheckBox(uiText("새 원본의 빈 누계·빠진 기간을 미보고로 채택 (해제하면 이전 보존값 유지)"), &dialog);
         replace->setObjectName("xerRelinkReplaceMissing");
         layout->addWidget(replace);
-        confirm = new QCheckBox("후속 프로젝트·ID 연결·통화/공수 환산비와 전환 결과를 확인했습니다.", &dialog);
+        confirm = new QCheckBox(uiText("후속 프로젝트·ID 연결·통화/공수 환산비와 전환 결과를 확인했습니다."), &dialog);
         confirm->setObjectName("xerRelinkConfirm");
         layout->addWidget(confirm);
         message = new QLabel(&dialog);
@@ -237,11 +241,11 @@ struct XerSourceRelinkDialog::Impl {
         message->setWordWrap(true);
         layout->addWidget(message);
         auto *buttons = new QHBoxLayout;
-        review = new QPushButton("연결 검증·재무 병합 검토…", &dialog);
+        review = new QPushButton(uiText("연결 검증·재무 병합 검토…"), &dialog);
         review->setObjectName("xerRelinkReview");
-        cancel = new QPushButton("읽기 취소", &dialog);
+        cancel = new QPushButton(uiText("읽기 취소"), &dialog);
         cancel->setObjectName("xerRelinkCancel");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         buttons->addWidget(review);
         buttons->addWidget(cancel);
         buttons->addStretch();
@@ -253,23 +257,23 @@ struct XerSourceRelinkDialog::Impl {
                 control->cancel();
         });
         QObject::connect(open, &QPushButton::clicked, &dialog, [this] {
-            const auto path = QFileDialog::getOpenFileName(&dialog, "새 XER 버전", {}, "Primavera XER (*.xer)");
+            const auto path = QFileDialog::getOpenFileName(&dialog, uiText("새 XER 버전"), {}, "Primavera XER (*.xer)");
             if (!path.isEmpty())
                 load(path, encoding->currentIndex() ? XerEncoding::Windows1252 : XerEncoding::Utf8);
         });
         QObject::connect(confirm, &QCheckBox::toggled, &dialog, [this] {
             message->setText(confirm->isChecked()
-                                 ? "후속 원본과 연결 대상을 확인했습니다. 다음 단계에서 재무 병합을 검토하세요."
-                                 : "후속 원본과 연결 대상을 확인하세요.");
+                                 ? uiText("후속 원본과 연결 대상을 확인했습니다. 다음 단계에서 재무 병합을 검토하세요.")
+                                 : uiText("후속 원본과 연결 대상을 확인하세요."));
             controls();
         });
         links->changed = [this] {
             confirm->setChecked(false);
-            message->setText("연결표가 바뀌었습니다. 대상을 다시 확인하세요.");
+            message->setText(uiText("연결표가 바뀌었습니다. 대상을 다시 확인하세요."));
         };
         auto invalidate = [this] {
             confirm->setChecked(false);
-            message->setText("전환 설정이 바뀌었습니다. 환산비·전환값과 ID 연결을 다시 확인하세요.");
+            message->setText(uiText("전환 설정이 바뀌었습니다. 환산비·전환값과 ID 연결을 다시 확인하세요."));
         };
         incomingConversion->changed = invalidate;
         previousConversion->changed = invalidate;
@@ -308,7 +312,7 @@ struct XerSourceRelinkDialog::Impl {
             if (!current()) {
                 if (control)
                     control->cancel();
-                message->setText("문서가 변경되었습니다. 창을 다시 열어 연결하세요.");
+                message->setText(uiText("문서가 변경되었습니다. 창을 다시 열어 연결하세요."));
                 controls();
             }
         });
@@ -345,7 +349,7 @@ struct XerSourceRelinkDialog::Impl {
         busy = true;
         control = std::make_shared<CalculationControl>();
         controls();
-        message->setText("새 XER의 프로젝트 목록을 읽고 있습니다…");
+        message->setText(uiText("새 XER의 프로젝트 목록을 읽고 있습니다…"));
         auto *watcher = new QFutureWatcher<std::shared_ptr<LoadResult>>(&dialog);
         QObject::connect(
             watcher, &QFutureWatcher<std::shared_ptr<LoadResult>>::finished, &dialog, [this, watcher, path, charset] {
@@ -353,7 +357,7 @@ struct XerSourceRelinkDialog::Impl {
                 watcher->deleteLater();
                 if (!current() || control->cancelRequested.load() || r->cancelled || !r->error.isEmpty()) {
                     busy = false;
-                    message->setText(r->error.isEmpty() ? "취소되었거나 문서가 변경되었습니다." : r->error);
+                    message->setText(r->error.isEmpty() ? uiText("취소되었거나 문서가 변경되었습니다.") : r->error);
                     controls();
                     return;
                 }
@@ -376,16 +380,18 @@ struct XerSourceRelinkDialog::Impl {
                             previousConversion->source(*activeXerFinancials(*source));
                             links->set(*source, *loaded);
                             confirm->setChecked(false);
-                            label->setText(
-                                "새 원본 " + q(loaded->incoming.sourceName) + " · 프로젝트 " + q(loaded->projectName) +
-                                " [" + q(loaded->incoming.projectId) + "]\n원본 상태일 " +
-                                q(loaded->sourceStatusAt.value_or("없음 · 현재 문서 시점을 연결 기준으로 사용")) +
-                                " · 통화 " + q(loaded->incoming.currency) + "\nSHA256 " +
-                                q(loaded->incoming.sourceSha256));
-                            message->setText("새 원본/이전 집계의 연결 대상을 확인한 뒤 재무 병합 검토를 여세요. 현재 "
-                                             "원장·AC는 유지합니다.");
+                            label->setText(uiText("새 원본 ") + q(loaded->incoming.sourceName) +
+                                           uiText(" · 프로젝트 ") + q(loaded->projectName) + " [" +
+                                           q(loaded->incoming.projectId) + uiText("]\n원본 상태일 ") +
+                                           q(loaded->sourceStatusAt.value_or(
+                                               uiText("없음 · 현재 문서 시점을 연결 기준으로 사용"))) +
+                                           uiText(" · 통화 ") + q(loaded->incoming.currency) + "\nSHA256 " +
+                                           q(loaded->incoming.sourceSha256));
+                            message->setText(
+                                uiText("새 원본/이전 집계의 연결 대상을 확인한 뒤 재무 병합 검토를 여세요. 현재 "
+                                       "원장·AC는 유지합니다."));
                         } else
-                            message->setText(result->error.isEmpty() ? "취소되었거나 문서가 변경되었습니다."
+                            message->setText(result->error.isEmpty() ? uiText("취소되었거나 문서가 변경되었습니다.")
                                                                      : result->error);
                         controls();
                     });
@@ -420,7 +426,7 @@ struct XerSourceRelinkDialog::Impl {
 };
 XerSourceRelinkDialog::XerSourceRelinkDialog(Document &d, QWidget *parent) : QDialog(parent) {
     setObjectName("xerSourceRelinkDialog");
-    setWindowTitle("새 XER 버전·삭제 ID 재연결");
+    setWindowTitle(uiText("새 XER 버전·삭제 ID 재연결"));
     impl_ = std::make_unique<Impl>(*this, d);
 }
 XerSourceRelinkDialog::~XerSourceRelinkDialog() = default;

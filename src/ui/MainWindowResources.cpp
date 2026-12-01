@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "formatting/QtDiagnosticText.h"
 #include "ui/MainWindow.h"
 #include "ui/EditorUi.h"
@@ -31,19 +32,19 @@ void MainWindow::manageResources() {
         return;
     QDialog dialog(this);
     dialog.setObjectName("resourceDialog");
-    dialog.setWindowTitle("자원 등록 · 날짜별 가용량");
+    dialog.setWindowTitle(uiText("자원 등록 · 날짜별 가용량"));
     dialog.resize(820, 740);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note =
-        new QLabel("인력·장비 · 100% = 1명/1대 · 자원 달력과 작업 달력의 교집합에서 작업합니다.\n공수·작업 유형은 "
-                   "프로젝트 메뉴에서, 단가·비용은 원가 메뉴에서 설정합니다. 물량/자원시간 생산성은 자원 → 생산성·외부 "
-                   "고유 곡선에서 명시합니다.",
-                   &dialog);
+    auto *note = new QLabel(
+        uiText("인력·장비 · 100% = 1명/1대 · 자원 달력과 작업 달력의 교집합에서 작업합니다.\n공수·작업 유형은 "
+               "프로젝트 메뉴에서, 단가·비용은 원가 메뉴에서 설정합니다. 물량/자원시간 생산성은 자원 → 생산성·외부 "
+               "고유 곡선에서 명시합니다."),
+        &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *table = new QTableWidget(0, 4, &dialog);
     table->setObjectName("resourceList");
-    table->setHorizontalHeaderLabels({"자원", "종류", "기본 가용량", "날짜 예외"});
+    table->setHorizontalHeaderLabels({uiText("자원"), uiText("종류"), uiText("기본 가용량"), uiText("날짜 예외")});
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->setSelectionBehavior(QAbstractItemView::SelectRows);
     table->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -53,26 +54,26 @@ void MainWindow::manageResources() {
     layout->addLayout(form);
     auto *name = new QLineEdit(&dialog);
     name->setObjectName("resourceName");
-    form->addRow("이름", name);
+    form->addRow(uiText("이름"), name);
     auto *type = new QComboBox(&dialog);
     type->setObjectName("resourceType");
-    type->addItem("인력", "labor");
-    type->addItem("장비", "equipment");
-    form->addRow("종류", type);
+    type->addItem(uiText("인력"), "labor");
+    type->addItem(uiText("장비"), "equipment");
+    form->addRow(uiText("종류"), type);
     auto *calendar = new QComboBox(&dialog);
     calendar->setObjectName("resourceCalendar");
-    calendar->addItem("프로젝트 기본 달력", QString{});
+    calendar->addItem(uiText("프로젝트 기본 달력"), QString{});
     for (const auto &c : document_.project()->calendars)
         calendar->addItem(qs(c.name), qs(c.id));
-    form->addRow("자원 달력", calendar);
+    form->addRow(uiText("자원 달력"), calendar);
     calendar->setEnabled(!document_.readOnly());
     auto *units = new QSpinBox(&dialog);
     units->setObjectName("resourceCapacity");
     units->setRange(0, 100000);
     units->setSuffix("%");
     units->setValue(100);
-    form->addRow("기본 가용량", units);
-    auto *unknown = new QCheckBox("미정 (0%와 다름)", &dialog);
+    form->addRow(uiText("기본 가용량"), units);
+    auto *unknown = new QCheckBox(uiText("미정 (0%와 다름)"), &dialog);
     unknown->setObjectName("capacityUnknown");
     form->addRow(unknown);
     connect(unknown, &QCheckBox::toggled, units, &QWidget::setDisabled);
@@ -80,24 +81,25 @@ void MainWindow::manageResources() {
     dates->setObjectName("capacityExceptions");
     dates->setPlaceholderText("2026-10-27=0\n2026-10-28=200\n2026-10-29=?");
     dates->setMaximumHeight(110);
-    form->addRow("날짜별 대체 가용량\nYYYY-MM-DD=정수% / ?", dates);
+    form->addRow(uiText("날짜별 대체 가용량\nYYYY-MM-DD=정수% / ?"), dates);
     auto *availableFrom = new QLineEdit(&dialog);
     auto *availableTo = new QLineEdit(&dialog);
     availableFrom->setObjectName("resourceAvailableFrom");
     availableTo->setObjectName("resourceAvailableTo");
     for (auto *edit : {availableFrom, availableTo})
-        edit->setPlaceholderText("YYYY-MM-DD HH:mm · 빈칸은 제한 없음");
-    form->addRow("가용 시작 (해당 분 포함)", availableFrom);
-    form->addRow("가용 종료 (해당 분 포함)", availableTo);
+        edit->setPlaceholderText(uiText("YYYY-MM-DD HH:mm · 빈칸은 제한 없음"));
+    form->addRow(uiText("가용 시작 (해당 분 포함)"), availableFrom);
+    form->addRow(uiText("가용 종료 (해당 분 포함)"), availableTo);
     auto *periods = new QPlainTextEdit(&dialog);
     periods->setObjectName("resourceAvailabilityPeriods");
     periods->setMaximumHeight(110);
     periods->setPlaceholderText(
         "2026-11-16 09:00 ~ 2026-11-16 11:59=50\n2026-11-17 00:00 ~ =200\n ~ 2026-11-15 23:59=?");
-    form->addRow("기간별 가용량 · 종료 분 포함\n시작 ~ 종료=정수% / ?\n빈 경계는 제한 없음", periods);
-    auto *availabilityNote = new QLabel("가용 경계 밖은 0%입니다. 경계 안에서는 날짜 예외 → 기간별 가용량 → 기본값 "
-                                        "순서로 적용합니다. 기간끼리 겹칠 수 없습니다.",
-                                        &dialog);
+    form->addRow(uiText("기간별 가용량 · 종료 분 포함\n시작 ~ 종료=정수% / ?\n빈 경계는 제한 없음"), periods);
+    auto *availabilityNote =
+        new QLabel(uiText("가용 경계 밖은 0%입니다. 경계 안에서는 날짜 예외 → 기간별 가용량 → 기본값 "
+                          "순서로 적용합니다. 기간끼리 겹칠 수 없습니다."),
+                   &dialog);
     availabilityNote->setWordWrap(true);
     form->addRow(availabilityNote);
     auto *error = new QLabel(&dialog);
@@ -106,13 +108,13 @@ void MainWindow::manageResources() {
     layout->addWidget(error);
     auto *actions = new QHBoxLayout;
     layout->addLayout(actions);
-    auto *fresh = new QPushButton("새 자원", &dialog);
+    auto *fresh = new QPushButton(uiText("새 자원"), &dialog);
     fresh->setObjectName("newResource");
     actions->addWidget(fresh);
-    auto *put = new QPushButton("등록 / 변경 저장", &dialog);
+    auto *put = new QPushButton(uiText("등록 / 변경 저장"), &dialog);
     put->setObjectName("saveResource");
     actions->addWidget(put);
-    auto *remove = new QPushButton("선택 자원 삭제", &dialog);
+    auto *remove = new QPushButton(uiText("선택 자원 삭제"), &dialog);
     remove->setObjectName("removeResource");
     actions->addWidget(remove);
     const bool editable = !document_.readOnly();
@@ -133,8 +135,8 @@ void MainWindow::manageResources() {
         table->setRowCount(int(document_.project()->resources.size()));
         for (int i = 0; i < table->rowCount(); ++i) {
             const auto &r = document_.project()->resources[std::size_t(i)];
-            QStringList values{qs(r.name), r.type == "labor" ? "인력" : "장비",
-                               r.maxUnits ? QString::number(*r.maxUnits) + "%" : "미정",
+            QStringList values{qs(r.name), r.type == "labor" ? uiText("인력") : uiText("장비"),
+                               r.maxUnits ? QString::number(*r.maxUnits) + "%" : uiText("미정"),
                                QString::number(r.exceptions.size())};
             for (int c = 0; c < 4; ++c) {
                 auto *item = new QTableWidgetItem(values[c]);
@@ -235,7 +237,7 @@ void MainWindow::manageResources() {
             }
             selected = document_.putResource(std::move(r));
             fill();
-            error->setText("문서에 반영했습니다. 파일 저장으로 보존하세요.");
+            error->setText(uiText("문서에 반영했습니다. 파일 저장으로 보존하세요."));
         } catch (const std::exception &e) {
             showEditorError(*error, e, name->text().trimmed().isEmpty() ? static_cast<QWidget *>(name) : dates);
         }
@@ -247,7 +249,7 @@ void MainWindow::manageResources() {
             fill();
             name->clear();
             dates->clear();
-            error->setText("자원을 삭제했습니다.");
+            error->setText(uiText("자원을 삭제했습니다."));
         } catch (const std::exception &e) {
             showEditorError(*error, e, name->text().trimmed().isEmpty() ? static_cast<QWidget *>(name) : dates);
         }
@@ -276,19 +278,19 @@ void MainWindow::assignResources() {
         return;
     QDialog dialog(this);
     dialog.setObjectName("assignmentDialog");
-    dialog.setWindowTitle("자원 배정 · " + qs(task->name));
+    dialog.setWindowTitle(uiText("자원 배정 · ") + qs(task->name));
     dialog.resize(720, 510);
     auto *layout = new QVBoxLayout(&dialog);
-    auto *note =
-        new QLabel("배정률 0% = 배정 해제(기간별 설정도 삭제) · 100% = 1명/1대\n기간별 설정은 보존되며 기본 배정률은 "
-                   "빈 구간에만 적용됩니다.\n고정 기간은 기간을 유지합니다. 고정 공수/단위의 배정률 변경은 공수를 "
-                   "유지해 완료일을 다시 계산합니다. 자원 달력과 날짜별 가용량은 자원 등록에서 설정합니다.",
-                   &dialog);
+    auto *note = new QLabel(
+        uiText("배정률 0% = 배정 해제(기간별 설정도 삭제) · 100% = 1명/1대\n기간별 설정은 보존되며 기본 배정률은 "
+               "빈 구간에만 적용됩니다.\n고정 기간은 기간을 유지합니다. 고정 공수/단위의 배정률 변경은 공수를 "
+               "유지해 완료일을 다시 계산합니다. 자원 달력과 날짜별 가용량은 자원 등록에서 설정합니다."),
+        &dialog);
     note->setWordWrap(true);
     layout->addWidget(note);
     auto *table = new QTableWidget(int(snapshot.resources.size()), 3, &dialog);
     table->setObjectName("assignmentTable");
-    table->setHorizontalHeaderLabels({"자원", "기본 가용량", "배정률"});
+    table->setHorizontalHeaderLabels({uiText("자원"), uiText("기본 가용량"), uiText("배정률")});
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     layout->addWidget(table);
@@ -297,7 +299,7 @@ void MainWindow::assignResources() {
         const auto &r = snapshot.resources[std::size_t(i)];
         table->setItem(i, 0, new QTableWidgetItem(qs(r.name)));
         table->item(i, 0)->setToolTip(qs(r.id));
-        table->setItem(i, 1, new QTableWidgetItem(r.maxUnits ? QString::number(*r.maxUnits) + "%" : "미정"));
+        table->setItem(i, 1, new QTableWidgetItem(r.maxUnits ? QString::number(*r.maxUnits) + "%" : uiText("미정")));
         auto *spin = new QSpinBox(table);
         spin->setRange(0, 100000);
         spin->setSuffix("%");
@@ -329,8 +331,8 @@ void MainWindow::assignResources() {
                             value.periods = old.periods;
                     assignments.push_back(std::move(value));
                 }
-            submitDialogEdit(dialog, error, buttons, AssignmentEdit{taskId, std::move(assignments)}, "자원 배정 계산",
-                             [table, buttons](bool pending) {
+            submitDialogEdit(dialog, error, buttons, AssignmentEdit{taskId, std::move(assignments)},
+                             uiText("자원 배정 계산"), [table, buttons](bool pending) {
                                  table->setEnabled(!pending);
                                  buttons->button(QDialogButtonBox::Ok)->setEnabled(!pending);
                              });

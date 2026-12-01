@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerProjectDialog.h"
 #include "ui/EditorUi.h"
 #include <QAbstractTableModel>
@@ -26,8 +27,9 @@ public:
     }
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override {
         if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
-            const QStringList headers{"원본 ID", "프로젝트 코드", "프로젝트 이름", "시작일",
-                                      "작업",    "외부 선행",     "외부 후행"};
+            const QStringList headers{uiText("원본 ID"),  uiText("프로젝트 코드"), uiText("프로젝트 이름"),
+                                      uiText("시작일"),   uiText("작업"),          uiText("외부 선행"),
+                                      uiText("외부 후행")};
             return headers.value(section);
         }
         return QAbstractTableModel::headerData(section, orientation, role);
@@ -70,21 +72,21 @@ public:
 std::optional<QString> chooseXerProject(QWidget *parent, const std::vector<XerProjectInfo> &projects) {
     QDialog dialog(parent);
     dialog.setObjectName("xerProjectDialog");
-    dialog.setWindowTitle("XER에서 가져올 프로젝트 선택");
+    dialog.setWindowTitle(uiText("XER에서 가져올 프로젝트 선택"));
     dialog.resize(1050, 560);
     auto *body = new QVBoxLayout(&dialog);
-    auto *note =
-        new QLabel(QString("원본의 %1개 프로젝트 중 하나를 선택하세요. 나머지 프로젝트는 변환하지 않습니다.\n"
-                           "공유 자원은 선택 배정에 필요한 항목만 가져옵니다. 원본 전체는 original.xer에 보관합니다.")
-                       .arg(projects.size()),
-                   &dialog);
+    auto *note = new QLabel(
+        QString(uiText("원본의 %1개 프로젝트 중 하나를 선택하세요. 나머지 프로젝트는 변환하지 않습니다.\n"
+                       "공유 자원은 선택 배정에 필요한 항목만 가져옵니다. 원본 전체는 original.xer에 보관합니다."))
+            .arg(projects.size()),
+        &dialog);
     note->setWordWrap(true);
     note->setTextFormat(Qt::PlainText);
     body->addWidget(note);
     auto *search = new QLineEdit(&dialog);
     search->setObjectName("xerProjectSearch");
-    search->setPlaceholderText("프로젝트 ID / 코드 / 이름 검색");
-    search->setAccessibleName("가져올 XER 프로젝트 검색");
+    search->setPlaceholderText(uiText("프로젝트 ID / 코드 / 이름 검색"));
+    search->setAccessibleName(uiText("가져올 XER 프로젝트 검색"));
     body->addWidget(search);
     Projects model(projects, &dialog);
     QSortFilterProxyModel proxy(&dialog);
@@ -108,13 +110,13 @@ std::optional<QString> chooseXerProject(QWidget *parent, const std::vector<XerPr
     table->setColumnWidth(6, 85);
     table->horizontalHeader()->setStretchLastSection(true);
     body->addWidget(table, 1);
-    auto *status = new QLabel("프로젝트를 선택하면 외부 관계를 확인합니다.", &dialog);
+    auto *status = new QLabel(uiText("프로젝트를 선택하면 외부 관계를 확인합니다."), &dialog);
     status->setObjectName("xerProjectStatus");
     status->setTextFormat(Qt::PlainText);
     status->setWordWrap(true);
     body->addWidget(status);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    buttons->button(QDialogButtonBox::Ok)->setText("선택 프로젝트 변환 검토");
+    buttons->button(QDialogButtonBox::Ok)->setText(uiText("선택 프로젝트 변환 검토"));
     buttons->button(QDialogButtonBox::Ok)->setEnabled(false);
     body->addWidget(buttons);
     QString selected;
@@ -124,10 +126,10 @@ std::optional<QString> chooseXerProject(QWidget *parent, const std::vector<XerPr
         const bool blocked = chosen && rows.front().data(Qt::UserRole + 1).toBool();
         selected = chosen ? rows.front().data(Qt::UserRole).toString() : QString{};
         buttons->button(QDialogButtonBox::Ok)->setEnabled(chosen && !blocked);
-        status->setText(!chosen ? "프로젝트를 선택하세요."
-                        : blocked
-                            ? "외부 선행/후행 관계가 있어 가져올 수 없습니다. 관계를 제거하거나 무시하지 않습니다."
-                            : "선택 ID " + selected + " · 다음 단계에서 지원 범위와 변환 손실을 검토합니다.");
+        status->setText(
+            !chosen ? uiText("프로젝트를 선택하세요.")
+            : blocked ? uiText("외부 선행/후행 관계가 있어 가져올 수 없습니다. 관계를 제거하거나 무시하지 않습니다.")
+                      : uiText("선택 ID ") + selected + uiText(" · 다음 단계에서 지원 범위와 변환 손실을 검토합니다."));
     };
     QObject::connect(table->selectionModel(), &QItemSelectionModel::selectionChanged, &dialog, update);
     QObject::connect(search, &QLineEdit::textChanged, &dialog, [&](const QString &text) {

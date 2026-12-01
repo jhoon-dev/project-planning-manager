@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/ProgressPolicyDialog.h"
 #include "persistence/ProgressPolicyJson.h"
 #include "formatting/QtDiagnosticText.h"
@@ -37,13 +38,15 @@ QString hours(const std::optional<std::int64_t> &n) {
     return n ? QString::number(double(*n) / 60, 'g', 10) : "—";
 }
 QString state(const ScheduleResult &s) {
-    return s.status == CalculationStatus::Valid ? "유효" : s.status == CalculationStatus::Conflict ? "충돌" : "미산정";
+    return s.status == CalculationStatus::Valid      ? uiText("유효")
+           : s.status == CalculationStatus::Conflict ? uiText("충돌")
+                                                     : uiText("미산정");
 }
 QString flag(const ScheduleResult &r, const std::optional<TaskSchedule> &row) {
-    return !row                        ? "미산정"
-           : row->completedActual      ? "완료 실적"
-           : hasScheduleFloat(r, *row) ? (row->critical ? "임계" : "여유")
-                                       : "미산정";
+    return !row                        ? uiText("미산정")
+           : row->completedActual      ? uiText("완료 실적")
+           : hasScheduleFloat(r, *row) ? (row->critical ? uiText("임계") : uiText("여유"))
+                                       : uiText("미산정");
 }
 QString floats(const ScheduleResult &r, const std::optional<TaskSchedule> &row, bool free) {
     return row && hasScheduleFloat(r, *row) ? hours(free ? row->freeFloatMinutes : row->totalFloatMinutes) : "—";
@@ -99,13 +102,15 @@ public:
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override {
         if (orientation == Qt::Horizontal && role == Qt::DisplayRole) {
             const QStringList names =
-                relations_
-                    ? QStringList{"선행 작업 / ID", "진행 중 후행 / ID", "관계", "지연(분)", "B의 처리"}
-                    : QStringList{"작업",         "A 잔여 재개",  "B 잔여 재개",   "A 완료",        "B 완료",
-                                  "완료 편차(h)", "A 총여유(h)",  "B 총여유(h)",   "A 상태",        "B 상태",
-                                  "실제 시작",    "실제 완료",    "A 자유여유(h)", "B 자유여유(h)", "작업 ID",
-                                  "변경",         "재개 편차(h)", "C 잔여 재개",   "C 완료",        "C 총여유(h)",
-                                  "C 상태"};
+                relations_ ? QStringList{uiText("선행 작업 / ID"), uiText("진행 중 후행 / ID"), uiText("관계"),
+                                         uiText("지연(분)"), uiText("B의 처리")}
+                           : QStringList{uiText("작업"),          uiText("A 잔여 재개"),   uiText("B 잔여 재개"),
+                                         uiText("A 완료"),        uiText("B 완료"),        uiText("완료 편차(h)"),
+                                         uiText("A 총여유(h)"),   uiText("B 총여유(h)"),   uiText("A 상태"),
+                                         uiText("B 상태"),        uiText("실제 시작"),     uiText("실제 완료"),
+                                         uiText("A 자유여유(h)"), uiText("B 자유여유(h)"), uiText("작업 ID"),
+                                         uiText("변경"),          uiText("재개 편차(h)"),  uiText("C 잔여 재개"),
+                                         uiText("C 완료"),        uiText("C 총여유(h)"),   uiText("C 상태")};
             return names.value(section);
         }
         return QAbstractTableModel::headerData(section, orientation, role);
@@ -130,7 +135,7 @@ public:
             case 3:
                 return qlonglong(d.lagMinutes);
             case 4:
-                return "잔여 계산의 수신 관계 비활성";
+                return uiText("잔여 계산의 수신 관계 비활성");
             default:
                 return {};
             }
@@ -176,7 +181,7 @@ public:
         case 14:
             return qs(t.id);
         case 15:
-            return !t.comparable ? "비교 불가" : t.changed ? "변경" : "동일";
+            return !t.comparable ? uiText("비교 불가") : t.changed ? uiText("변경") : uiText("동일");
         case 16:
             return hours(t.resumeDeltaMinutes);
         case 17:
@@ -195,25 +200,25 @@ public:
 ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, QWidget *parent)
     : QDialog(parent), document_(doc), selected_(std::move(initial)) {
     setObjectName("progressPolicyDialog");
-    setWindowTitle("진척 정책 비교·채택 / P6 미검증");
+    setWindowTitle(uiText("진척 정책 비교·채택 / P6 미검증"));
     resize(1380, 850);
     auto *body = new QVBoxLayout(this);
     auto *controls = new QHBoxLayout;
     body->addLayout(controls);
-    auto *refresh = new QPushButton("최신 입력으로 비교", this);
+    auto *refresh = new QPushButton(uiText("최신 입력으로 비교"), this);
     refresh->setObjectName("refreshProgressPolicy");
     controls->addWidget(refresh);
-    cancel_ = new QPushButton("취소", this);
+    cancel_ = new QPushButton(uiText("취소"), this);
     cancel_->setObjectName("cancelProgressPolicy");
     controls->addWidget(cancel_);
     auto *search = new QLineEdit(this);
     search->setObjectName("progressPolicySearch");
-    search->setPlaceholderText("작업 ID / 이름 검색");
+    search->setPlaceholderText(uiText("작업 ID / 이름 검색"));
     controls->addWidget(search, 1);
-    auto *changed = new QCheckBox("A/B 변경 작업만", this);
+    auto *changed = new QCheckBox(uiText("A/B 변경 작업만"), this);
     changed->setObjectName("progressPolicyChangedOnly");
     controls->addWidget(changed);
-    export_ = new QPushButton("비교 JSON 저장…", this);
+    export_ = new QPushButton(uiText("비교 JSON 저장…"), this);
     export_->setObjectName("exportProgressPolicy");
     controls->addWidget(export_);
     summary_ = new QLabel(this);
@@ -237,7 +242,7 @@ ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, Q
     tasks_->verticalHeader()->setDefaultSectionSize(25);
     for (int c = 0; c < 21; ++c)
         tasks_->setColumnWidth(c, c == 0 ? 170 : c < 5 ? 150 : 105);
-    tabs->addTab(tasks_, "작업 A/B/C 비교");
+    tabs->addTab(tasks_, uiText("작업 A/B/C 비교"));
     relationsModel_ = new ProgressPolicyModel(true, this);
     relations_ = new QTableView(this);
     relations_->setObjectName("progressPolicyIgnored");
@@ -247,7 +252,7 @@ ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, Q
     relations_->setColumnWidth(0, 340);
     relations_->setColumnWidth(1, 340);
     relations_->setColumnWidth(4, 230);
-    tabs->addTab(relations_, "B에서 비활성한 원본 관계");
+    tabs->addTab(relations_, uiText("B에서 비활성한 원본 관계"));
     details_ = new QPlainTextEdit(this);
     details_->setObjectName("progressPolicyDetails");
     details_->setReadOnly(true);
@@ -260,15 +265,15 @@ ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, Q
     body->addWidget(diagnostics_);
     auto *adoption = new QHBoxLayout;
     body->addLayout(adoption);
-    adoptA_ = new QPushButton("A 잔여 논리 유지 채택…", this);
+    adoptA_ = new QPushButton(uiText("A 잔여 논리 유지 채택…"), this);
     adoptA_->setObjectName("adoptRetainedProgressPolicy");
-    adoptB_ = new QPushButton("B 진행 중 수신 관계 무시 채택…", this);
+    adoptB_ = new QPushButton(uiText("B 진행 중 수신 관계 무시 채택…"), this);
     adoptB_->setObjectName("adoptOverrideProgressPolicy");
-    clear_ = new QPushButton("진척 정책 채택 해제", this);
+    clear_ = new QPushButton(uiText("진척 정책 채택 해제"), this);
     clear_->setObjectName("clearProgressPolicy");
     adoption->addWidget(adoptA_);
     adoption->addWidget(adoptB_);
-    adoptC_ = new QPushButton("C Actual Dates 채택…", this);
+    adoptC_ = new QPushButton(uiText("C Actual Dates 채택…"), this);
     adoptC_->setObjectName("adoptActualDatesProgressPolicy");
     adoption->addWidget(adoptC_);
     connect(adoptC_, &QPushButton::clicked, this, [this] { applyPolicy(actualDatesProgressPolicy); });
@@ -279,19 +284,20 @@ ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, Q
     connect(clear_, &QPushButton::clicked, this, [this] { applyPolicy(nullptr); });
     auto *bottom = new QHBoxLayout;
     body->addLayout(bottom);
-    jump_ = new QPushButton("원본 표에서 찾기", this);
+    jump_ = new QPushButton(uiText("원본 표에서 찾기"), this);
     jump_->setObjectName("jumpProgressPolicyTask");
     bottom->addWidget(jump_);
-    auto *note = new QLabel("A: 기존 잔여 논리 유지 · B: 진행 중 수신 관계 무시 · 편차=B−A, 프로젝트 달력 근무시간 · "
-                            "채택하면 표/간트에 적용 · 원본 관계/기준선 보존 · 정책 채택/해제 시 기존 평준화 채택 해제",
-                            this);
+    auto *note =
+        new QLabel(uiText("A: 기존 잔여 논리 유지 · B: 진행 중 수신 관계 무시 · 편차=B−A, 프로젝트 달력 근무시간 · "
+                          "채택하면 표/간트에 적용 · 원본 관계/기준선 보존 · 정책 채택/해제 시 기존 평준화 채택 해제"),
+                   this);
     note->setWordWrap(true);
     bottom->addWidget(note, 1);
-    auto *close = new QPushButton("닫기", this);
+    auto *close = new QPushButton(uiText("닫기"), this);
     bottom->addWidget(close);
     connect(close, &QPushButton::clicked, this, &ProgressPolicyDialog::reject);
     connect(refresh, &QPushButton::clicked, this, &ProgressPolicyDialog::recalculate);
-    connect(cancel_, &QPushButton::clicked, this, [this] { invalidate("진척 정책 비교를 취소했습니다."); });
+    connect(cancel_, &QPushButton::clicked, this, [this] { invalidate(uiText("진척 정책 비교를 취소했습니다.")); });
     connect(search, &QLineEdit::textChanged, proxy, &QSortFilterProxyModel::setFilterFixedString);
     connect(changed, &QCheckBox::toggled, proxy, &Changes::changedOnly);
     connect(tasks_->selectionModel(), &QItemSelectionModel::currentChanged, this, [this] { selected(); });
@@ -302,7 +308,7 @@ ProgressPolicyDialog::ProgressPolicyDialog(Document &doc, std::string initial, Q
     connect(export_, &QPushButton::clicked, this, &ProgressPolicyDialog::save);
     listener_ = document_.subscribe([this](Document::Event event) {
         if (event != Document::Event::Saved || document_.sessionGeneration() != session_ || (result_ && !current()))
-            invalidate("입력/문서가 바뀌었습니다. 최신 입력으로 다시 비교하세요.");
+            invalidate(uiText("입력/문서가 바뀌었습니다. 최신 입력으로 다시 비교하세요."));
     });
     recalculate();
 }
@@ -341,7 +347,7 @@ void ProgressPolicyDialog::invalidate(const QString &message) {
 void ProgressPolicyDialog::recalculate() {
     if (posting_)
         return;
-    invalidate("전체 입력의 두 native 진척 정책을 비교 중…");
+    invalidate(uiText("전체 입력의 두 native 진척 정책을 비교 중…"));
     if (!document_.project())
         return;
     const auto source = document_.snapshot();
@@ -376,7 +382,7 @@ void ProgressPolicyDialog::recalculate() {
             out.result = std::make_shared<const ProgressPolicyComparison>(compareProgressPolicies(*source, control));
             out.milliseconds = double(timer.nsecsElapsed()) / 1000000;
         } catch (const CalculationCancelled &) {
-            out.error = "비교 취소";
+            out.error = uiText("비교 취소");
         } catch (const std::exception &e) {
             out.error = qErrorText(e);
         }
@@ -393,8 +399,8 @@ void ProgressPolicyDialog::display() {
     if (!result_->computed)
         summary_->setText(qs(result_->blockingReason));
     else
-        summary_->setText(QString("상태일 %1 · rev %2 · 변경 %3 / %4 작업 · 비교 불가 %5 · B 비활성 관계 %6\n"
-                                  "A %7 / 완료 %8 | B %9 / 완료 %10\nnative 비교 정책 · P6 실제 왕복 미실행")
+        summary_->setText(QString(uiText("상태일 %1 · rev %2 · 변경 %3 / %4 작업 · 비교 불가 %5 · B 비활성 관계 %6\n"
+                                         "A %7 / 완료 %8 | B %9 / 완료 %10\nnative 비교 정책 · P6 실제 왕복 미실행"))
                               .arg(qs(result_->statusAt))
                               .arg(result_->revision)
                               .arg(result_->changedTasks)
@@ -403,16 +409,16 @@ void ProgressPolicyDialog::display() {
                               .arg(result_->ignored.size())
                               .arg(state(result_->retained), stamp(result_->retained.projectFinish),
                                    state(result_->overridden), stamp(result_->overridden.projectFinish)));
-    summary_->setText(
-        summary_->text() + "\nC Actual Dates: " + state(result_->actualDates) + " / 완료 " +
-        stamp(result_->actualDates.projectFinish) +
-        QString(" · 이력 관계 %1개 · 실제 끝점 보존, 미래 완료 관계 유지").arg(result_->actualDatesIgnored.size()));
+    summary_->setText(summary_->text() + "\nC Actual Dates: " + state(result_->actualDates) + uiText(" / 완료 ") +
+                      stamp(result_->actualDates.projectFinish) +
+                      QString(uiText(" · 이력 관계 %1개 · 실제 끝점 보존, 미래 완료 관계 유지"))
+                          .arg(result_->actualDatesIgnored.size()));
     const auto &choice = document_.project()->progressPolicy;
-    summary_->setText(summary_->text() + "\n현재 정책: " +
-                      (choice ? qs(choice->policy) + " · 담당자 " + qs(choice->adoptedBy) + " · " + qs(choice->reason) +
-                                    " · UTC " + qs(choice->adoptedAt) +
-                                    (document_.project()->statusAt ? "" : " · 상태일 미설정: 비활성")
-                              : "기본 잔여 논리 유지 (명시적 채택 없음)"));
+    summary_->setText(summary_->text() + uiText("\n현재 정책: ") +
+                      (choice ? qs(choice->policy) + uiText(" · 담당자 ") + qs(choice->adoptedBy) + " · " +
+                                    qs(choice->reason) + " · UTC " + qs(choice->adoptedAt) +
+                                    (document_.project()->statusAt ? "" : uiText(" · 상태일 미설정: 비활성"))
+                              : uiText("기본 잔여 논리 유지 (명시적 채택 없음)")));
     updateActions();
     QStringList diagnostics;
     for (const auto *lane : {&result_->originalPlan, &result_->retained, &result_->overridden, &result_->actualDates}) {
@@ -420,7 +426,8 @@ void ProgressPolicyDialog::display() {
         std::size_t shown = 0;
         for (const auto &d : lane->diagnostics) {
             if (shown++ == 500) {
-                diagnostics << "화면 진단은 정책별 500개까지 표시합니다. 전체 진단은 JSON 비교 기록을 확인하세요.";
+                diagnostics << uiText(
+                    "화면 진단은 정책별 500개까지 표시합니다. 전체 진단은 JSON 비교 기록을 확인하세요.");
                 break;
             }
             diagnostics << qs(d.code) + ": " + qs(diagnosticMessage(d));
@@ -448,9 +455,9 @@ void ProgressPolicyDialog::selected() {
         return;
     }
     selected_ = index.data(Qt::UserRole).toString().toStdString();
-    details_->setPlainText("원본 작업 ID: " + qs(selected_) + "\nA: " + qs(result_->retained.calculationPolicy) +
-                           "\nC: " + qs(result_->actualDates.calculationPolicy) +
-                           "\nB: " + qs(result_->overridden.calculationPolicy));
+    details_->setPlainText(
+        uiText("원본 작업 ID: ") + qs(selected_) + "\nA: " + qs(result_->retained.calculationPolicy) +
+        "\nC: " + qs(result_->actualDates.calculationPolicy) + "\nB: " + qs(result_->overridden.calculationPolicy));
 }
 void ProgressPolicyDialog::updateActions() {
     const bool editable = submit_ && !posting_ && document_.project() && !document_.readOnly();
@@ -473,7 +480,7 @@ void ProgressPolicyDialog::applyPolicy(const char *policy) {
                 return;
             QDialog metadata(this);
             metadata.setObjectName("progressPolicyMetadata");
-            metadata.setWindowTitle("진척 정책 채택 근거");
+            metadata.setWindowTitle(uiText("진척 정책 채택 근거"));
             auto *form = new QFormLayout(&metadata);
             auto *by = new QLineEdit(&metadata);
             by->setObjectName("progressPolicyAdopter");
@@ -481,12 +488,12 @@ void ProgressPolicyDialog::applyPolicy(const char *policy) {
             auto *reason = new QLineEdit(&metadata);
             reason->setObjectName("progressPolicyReason");
             reason->setMaxLength(1024);
-            form->addRow("정책", new QLabel(qs(policy), &metadata));
+            form->addRow(uiText("정책"), new QLabel(qs(policy), &metadata));
             if (source->planLeveling || source->remainingLeveling)
-                form->addRow(
-                    new QLabel("기존 평준화 채택을 해제합니다. 새 정책으로 다시 평준화해 검토하세요.", &metadata));
-            form->addRow("담당자", by);
-            form->addRow("사유", reason);
+                form->addRow(new QLabel(uiText("기존 평준화 채택을 해제합니다. 새 정책으로 다시 평준화해 검토하세요."),
+                                        &metadata));
+            form->addRow(uiText("담당자"), by);
+            form->addRow(uiText("사유"), reason);
             auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &metadata);
             form->addRow(buttons);
             const auto valid = [=] {
@@ -514,7 +521,7 @@ void ProgressPolicyDialog::applyPolicy(const char *policy) {
         if (control_)
             control_->cancel();
         posting_ = true;
-        invalidate("진척 정책 채택·저장을 검증 중…");
+        invalidate(uiText("진척 정책 채택·저장을 검증 중…"));
         cancel_->setEnabled(true);
         QPointer<ProgressPolicyDialog> guard(this);
         control_ = submit_(std::move(command), [guard](EditState state, const QString &message) {
@@ -524,8 +531,9 @@ void ProgressPolicyDialog::applyPolicy(const char *policy) {
             if (state == EditState::Applied || state == EditState::NoChange)
                 guard->recalculate();
             else
-                guard->invalidate(message.isEmpty() ? "문서 변경 또는 취소로 적용하지 않았습니다. 다시 비교하세요."
-                                                    : message);
+                guard->invalidate(message.isEmpty()
+                                      ? uiText("문서 변경 또는 취소로 적용하지 않았습니다. 다시 비교하세요.")
+                                      : message);
         });
     } catch (const std::exception &e) {
         posting_ = false;
@@ -538,24 +546,24 @@ void ProgressPolicyDialog::save() {
         return;
     const auto source = result_;
     const auto generation = generation_;
-    const auto path = QFileDialog::getSaveFileName(this, "진척 정책 비교 JSON 저장", "progress-policy-comparison.json",
-                                                   "JSON (*.json)");
+    const auto path = QFileDialog::getSaveFileName(this, uiText("진척 정책 비교 JSON 저장"),
+                                                   "progress-policy-comparison.json", "JSON (*.json)");
     if (path.isEmpty())
         return;
     if (!current() || generation != generation_ || source != result_) {
-        summary_->setText("파일 선택 중 입력이 바뀌어 내보내지 않았습니다.");
+        summary_->setText(uiText("파일 선택 중 입력이 바뀌어 내보내지 않았습니다."));
         return;
     }
     if (!authorizeSandboxFile(this, path))
         return;
     try {
         if (runExchangeOperation(
-                this, document_, "비교 JSON 기록 중…", [source, path] { saveProgressPolicyJson(*source, path); },
-                true) &&
+                this, document_, uiText("비교 JSON 기록 중…"),
+                [source, path] { saveProgressPolicyJson(*source, path); }, true) &&
             current())
-            summary_->setText(summary_->text() + "\nJSON 저장: " + path);
+            summary_->setText(summary_->text() + uiText("\nJSON 저장: ") + path);
     } catch (const std::exception &e) {
-        QMessageBox::warning(this, "비교 내보내기", qErrorText(e));
+        QMessageBox::warning(this, uiText("비교 내보내기"), qErrorText(e));
     }
 }
 } // namespace ppm

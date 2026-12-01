@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/LevelingDecisionDialog.h"
 #include "ui/EditorUi.h"
 #include <QAbstractTableModel>
@@ -15,26 +16,27 @@ QString q(const std::string &s) {
 }
 QString actionLabel(const std::string &s) {
     if (s == "adopt")
-        return "채택";
+        return uiText("채택");
     if (s == "release")
-        return "해제";
+        return uiText("해제");
     if (s == "invalidate")
-        return "입력 변경으로 무효화";
-    return s == "undo" ? "실행 취소" : "다시 실행";
+        return uiText("입력 변경으로 무효화");
+    return s == "undo" ? uiText("실행 취소") : uiText("다시 실행");
 }
 QString scope(const std::optional<LevelingSelection> &plan, const std::optional<LevelingSelection> &remaining) {
-    return plan ? "계획" : remaining ? "잔여 예측" : "논리 일정";
+    return plan ? uiText("계획") : remaining ? uiText("잔여 예측") : uiText("논리 일정");
 }
 QString settings(const std::optional<LevelingSelection> &plan, const std::optional<LevelingSelection> &remaining) {
     const auto &s = plan ? plan : remaining;
     if (!s)
-        return "논리 일정";
-    const QString priority = s->priority == "task-order"       ? "작업 순서"
-                             : s->priority == "shortest-first" ? "짧은 작업 우선"
-                                                               : "긴 작업 우선";
-    return scope(plan, remaining) + " · " + priority + " · 탐색 " + QString::number(s->horizonWorkDays) +
-           " 근무일\n정책: " + q(s->policy) + "\n채택 시각 (UTC): " + q(s->adoptedAt) + "\n채택 사유: " + q(s->reason) +
-           "\n채택 원본: " + q(s->sourceDocumentId) + " / revision " + QString::number(s->sourceRevision);
+        return uiText("논리 일정");
+    const QString priority = s->priority == "task-order"       ? uiText("작업 순서")
+                             : s->priority == "shortest-first" ? uiText("짧은 작업 우선")
+                                                               : uiText("긴 작업 우선");
+    return scope(plan, remaining) + " · " + priority + uiText(" · 탐색 ") + QString::number(s->horizonWorkDays) +
+           uiText(" 근무일\n정책: ") + q(s->policy) + uiText("\n채택 시각 (UTC): ") + q(s->adoptedAt) +
+           uiText("\n채택 사유: ") + q(s->reason) + uiText("\n채택 원본: ") + q(s->sourceDocumentId) + " / revision " +
+           QString::number(s->sourceRevision);
 }
 class DecisionModel final : public QAbstractTableModel {
 public:
@@ -55,7 +57,9 @@ public:
             return {};
         if (orientation == Qt::Vertical)
             return section + 1;
-        const QStringList headers{"기록 시각 (UTC)", "동작", "일정 전환", "사유", "원본 문서", "Revision 전환"};
+        const QStringList headers{uiText("기록 시각 (UTC)"), uiText("동작"),
+                                  uiText("일정 전환"),       uiText("사유"),
+                                  uiText("원본 문서"),       uiText("Revision 전환")};
         return headers.value(section);
     }
     QVariant data(const QModelIndex &index, int role) const override {
@@ -86,11 +90,11 @@ public:
 LevelingDecisionDialog::LevelingDecisionDialog(Document &document, QWidget *parent)
     : QDialog(parent), document_(document) {
     setObjectName("levelingDecisionDialog");
-    setWindowTitle("평준화 결정 이력");
+    setWindowTitle(uiText("평준화 결정 이력"));
     resize(1060, 680);
     auto *layout = new QVBoxLayout(this);
-    auto *note = new QLabel("채택·해제·자동 무효화와 실행 취소/다시 실행을 기록 순서로 보존합니다. "
-                            "행을 선택하면 변경 전후의 설정과 출처를 확인할 수 있습니다.",
+    auto *note = new QLabel(uiText("채택·해제·자동 무효화와 실행 취소/다시 실행을 기록 순서로 보존합니다. "
+                                   "행을 선택하면 변경 전후의 설정과 출처를 확인할 수 있습니다."),
                             this);
     note->setWordWrap(true);
     layout->addWidget(note);
@@ -123,21 +127,23 @@ LevelingDecisionDialog::LevelingDecisionDialog(Document &document, QWidget *pare
                     return;
                 }
                 const auto &e = model->project->levelingDecisions.at(std::size_t(index.row()));
-                detail->setPlainText(actionLabel(e.action) + " · " + q(e.recordedAt) + " (UTC)\n사유: " + q(e.reason) +
-                                     "\n결정 ID: " + q(e.id) + "\n이전 결정 ID: " + q(e.previousEntryId) +
-                                     "\n원본 문서: " + q(e.sourceDocumentId) + " / revision " +
-                                     QString::number(e.sourceRevision) + " → " + QString::number(e.recordedRevision) +
-                                     "\n\n변경 전 (상태일: " + (e.beforeStatusAt ? q(*e.beforeStatusAt) : "없음") +
-                                     ")\n" + settings(e.beforePlan, e.beforeRemaining) +
-                                     "\n\n변경 후 (상태일: " + (e.afterStatusAt ? q(*e.afterStatusAt) : "없음") +
-                                     ")\n" + settings(e.afterPlan, e.afterRemaining));
+                detail->setPlainText(actionLabel(e.action) + " · " + q(e.recordedAt) + uiText(" (UTC)\n사유: ") +
+                                     q(e.reason) + uiText("\n결정 ID: ") + q(e.id) + uiText("\n이전 결정 ID: ") +
+                                     q(e.previousEntryId) + uiText("\n원본 문서: ") + q(e.sourceDocumentId) +
+                                     " / revision " + QString::number(e.sourceRevision) + " → " +
+                                     QString::number(e.recordedRevision) + uiText("\n\n변경 전 (상태일: ") +
+                                     (e.beforeStatusAt ? q(*e.beforeStatusAt) : uiText("없음")) + ")\n" +
+                                     settings(e.beforePlan, e.beforeRemaining) + uiText("\n\n변경 후 (상태일: ") +
+                                     (e.afterStatusAt ? q(*e.afterStatusAt) : uiText("없음")) + ")\n" +
+                                     settings(e.afterPlan, e.afterRemaining));
             });
     const auto refresh = [this, model, table, detail, summary] {
         model->reset(document_.snapshot());
         detail->clear();
         summary->setText(model->rowCount()
-                             ? "기록 " + QString::number(model->rowCount()) + "건 · " + q(model->project->name)
-                             : "기록이 없습니다. 이전 버전의 채택은 다음 설정 변경부터 기록합니다.");
+                             ? uiText("기록 ") + QString::number(model->rowCount()) + uiText("건 · ") +
+                                   q(model->project->name)
+                             : uiText("기록이 없습니다. 이전 버전의 채택은 다음 설정 변경부터 기록합니다."));
         if (model->rowCount()) {
             table->setCurrentIndex(model->index(model->rowCount() - 1, 0));
             table->scrollToBottom();

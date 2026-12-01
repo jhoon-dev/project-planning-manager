@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/XerScheduleDialog.h"
 #include "ui/EditorUi.h"
 #include "ui/XerProjectDialog.h"
@@ -64,7 +65,9 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"원본 작업 ID", "원본 작업", "채택 대상", "현재 작업 ID"}.at(c))
+                   ? QVariant(QStringList{uiText("원본 작업 ID"), uiText("원본 작업"), uiText("채택 대상"),
+                                          uiText("현재 작업 ID")}
+                                  .at(c))
                    : QVariant{};
     }
     QVariant data(const QModelIndex &i, int role) const override {
@@ -76,8 +79,8 @@ public:
         if (role != Qt::DisplayRole && role != Qt::ToolTipRole)
             return {};
         return QStringList{q(l.sourceId), names_.at(i.row()),
-                           l.create             ? "새 작업 추가"
-                           : l.targetId.empty() ? "제외 / 현재 작업 보존"
+                           l.create             ? uiText("새 작업 추가")
+                           : l.targetId.empty() ? uiText("제외 / 현재 작업 보존")
                                                 : targets_.at(l.targetId),
                            q(l.targetId)}
             .at(i.column());
@@ -112,8 +115,8 @@ public:
             i->setData(token, Qt::UserRole);
             choices_.appendRow(i);
         };
-        add("제외 / 현재 작업 보존", {});
-        add("새 작업 추가", "new");
+        add(uiText("제외 / 현재 작업 보존"), {});
+        add(uiText("새 작업 추가"), "new");
         for (const auto &t : p.tasks)
             add(q(t.name) + " · " + q(t.id), "id:" + q(t.id));
     }
@@ -148,9 +151,11 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"현재 작업 ID", "작업", "이전 기간(분)", "채택 기간(분)", "이전 시작",
-                                          "채택 시작", "이전 완료", "채택 완료", "이전 WBS", "채택 WBS", "이전 달력",
-                                          "채택 달력", "이전 선행", "채택 선행", "이전 유형/공수", "채택 유형/공수"}
+                   ? QVariant(QStringList{
+                         uiText("현재 작업 ID"), uiText("작업"), uiText("이전 기간(분)"), uiText("채택 기간(분)"),
+                         uiText("이전 시작"), uiText("채택 시작"), uiText("이전 완료"), uiText("채택 완료"),
+                         uiText("이전 WBS"), uiText("채택 WBS"), uiText("이전 달력"), uiText("채택 달력"),
+                         uiText("이전 선행"), uiText("채택 선행"), uiText("이전 유형/공수"), uiText("채택 유형/공수")}
                                   .at(c))
                    : QVariant{};
     }
@@ -183,7 +188,9 @@ std::vector<QStringList> previewRows(const PlanInput &before, const PlanInput &a
     for (const auto &c : after.calendars)
         cb[c.id] = q(c.name);
     auto duration = [](const Task *t) {
-        return !t ? QString("새 작업") : t->durationMinutes ? QString::number(*t->durationMinutes) : QString("미정");
+        return !t                   ? QString(uiText("새 작업"))
+               : t->durationMinutes ? QString::number(*t->durationMinutes)
+                                    : QString(uiText("미정"));
     };
     auto deps = [](const Task *t) {
         QStringList out;
@@ -194,7 +201,7 @@ std::vector<QStringList> previewRows(const PlanInput &before, const PlanInput &a
     };
     auto effort = [](const Task *t) {
         return t ? q(enumToken(t->taskType)) + " / " +
-                       (t->workUnitMinutes ? QString::number(*t->workUnitMinutes) + "u" : "미정")
+                       (t->workUnitMinutes ? QString::number(*t->workUnitMinutes) + "u" : uiText("미정"))
                  : QString{};
     };
     std::vector<QStringList> out;
@@ -202,11 +209,12 @@ std::vector<QStringList> previewRows(const PlanInput &before, const PlanInput &a
         calculationCheckpoint();
         const auto *x = old.contains(t.id) ? old.at(t.id) : nullptr;
         out.push_back({q(t.id), q(t.name), duration(x), duration(&t),
-                       da.contains(t.id) ? q(da.at(t.id).start) : "미정/새 작업",
-                       db.contains(t.id) ? q(db.at(t.id).start) : "미정",
-                       da.contains(t.id) ? q(da.at(t.id).finish) : "미정/새 작업",
-                       db.contains(t.id) ? q(db.at(t.id).finish) : "미정", x ? wa[x->wbsId] : QString{}, wb[t.wbsId],
-                       x ? ca[x->calendarId] : QString{}, cb[t.calendarId], deps(x), deps(&t), effort(x), effort(&t)});
+                       da.contains(t.id) ? q(da.at(t.id).start) : uiText("미정/새 작업"),
+                       db.contains(t.id) ? q(db.at(t.id).start) : uiText("미정"),
+                       da.contains(t.id) ? q(da.at(t.id).finish) : uiText("미정/새 작업"),
+                       db.contains(t.id) ? q(db.at(t.id).finish) : uiText("미정"), x ? wa[x->wbsId] : QString{},
+                       wb[t.wbsId], x ? ca[x->calendarId] : QString{}, cb[t.calendarId], deps(x), deps(&t), effort(x),
+                       effort(&t)});
     }
     return out;
 }
@@ -234,18 +242,25 @@ public:
     }
     QVariant headerData(int c, Qt::Orientation o, int role) const override {
         return role == Qt::DisplayRole && o == Qt::Horizontal
-                   ? QVariant(QStringList{"대상", "기준", "ID", "이름", "부모 / 근무 요일", "근무 구간", "휴일"}.at(c))
+                   ? QVariant(QStringList{uiText("대상"), uiText("기준"), "ID", uiText("이름"),
+                                          uiText("부모 / 근무 요일"), uiText("근무 구간"), uiText("휴일")}
+                                  .at(c))
                    : QVariant{};
     }
 };
 std::vector<QStringList> structureRows(const PlanInput &before, const PlanInput &after) {
     std::vector<QStringList> rows;
-    for (const auto &[scope, input] : {std::pair{"이전", &before}, std::pair{"채택", &after}}) {
+    for (const auto &[scope, input] : {std::pair{uiText("이전"), &before}, std::pair{uiText("채택"), &after}}) {
         QStringList holidays;
         for (const auto &h : input->holidays)
             holidays << q(h);
-        rows.push_back(
-            {"기본 달력", scope, {}, "월~금 8시간", "1, 2, 3, 4, 5", "09:00~12:00 / 13:00~18:00", holidays.join(", ")});
+        rows.push_back({uiText("기본 달력"),
+                        scope,
+                        {},
+                        uiText("월~금 8시간"),
+                        "1, 2, 3, 4, 5",
+                        "09:00~12:00 / 13:00~18:00",
+                        holidays.join(", ")});
         for (const auto &w : input->wbsNodes)
             rows.push_back({"WBS", scope, q(w.id), q(w.name), q(w.parentId), {}, {}});
         for (const auto &c : input->calendars) {
@@ -260,7 +275,8 @@ std::vector<QStringList> structureRows(const PlanInput &before, const PlanInput 
                 periods << stamp(p.begin) + "~" + stamp(p.end);
             for (const auto &d : c.holidays)
                 dates << q(d);
-            rows.push_back({"달력", scope, q(c.id), q(c.name), days.join(", "), periods.join(" / "), dates.join(", ")});
+            rows.push_back(
+                {uiText("달력"), scope, q(c.id), q(c.name), days.join(", "), periods.join(" / "), dates.join(", ")});
         }
     }
     return rows;
@@ -291,10 +307,11 @@ struct XerScheduleDialog::Impl {
     Links *links;
     Impl(XerScheduleDialog &d, Document &v) : dialog(d), doc(v), source(v.snapshot()), session(v.sessionGeneration()) {
         auto *layout = new QVBoxLayout(&dialog);
-        info = new QLabel("새 XER의 작업을 현재 작업에 연결한 뒤 일정·WBS·달력 채택 범위를 선택하세요.\n현재에만 있는 "
-                          "작업·배정·원가·관측 원장·기준선은 보존합니다. 새 작업은 명시적으로 추가하며, 원본 "
-                          "실적·상태일·통화·단가를 가져오지 않습니다.",
-                          &dialog);
+        info = new QLabel(
+            uiText("새 XER의 작업을 현재 작업에 연결한 뒤 일정·WBS·달력 채택 범위를 선택하세요.\n현재에만 있는 "
+                   "작업·배정·원가·관측 원장·기준선은 보존합니다. 새 작업은 명시적으로 추가하며, 원본 "
+                   "실적·상태일·통화·단가를 가져오지 않습니다."),
+            &dialog);
         info->setObjectName("xerScheduleSource");
         info->setTextFormat(Qt::PlainText);
         info->setWordWrap(true);
@@ -303,30 +320,31 @@ struct XerScheduleDialog::Impl {
         encoding = new QComboBox(&dialog);
         encoding->addItems({"UTF-8", "Windows-1252"});
         file->addWidget(encoding);
-        open = new QPushButton("새 XER 버전 선택…", &dialog);
+        open = new QPushButton(uiText("새 XER 버전 선택…"), &dialog);
         open->setObjectName("xerScheduleOpen");
         file->addWidget(open);
-        report = new QPushButton("원본 교환 진단…", &dialog);
+        report = new QPushButton(uiText("원본 교환 진단…"), &dialog);
         report->setObjectName("xerScheduleReport");
         file->addWidget(report);
         file->addStretch();
         layout->addLayout(file);
         auto *options = new QHBoxLayout;
-        schedule = new QCheckBox("일정·작업명·계획 공수/유형·프로젝트 시작일", &dialog);
+        schedule = new QCheckBox(uiText("일정·작업명·계획 공수/유형·프로젝트 시작일"), &dialog);
         schedule->setObjectName("xerScheduleTiming");
-        wbs = new QCheckBox("WBS 계층·작업 소속", &dialog);
+        wbs = new QCheckBox(uiText("WBS 계층·작업 소속"), &dialog);
         wbs->setObjectName("xerScheduleWbs");
-        calendars = new QCheckBox("작업 달력·프로젝트 기본 달력/휴일", &dialog);
+        calendars = new QCheckBox(uiText("작업 달력·프로젝트 기본 달력/휴일"), &dialog);
         calendars->setObjectName("xerScheduleCalendars");
         for (auto *c : {schedule, wbs, calendars}) {
             c->setChecked(true);
             options->addWidget(c);
         }
         layout->addLayout(options);
-        auto *note = new QLabel("기존 WBS·달력은 보존하고 채택본을 새 ID로 추가합니다. 기본 달력·휴일은 로컬 작업에도 "
-                                "적용됩니다. 기존 배정 구간과 맞지 않는 기간, 누락 선행·순환·달력 충돌은 거절합니다. "
-                                "채택 시 평준화 선택은 해제되며, 계획 날짜를 다시 계산합니다.",
-                                &dialog);
+        auto *note =
+            new QLabel(uiText("기존 WBS·달력은 보존하고 채택본을 새 ID로 추가합니다. 기본 달력·휴일은 로컬 작업에도 "
+                              "적용됩니다. 기존 배정 구간과 맞지 않는 기간, 누락 선행·순환·달력 충돌은 거절합니다. "
+                              "채택 시 평준화 선택은 해제되며, 계획 날짜를 다시 계산합니다."),
+                       &dialog);
         note->setWordWrap(true);
         layout->addWidget(note);
         tabs = new QTabWidget(&dialog);
@@ -342,24 +360,25 @@ struct XerScheduleDialog::Impl {
         mapping->setModel(proxy);
         auto *search = new QLineEdit(&dialog);
         search->setObjectName("xerScheduleSearch");
-        search->setPlaceholderText("원본·현재 작업 이름 또는 ID 검색");
+        search->setPlaceholderText(uiText("원본·현재 작업 이름 또는 ID 검색"));
         layout->insertWidget(2, search);
         QObject::connect(search, &QLineEdit::textChanged, proxy, &QSortFilterProxyModel::setFilterFixedString);
         if (source)
             mapping->setItemDelegateForColumn(2, new Delegate(*source, mapping));
         mapping->horizontalHeader()->setDefaultSectionSize(230);
-        tabs->addTab(mapping, "원본 작업 연결");
+        tabs->addTab(mapping, uiText("원본 작업 연결"));
         preview = new QTableView(tabs);
         preview->setObjectName("xerSchedulePreview");
         preview->horizontalHeader()->setDefaultSectionSize(155);
-        tabs->addTab(preview, "일정·소속·달력 전후");
+        tabs->addTab(preview, uiText("일정·소속·달력 전후"));
         structure = new QTableView(tabs);
         structure->setObjectName("xerScheduleStructure");
         structure->horizontalHeader()->setDefaultSectionSize(190);
-        tabs->addTab(structure, "WBS 계층·달력 정의 전후");
+        tabs->addTab(structure, uiText("WBS 계층·달력 정의 전후"));
         auto *history = new QTableWidget(source ? int(source->xerScheduleAdoptions.size()) : 0, 5, tabs);
         history->setObjectName("xerScheduleHistory");
-        history->setHorizontalHeaderLabels({"기록 UTC", "원본", "작성자", "사유", "이력 ID"});
+        history->setHorizontalHeaderLabels(
+            {uiText("기록 UTC"), uiText("원본"), uiText("작성자"), uiText("사유"), uiText("이력 ID")});
         history->setEditTriggers(QAbstractItemView::NoEditTriggers);
         history->horizontalHeader()->setDefaultSectionSize(190);
         if (source)
@@ -369,7 +388,7 @@ struct XerScheduleDialog::Impl {
                 for (int col = 0; col < 5; ++col)
                     history->setItem(int(i), col, new QTableWidgetItem(values[col]));
             }
-        tabs->addTab(history, "채택 이력 · 두 번 눌러 조회");
+        tabs->addTab(history, uiText("채택 이력 · 두 번 눌러 조회"));
         auto *form = new QFormLayout;
         reporter = new QLineEdit(&dialog);
         reporter->setObjectName("xerScheduleReporter");
@@ -377,10 +396,11 @@ struct XerScheduleDialog::Impl {
         reason->setObjectName("xerScheduleReason");
         reporter->setMaxLength(1024);
         reason->setMaxLength(4096);
-        form->addRow("작성자", reporter);
-        form->addRow("채택 사유", reason);
+        form->addRow(uiText("작성자"), reporter);
+        form->addRow(uiText("채택 사유"), reason);
         layout->addLayout(form);
-        confirm = new QCheckBox("원본 교환 진단·작업 연결·채택 범위·전후 결과와 보존 범위를 확인했습니다.", &dialog);
+        confirm =
+            new QCheckBox(uiText("원본 교환 진단·작업 연결·채택 범위·전후 결과와 보존 범위를 확인했습니다."), &dialog);
         confirm->setObjectName("xerScheduleConfirm");
         layout->addWidget(confirm);
         message = new QLabel(&dialog);
@@ -389,13 +409,13 @@ struct XerScheduleDialog::Impl {
         message->setWordWrap(true);
         layout->addWidget(message);
         auto *buttons = new QHBoxLayout;
-        analyze = new QPushButton("채택 검증·미리보기", &dialog);
+        analyze = new QPushButton(uiText("채택 검증·미리보기"), &dialog);
         analyze->setObjectName("xerScheduleAnalyze");
-        submit = new QPushButton("검증한 채택 제출", &dialog);
+        submit = new QPushButton(uiText("검증한 채택 제출"), &dialog);
         submit->setObjectName("xerScheduleSubmit");
-        cancel = new QPushButton("작업 취소", &dialog);
+        cancel = new QPushButton(uiText("작업 취소"), &dialog);
         cancel->setObjectName("xerScheduleCancel");
-        auto *close = new QPushButton("닫기", &dialog);
+        auto *close = new QPushButton(uiText("닫기"), &dialog);
         for (auto *b : {analyze, submit, cancel})
             buttons->addWidget(b);
         buttons->addStretch();
@@ -418,7 +438,7 @@ struct XerScheduleDialog::Impl {
                 control->cancel();
         });
         QObject::connect(open, &QPushButton::clicked, &dialog, [this] {
-            const auto path = QFileDialog::getOpenFileName(&dialog, "새 XER 일정", {}, "Primavera XER (*.xer)");
+            const auto path = QFileDialog::getOpenFileName(&dialog, uiText("새 XER 일정"), {}, "Primavera XER (*.xer)");
             if (!path.isEmpty())
                 load(path, encoding->currentIndex() ? XerEncoding::Windows1252 : XerEncoding::Utf8);
         });
@@ -433,7 +453,7 @@ struct XerScheduleDialog::Impl {
             if (state == EditState::Applied)
                 dialog.accept();
             else {
-                message->setText("취소·권한·문서 변경으로 제출하지 않았습니다.");
+                message->setText(uiText("취소·권한·문서 변경으로 제출하지 않았습니다."));
                 controls();
             }
         });
@@ -441,7 +461,7 @@ struct XerScheduleDialog::Impl {
             if (!loaded)
                 return;
             QDialog child(&dialog);
-            child.setWindowTitle("원본 XER 교환 진단");
+            child.setWindowTitle(uiText("원본 XER 교환 진단"));
             auto *l = new QVBoxLayout(&child);
             auto *text = new QPlainTextEdit(q(loaded->reportJson), &child);
             text->setReadOnly(true);
@@ -459,9 +479,9 @@ struct XerScheduleDialog::Impl {
             const auto e = source->xerScheduleAdoptions.at(row);
             loaded.reset();
             links->reset(PlanInput{}, *source);
-            info->setText("채택 이력 원본 " + q(e.source.sourceName) + " · 프로젝트 [" + q(e.source.projectId) +
-                          "]\nSHA256 " + q(e.source.sourceSha256) + "\n작성자 " + q(e.reporter) + " · " +
-                          q(e.recordedAt));
+            info->setText(uiText("채택 이력 원본 ") + q(e.source.sourceName) + uiText(" · 프로젝트 [") +
+                          q(e.source.projectId) + "]\nSHA256 " + q(e.source.sourceSha256) + uiText("\n작성자 ") +
+                          q(e.reporter) + " · " + q(e.recordedAt));
             prepared.reset();
             confirm->setChecked(false);
             busy = true;
@@ -475,9 +495,9 @@ struct XerScheduleDialog::Impl {
                     EvaluationScope run(c);
                     r->rows = previewRows(e.before, e.after);
                     r->structure = structureRows(e.before, e.after);
-                    r->summary = "저장 이력 · " + q(e.source.sourceName) + " · " + q(e.reason);
+                    r->summary = uiText("저장 이력 · ") + q(e.source.sourceName) + " · " + q(e.reason);
                 } catch (const CalculationCancelled &) {
-                    r->error = "취소했습니다.";
+                    r->error = uiText("취소했습니다.");
                 } catch (const std::exception &x) {
                     r->error = q(errorText(x));
                 }
@@ -489,7 +509,7 @@ struct XerScheduleDialog::Impl {
                 if (control)
                     control->cancel();
                 prepared.reset();
-                message->setText("문서·권한이 바뀌었습니다. 창을 다시 여세요.");
+                message->setText(uiText("문서·권한이 바뀌었습니다. 창을 다시 여세요."));
                 controls();
             }
         });
@@ -543,7 +563,7 @@ struct XerScheduleDialog::Impl {
                 tabs->setCurrentWidget(preview);
             } else {
                 prepared.reset();
-                message->setText(r->error.isEmpty() ? "취소되었거나 문서가 바뀌었습니다." : r->error);
+                message->setText(r->error.isEmpty() ? uiText("취소되었거나 문서가 바뀌었습니다.") : r->error);
             }
             controls();
         });
@@ -568,7 +588,7 @@ struct XerScheduleDialog::Impl {
             busy = true;
             control = std::make_shared<CalculationControl>();
             controls();
-            message->setText("계획·달력·원장 참조와 날짜를 검증하고 있습니다…");
+            message->setText(uiText("계획·달력·원장 참조와 날짜를 검증하고 있습니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Preview>>(&dialog);
             connectPreview(watcher);
             watcher->setFuture(QtConcurrent::run([request = std::move(request), p = source, c = control]() mutable {
@@ -578,20 +598,20 @@ struct XerScheduleDialog::Impl {
                     r->edit = Document::prepareEdit(std::move(request), c);
                     if (r->edit->state() != EditState::Ready) {
                         r->error = r->edit->failure() ? q(diagnosticMessage(*r->edit->failure()))
-                                                      : "취소되었거나 채택할 변경이 없습니다.";
+                                                      : uiText("취소되었거나 채택할 변경이 없습니다.");
                         return r;
                     }
                     const auto after = r->edit->previewProject();
                     r->rows = previewRows(*p, *after);
                     r->structure = structureRows(*p, *after);
-                    r->summary = "채택 검증 완료 · 작업 " + QString::number(p->tasks.size()) + " → " +
+                    r->summary = uiText("채택 검증 완료 · 작업 ") + QString::number(p->tasks.size()) + " → " +
                                  QString::number(after->tasks.size()) + " · WBS " +
                                  QString::number(p->wbsNodes.size()) + " → " + QString::number(after->wbsNodes.size()) +
-                                 " · 달력 " + QString::number(p->calendars.size()) + " → " +
-                                 QString::number(after->calendars.size()) + "\n프로젝트 시작일 " + q(p->startDate) +
-                                 " → " + q(after->startDate) + " · 현재 관측 원장 보존";
+                                 uiText(" · 달력 ") + QString::number(p->calendars.size()) + " → " +
+                                 QString::number(after->calendars.size()) + uiText("\n프로젝트 시작일 ") +
+                                 q(p->startDate) + " → " + q(after->startDate) + uiText(" · 현재 관측 원장 보존");
                 } catch (const CalculationCancelled &) {
-                    r->error = "취소했습니다.";
+                    r->error = uiText("취소했습니다.");
                 } catch (const std::exception &e) {
                     r->error = q(errorText(e));
                 }
@@ -611,7 +631,7 @@ struct XerScheduleDialog::Impl {
         busy = true;
         control = std::make_shared<CalculationControl>();
         controls();
-        message->setText("새 XER의 프로젝트 목록을 읽고 있습니다…");
+        message->setText(uiText("새 XER의 프로젝트 목록을 읽고 있습니다…"));
         auto *watcher = new QFutureWatcher<std::shared_ptr<Read>>(&dialog);
         QObject::connect(
             watcher, &QFutureWatcher<std::shared_ptr<Read>>::finished, &dialog, [this, watcher, path, charset] {
@@ -619,7 +639,7 @@ struct XerScheduleDialog::Impl {
                 watcher->deleteLater();
                 if (!current() || control->cancelRequested.load() || !r->error.isEmpty()) {
                     busy = false;
-                    message->setText(r->error.isEmpty() ? "취소되었거나 문서가 바뀌었습니다." : r->error);
+                    message->setText(r->error.isEmpty() ? uiText("취소되었거나 문서가 바뀌었습니다.") : r->error);
                     controls();
                     return;
                 }
@@ -638,14 +658,16 @@ struct XerScheduleDialog::Impl {
                     if (current() && !control->cancelRequested.load() && r->source) {
                         loaded = std::move(r->source);
                         links->reset(loaded->input, *source);
-                        info->setText("원본 " + q(loaded->sourceName) + " · 프로젝트 " + q(loaded->input.name) + " [" +
-                                      q(loaded->projectId) + "]\n원본 시작일 " + q(loaded->input.startDate) +
-                                      " · 원본 상태일 " + q(loaded->statusAt.value_or("없음")) +
-                                      " (현재 상태일 유지)\nSHA256 " + q(loaded->sourceSha256));
-                        message->setText("원본 교환 진단과 작업 연결·채택 범위를 확인하고 미리보기를 실행하세요.");
+                        info->setText(uiText("원본 ") + q(loaded->sourceName) + uiText(" · 프로젝트 ") +
+                                      q(loaded->input.name) + " [" + q(loaded->projectId) + uiText("]\n원본 시작일 ") +
+                                      q(loaded->input.startDate) + uiText(" · 원본 상태일 ") +
+                                      q(loaded->statusAt.value_or(uiText("없음"))) +
+                                      uiText(" (현재 상태일 유지)\nSHA256 ") + q(loaded->sourceSha256));
+                        message->setText(
+                            uiText("원본 교환 진단과 작업 연결·채택 범위를 확인하고 미리보기를 실행하세요."));
                         tabs->setCurrentWidget(mapping);
                     } else
-                        message->setText(r->error.isEmpty() ? "취소되었거나 문서가 바뀌었습니다." : r->error);
+                        message->setText(r->error.isEmpty() ? uiText("취소되었거나 문서가 바뀌었습니다.") : r->error);
                     controls();
                 });
                 reader->setFuture(QtConcurrent::run(
@@ -655,7 +677,7 @@ struct XerScheduleDialog::Impl {
                             EvaluationScope run(c);
                             out->source = importXerScheduleSource(bytes, name, charset, id);
                         } catch (const CalculationCancelled &) {
-                            out->error = "취소했습니다.";
+                            out->error = uiText("취소했습니다.");
                         } catch (const std::exception &e) {
                             out->error = q(errorText(e));
                         }
@@ -669,7 +691,7 @@ struct XerScheduleDialog::Impl {
                 r->bytes = readPrimaveraXer(path);
                 r->projects = listPrimaveraXerProjects(r->bytes, charset);
             } catch (const CalculationCancelled &) {
-                r->error = "취소했습니다.";
+                r->error = uiText("취소했습니다.");
             } catch (const std::exception &e) {
                 r->error = q(errorText(e));
             }
@@ -679,7 +701,7 @@ struct XerScheduleDialog::Impl {
 };
 XerScheduleDialog::XerScheduleDialog(Document &d, QWidget *parent) : QDialog(parent) {
     setObjectName("xerScheduleDialog");
-    setWindowTitle("새 XER 일정·WBS·달력 채택");
+    setWindowTitle(uiText("새 XER 일정·WBS·달력 채택"));
     impl_ = std::make_unique<Impl>(*this, d);
 }
 XerScheduleDialog::~XerScheduleDialog() = default;

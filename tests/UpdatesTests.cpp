@@ -1,10 +1,15 @@
 #include "updates/UpdateController.h"
+#include "application/Document.h"
+#include "persistence/JsonProjectStore.h"
+#include "ui/MainWindow.h"
 #include "ui/UpdateUi.h"
+#include "ui/UiTranslations.h"
 #include <QAction>
 #include <QCheckBox>
 #include <QDialog>
 #include <QLabel>
 #include <QMainWindow>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSettings>
@@ -233,6 +238,42 @@ private slots:
             QVERIFY(!opened);
             QVERIFY(!controller.available());
         }
+    }
+    void englishUiUsesTheEnglishLegalPage() {
+        installUiTranslations(*qApp, UiLanguage::English);
+        QCOMPARE(uiLanguage(), UiLanguage::English);
+        QTemporaryDir dir;
+        UpdateController controller(config(dir, UpdateChannel::Unpackaged));
+        QMainWindow window;
+        attachUpdateUi(window, controller);
+        auto *about = window.findChild<QAction *>("applicationAbout");
+        QCOMPARE(about->text(), QString("About Project Planning Manager…"));
+        QString text;
+        QTimer::singleShot(0, &window, [&] {
+            if (auto *box = window.findChild<QMessageBox *>()) {
+                text = box->text();
+                box->accept();
+            }
+        });
+        about->trigger();
+        QTRY_VERIFY_WITH_TIMEOUT(!text.isEmpty(), 2000);
+        QVERIFY(text.contains("Developer: jhoon-dev"));
+        QVERIFY(text.contains("Privacy policy and legal notices"));
+        QVERIFY(text.contains("https://jhoon-dev.github.io/project-planning-manager/en/"));
+
+        JsonProjectStore store;
+        Document document(store);
+        MainWindow projectWindow(document);
+        auto *view = projectWindow.findChild<QMenu *>("viewMenu");
+        auto *resources = projectWindow.findChild<QMenu *>("resourceMenu");
+        QVERIFY(view);
+        QVERIFY(resources);
+        QCOMPARE(view->title(), QString("&View"));
+        QCOMPARE(resources->title(), QString("&Resources"));
+        auto *network = projectWindow.findChild<QAction *>("networkDiagram");
+        QVERIFY(network);
+        QCOMPARE(network->text(), QString("Network Diagram…"));
+        QVERIFY(projectWindow.findChild<QAction *>("manageResourceFields"));
     }
 };
 QTEST_MAIN(UpdatesTests)

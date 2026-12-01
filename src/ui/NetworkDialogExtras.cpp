@@ -1,3 +1,4 @@
+#include "formatting/QtUiText.h"
 #include "ui/NetworkDialog.h"
 #include "ui/NetworkPrintDialog.h"
 #include "ui/EditorUi.h"
@@ -34,7 +35,7 @@ void NetworkDialog::saveLayout() {
                 const auto pos = item->pos();
                 if (!std::isfinite(pos.x()) || !std::isfinite(pos.y()) || pos.x() < -1000000 || pos.x() > 1000000 ||
                     pos.y() < -1000000 || pos.y() > 1000000)
-                    throw std::runtime_error("배치 좌표는 ±1,000,000 이내여야 합니다.");
+                    throw std::runtime_error(uiText("배치 좌표는 ±1,000,000 이내여야 합니다."));
                 all[id] = {id, qRound(pos.x()), qRound(pos.y())};
             }
         std::vector<NetworkPosition> values;
@@ -62,13 +63,13 @@ void NetworkDialog::printNetwork() {
     scene_->render(&painter, bounds, bounds);
     painter.end();
     const auto provenance = summary_->text() + " · " + QString::fromStdString(graph_->calculation.engineVersion) +
-                            " · " + QString::fromStdString(graph_->calculation.calculationPolicy) + " · 문서 " +
+                            " · " + QString::fromStdString(graph_->calculation.calculationPolicy) + uiText(" · 문서 ") +
                             QString::fromStdString(graph_->documentId) + " · UTC " +
-                            QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + " · 인쇄 ID " +
+                            QDateTime::currentDateTimeUtc().toString(Qt::ISODate) + uiText(" · 인쇄 ID ") +
                             QUuid::createUuid().toString(QUuid::WithoutBraces);
     QStringList facts{QString::fromStdString(graph_->name) + " · " + provenance,
-                      "표시망 출처 · 카드의 축약 전 전체 작업명/ID와 표시 관계입니다. 생략 관계는 전체 "
-                      "프로젝트에서 삭제된 관계가 아닙니다."};
+                      uiText("표시망 출처 · 카드의 축약 전 전체 작업명/ID와 표시 관계입니다. 생략 관계는 전체 "
+                             "프로젝트에서 삭제된 관계가 아닙니다.")};
     for (const auto &v : window_.nodes) {
         const auto &n = graph_->nodes[v.node];
         facts << QString::number(v.node + 1) + " · " + QString::fromStdString(n.id) + " · " +
@@ -78,8 +79,9 @@ void NetworkDialog::printNetwork() {
         const auto &e = graph_->edges[index];
         facts << QString::fromStdString(graph_->nodes[e.from].id) + " → " +
                      QString::fromStdString(graph_->nodes[e.to].id) + " · " +
-                     QString::fromStdString(enumToken(e.type)) + " " + QString::number(e.lagMinutes) + "m · 자원 " +
-                     QString::fromStdString(e.resourceId) + " · " + QString::number(e.resourceUnits) + "%";
+                     QString::fromStdString(enumToken(e.type)) + " " + QString::number(e.lagMinutes) +
+                     uiText("m · 자원 ") + QString::fromStdString(e.resourceId) + " · " +
+                     QString::number(e.resourceUnits) + "%";
     }
     showNetworkPrint(document_, std::move(picture), bounds, provenance, this, facts);
 }
@@ -95,17 +97,18 @@ void NetworkDialog::editRelations() {
         return;
     QDialog dialog(this);
     dialog.setObjectName("networkRelationEditor");
-    dialog.setWindowTitle("선택 작업의 수신 관계 편집 · " + QString::fromStdString(t->name));
+    dialog.setWindowTitle(uiText("선택 작업의 수신 관계 편집 · ") + QString::fromStdString(t->name));
     dialog.resize(850, 550);
     auto *body = new QVBoxLayout(&dialog);
-    auto *note = new QLabel("원본 선행 관계만 편집합니다. 자원 인계선은 계산 결과입니다. 선행 원본 번호 또는 안정 ID, "
-                            "FS/SS/FF/SF, 부호 있는 근무분 지연을 입력하세요.",
-                            &dialog);
+    auto *note =
+        new QLabel(uiText("원본 선행 관계만 편집합니다. 자원 인계선은 계산 결과입니다. 선행 원본 번호 또는 안정 ID, "
+                          "FS/SS/FF/SF, 부호 있는 근무분 지연을 입력하세요."),
+                   &dialog);
     note->setWordWrap(true);
     body->addWidget(note);
     auto *table = new QTableWidget(0, 3, &dialog);
     table->setObjectName("networkDependencyTable");
-    table->setHorizontalHeaderLabels({"선행 원본 번호 / ID", "관계", "지연(근무분)"});
+    table->setHorizontalHeaderLabels({uiText("선행 원본 번호 / ID"), uiText("관계"), uiText("지연(근무분)")});
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     body->addWidget(table);
     auto add = [&](const Dependency *d) {
@@ -125,9 +128,9 @@ void NetworkDialog::editRelations() {
         add(&d);
     auto *rows = new QHBoxLayout;
     body->addLayout(rows);
-    auto *plus = new QPushButton("관계 추가", &dialog);
+    auto *plus = new QPushButton(uiText("관계 추가"), &dialog);
     plus->setObjectName("addNetworkDependency");
-    auto *minus = new QPushButton("선택 관계 삭제", &dialog);
+    auto *minus = new QPushButton(uiText("선택 관계 삭제"), &dialog);
     minus->setObjectName("removeNetworkDependency");
     rows->addWidget(plus);
     rows->addWidget(minus);
@@ -155,7 +158,7 @@ void NetworkDialog::editRelations() {
             if (busy || document_.readOnly() || !document_.project() || document_.sessionGeneration() != session ||
                 document_.project()->documentId != source->documentId ||
                 document_.project()->revision != source->revision)
-                throw std::runtime_error("문서가 변경되었습니다. 관계 편집을 다시 여세요.");
+                throw std::runtime_error(uiText("문서가 변경되었습니다. 관계 편집을 다시 여세요."));
             std::vector<Dependency> edges;
             for (int row = 0; row < table->rowCount(); ++row) {
                 const auto text = table->item(row, 0) ? table->item(row, 0)->text().trimmed() : QString{};
@@ -165,7 +168,7 @@ void NetworkDialog::editRelations() {
                     bool ok = false;
                     const auto n = text.toInt(&ok);
                     if (!ok || n < 1 || n > int(source->tasks.size()))
-                        throw std::runtime_error("선행 작업 번호/ID를 확인하세요.");
+                        throw std::runtime_error(uiText("선행 작업 번호/ID를 확인하세요."));
                     id = source->tasks[n - 1].id;
                 }
                 edges.push_back({id,
@@ -193,7 +196,7 @@ void NetworkDialog::editRelations() {
                     refresh();
                 } else
                     error->setText(result->failure() ? QString::fromStdString(diagnosticMessage(*result->failure()))
-                                                     : "취소되었거나 문서가 변경되어 적용하지 않았습니다.");
+                                                     : uiText("취소되었거나 문서가 변경되어 적용하지 않았습니다."));
             });
             watcher->setFuture(QtConcurrent::run([request = std::move(request), control]() mutable {
                 return Document::prepareEdit(std::move(request), control);
