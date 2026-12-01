@@ -281,89 +281,88 @@ IntegratedWorkspaceDialog::IntegratedWorkspaceDialog(DesktopWorkspace &workspace
             showEditorError(*status, e);
         }
     });
-    connect(calculate, &QPushButton::clicked, this,
-            [&, state, apply, invalidate, result, load, materials, status, details, navigate, json, xlsx, pdf] {
-                try {
-                    apply();
-                    invalidate();
-                    const auto config = state->config;
-                    const auto snapshots = workspace.snapshots();
-                    if (snapshots.empty())
-                        throw AppError(ErrorCode::WORKSPACE_NO_PROJECTS);
-                    auto *doc = workspace.document(snapshots.front()->documentId);
-                    if (!doc)
-                        throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
-                    const auto generation = workspace.generation();
-                    auto output = prepareExchange<IntegratedResult>(
-                        this, *doc, uiText("프로젝트 간 링크·공유 자원 통합 일정 계산 중…"),
-                        [config, snapshots] { return calculateIntegratedWorkspace(config, snapshots); });
-                    if (!output) {
-                        status->setText(uiText("계산 취소"));
-                        return;
-                    }
-                    if (workspace.generation() != generation)
-                        throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
-                    state->result = std::move(*output);
-                    state->resultGeneration = generation;
-                    const auto &r = *state->result;
-                    QStringList messages;
-                    for (const auto &d : r.diagnostics)
-                        messages << qDiagnosticText(d);
-                    for (const auto &d : r.shared.diagnostics)
-                        messages << qDiagnosticText(d);
-                    details->setPlainText(messages.join('\n'));
-                    status->setText(r.status == CalculationStatus::Valid
-                                        ? uiText("유효 · ") + QString::number(r.tasks.size()) +
-                                              uiText(" 작업 · 완료 ") + q(r.finish.value_or("")) + " · " + q(r.policy)
-                                        : uiText("계산 불가 · 진단을 확인하세요."));
-                    if (r.status != CalculationStatus::Valid)
-                        return;
-                    result->setRowCount(int(r.tasks.size()));
-                    for (int i = 0; i < result->rowCount(); ++i) {
-                        const auto &t = r.tasks[std::size_t(i)];
-                        fill(result, i,
-                             {q(t.projectName) + " [" + q(t.ref.projectId) + "]", q(t.ref.taskId), q(t.name),
-                              QString::number(t.revision), q(t.originalStart.value_or("")),
-                              q(t.originalFinish.value_or("")), q(t.schedule.start), q(t.schedule.finish),
-                              q(t.schedule.remainingStart.value_or("")),
-                              !t.floatAvailable ? uiText("미산정/해당없음")
-                                                : QString::number(t.schedule.totalFloatMinutes),
-                              !t.floatAvailable ? uiText("미산정/해당없음")
-                                                : QString::number(t.schedule.freeFloatMinutes),
-                              !t.floatAvailable     ? uiText("미산정/해당없음")
-                              : t.schedule.critical ? uiText("임계")
-                                                    : uiText("비임계")});
-                    }
-                    materials->setRowCount(int(r.materials.size()));
-                    materials->setVisible(!r.materials.empty());
-                    for (int i = 0; i < materials->rowCount(); ++i) {
-                        const auto &m = r.materials[std::size_t(i)];
-                        fill(materials, i,
-                             {q(m.projectId + " / " + m.materialId), q(m.name), q(m.stock.unit), q(m.stock.at),
-                              m.stock.remaining ? q(formatMaterialQuantity(*m.stock.remaining)) : uiText("미정"),
-                              q(formatMaterialQuantity(m.remainingUse)), q(formatMaterialQuantity(m.incoming)),
-                              QString::number(m.revision)});
-                    }
-                    const int count = int(std::min<std::size_t>(10000, r.shared.days.size()));
-                    load->setRowCount(count);
-                    for (int i = 0; i < count; ++i) {
-                        const auto &d = r.shared.days[std::size_t(i)];
-                        fill(load, i,
-                             {q(d.sharedId), q(d.date), QString::number(d.peakUnits),
-                              d.variableCapacity ? uiText("시간별")
-                              : d.capacity       ? QString::number(*d.capacity)
-                                                 : uiText("미정"),
-                              QString::number(d.overloadMinutes), QString::number(d.unknownCapacityMinutes)});
-                    }
-                    if (r.shared.days.size() > 10000)
-                        status->setText(status->text() + uiText(" · 부하 화면은 첫 10,000행 (내보내기는 전체)"));
-                    for (auto *b : {navigate, json, xlsx, pdf})
-                        b->setEnabled(true);
-                } catch (const std::exception &e) {
-                    invalidate();
-                    showEditorError(*status, e);
+    connect(
+        calculate, &QPushButton::clicked, this,
+        [&, state, apply, invalidate, result, load, materials, status, details, navigate, json, xlsx, pdf] {
+            try {
+                apply();
+                invalidate();
+                const auto config = state->config;
+                const auto snapshots = workspace.snapshots();
+                if (snapshots.empty())
+                    throw AppError(ErrorCode::WORKSPACE_NO_PROJECTS);
+                auto *doc = workspace.document(snapshots.front()->documentId);
+                if (!doc)
+                    throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
+                const auto generation = workspace.generation();
+                auto output = prepareExchange<IntegratedResult>(
+                    this, *doc, uiText("프로젝트 간 링크·공유 자원 통합 일정 계산 중…"),
+                    [config, snapshots] { return calculateIntegratedWorkspace(config, snapshots); });
+                if (!output) {
+                    status->setText(uiText("계산 취소"));
+                    return;
                 }
-            });
+                if (workspace.generation() != generation)
+                    throw AppError(ErrorCode::WORKSPACE_SOURCE_CHANGED);
+                state->result = std::move(*output);
+                state->resultGeneration = generation;
+                const auto &r = *state->result;
+                QStringList messages;
+                for (const auto &d : r.diagnostics)
+                    messages << qDiagnosticText(d);
+                for (const auto &d : r.shared.diagnostics)
+                    messages << qDiagnosticText(d);
+                details->setPlainText(messages.join('\n'));
+                status->setText(r.status == CalculationStatus::Valid
+                                    ? uiText("유효 · ") + QString::number(r.tasks.size()) + uiText(" 작업 · 완료 ") +
+                                          q(r.finish.value_or("")) + " · " + q(r.policy)
+                                    : uiText("계산 불가 · 진단을 확인하세요."));
+                if (r.status != CalculationStatus::Valid)
+                    return;
+                result->setRowCount(int(r.tasks.size()));
+                for (int i = 0; i < result->rowCount(); ++i) {
+                    const auto &t = r.tasks[std::size_t(i)];
+                    fill(result, i,
+                         {q(t.projectName) + " [" + q(t.ref.projectId) + "]", q(t.ref.taskId), q(t.name),
+                          QString::number(t.revision), q(t.originalStart.value_or("")),
+                          q(t.originalFinish.value_or("")), q(t.schedule.start), q(t.schedule.finish),
+                          q(t.schedule.remainingStart.value_or("")),
+                          !t.floatAvailable ? uiText("미산정/해당없음") : QString::number(t.schedule.totalFloatMinutes),
+                          !t.floatAvailable ? uiText("미산정/해당없음") : QString::number(t.schedule.freeFloatMinutes),
+                          !t.floatAvailable     ? uiText("미산정/해당없음")
+                          : t.schedule.critical ? uiText("임계")
+                                                : uiText("비임계")});
+                }
+                materials->setRowCount(int(r.materials.size()));
+                materials->setVisible(!r.materials.empty());
+                for (int i = 0; i < materials->rowCount(); ++i) {
+                    const auto &m = r.materials[std::size_t(i)];
+                    fill(materials, i,
+                         {q(m.projectId + " / " + m.materialId), q(m.name), q(m.stock.unit), q(m.stock.at),
+                          m.stock.remaining ? q(formatMaterialQuantity(*m.stock.remaining)) : uiText("미정"),
+                          q(formatMaterialQuantity(m.remainingUse)), q(formatMaterialQuantity(m.incoming)),
+                          QString::number(m.revision)});
+                }
+                const int count = int(std::min<std::size_t>(10000, r.shared.days.size()));
+                load->setRowCount(count);
+                for (int i = 0; i < count; ++i) {
+                    const auto &d = r.shared.days[std::size_t(i)];
+                    fill(load, i,
+                         {q(d.sharedId), q(d.date), QString::number(d.peakUnits),
+                          d.variableCapacity ? uiText("시간별")
+                          : d.capacity       ? QString::number(*d.capacity)
+                                             : uiText("미정"),
+                          QString::number(d.overloadMinutes), QString::number(d.unknownCapacityMinutes)});
+                }
+                if (r.shared.days.size() > 10000)
+                    status->setText(status->text() + uiText(" · 부하 화면은 첫 10,000행 (내보내기는 전체)"));
+                for (auto *b : {navigate, json, xlsx, pdf})
+                    b->setEnabled(true);
+            } catch (const std::exception &e) {
+                invalidate();
+                showEditorError(*status, e);
+            }
+        });
     connect(navigate, &QPushButton::clicked, this, [&, state, result] {
         int row = result->currentRow();
         if (state->result && workspace.generation() == state->resultGeneration && row >= 0 &&

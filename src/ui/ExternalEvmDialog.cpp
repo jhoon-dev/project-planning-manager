@@ -486,32 +486,31 @@ struct ExternalEvmDialog::Impl {
             controls();
             message->setText(uiText("출처·경계·개시 누계 검증과 현재/채택 EVM을 계산 중입니다…"));
             auto *watcher = new QFutureWatcher<std::shared_ptr<Preview>>(&dialog);
-            QObject::connect(watcher, &QFutureWatcher<std::shared_ptr<Preview>>::finished, &dialog,
-                             [this, watcher, version, c] {
-                                 auto result = watcher->result();
-                                 watcher->deleteLater();
-                                 if (version != generation)
-                                     return;
-                                 busy = false;
-                                 if (c->cancelRequested.load() || !current()) {
-                                     prepared.reset();
-                                     message->setText(uiText("취소 또는 문서 변경으로 반영하지 않았습니다."));
-                                 } else if (!result->error.isEmpty()) {
-                                     message->setText(result->error);
-                                 } else {
-                                     prepared = result;
-                                     if (auto *old = preview->model())
-                                         old->deleteLater();
-                                     preview->setModel(new PreviewModel(result, preview));
-                                     for (int col = 0; col < 13; ++col)
-                                         preview->setColumnWidth(col, col == 0 ? 155 : 120);
-                                     tabs->setCurrentWidget(preview);
-                                     message->setText(
-                                         uiText("채택 검증 완료. 현재/채택 EV·PV와 native AC, 미정·BAC 불일치를 "
+            QObject::connect(
+                watcher, &QFutureWatcher<std::shared_ptr<Preview>>::finished, &dialog, [this, watcher, version, c] {
+                    auto result = watcher->result();
+                    watcher->deleteLater();
+                    if (version != generation)
+                        return;
+                    busy = false;
+                    if (c->cancelRequested.load() || !current()) {
+                        prepared.reset();
+                        message->setText(uiText("취소 또는 문서 변경으로 반영하지 않았습니다."));
+                    } else if (!result->error.isEmpty()) {
+                        message->setText(result->error);
+                    } else {
+                        prepared = result;
+                        if (auto *old = preview->model())
+                            old->deleteLater();
+                        preview->setModel(new PreviewModel(result, preview));
+                        for (int col = 0; col < 13; ++col)
+                            preview->setColumnWidth(col, col == 0 ? 155 : 120);
+                        tabs->setCurrentWidget(preview);
+                        message->setText(uiText("채택 검증 완료. 현재/채택 EV·PV와 native AC, 미정·BAC 불일치를 "
                                                 "확인한 뒤 제출하세요. 제출은 새 불변 이력입니다."));
-                                 }
-                                 controls();
-                             });
+                    }
+                    controls();
+                });
             watcher->setFuture(QtConcurrent::run([p = source, s, c, request = std::move(request)]() mutable {
                 auto out = std::make_shared<Preview>();
                 try {
