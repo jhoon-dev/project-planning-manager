@@ -15,8 +15,8 @@ BEGIN
   BEGIN
    VALUE "ProductName", "Project Planning Manager\0"
    VALUE "FileDescription", "Project Planning Manager\0"
-   VALUE "CompanyName", "Toolmoa\0"
-   VALUE "Comments", "Developer: jhoon-dev; App ID: app.toolmoa.ppm\0"
+   VALUE "Comments", "Developer: jhoon-dev\0"
+   VALUE "LegalCopyright", "Copyright (c) 2026 jhoon-dev. MIT License.\0"
    VALUE "InternalName", "PPM\0"
    VALUE "OriginalFilename", "PPM.exe\0"
    VALUE "FileVersion", "@PPM_DISPLAY_VERSION@\0"

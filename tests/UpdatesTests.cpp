@@ -46,7 +46,7 @@ UpdateConfig config(const QTemporaryDir &dir, UpdateChannel channel = UpdateChan
 class UpdatesTests final : public QObject {
     Q_OBJECT
 private slots:
-    void aboutAndUpdatesShowTheSameApplicationVersion() {
+    void aboutShowsProductDetailsAndMatchesUpdateVersion() {
         QTemporaryDir dir;
         UpdateController controller(config(dir));
         controller.setAutomatic(false);
@@ -56,16 +56,24 @@ private slots:
         QCOMPARE(window.findChild<QLabel *>("applicationVersion")->text(), "현재 앱 버전: " + appVersion());
         window.findChild<QDialog *>("applicationUpdateDialog")->close();
         QString aboutText;
+        bool linksAccessible = false;
         QTimer::singleShot(0, &window, [&] {
             // QMessageBox::about is modeless on macOS; scope the lookup to its owner.
             if (auto *box = window.findChild<QMessageBox *>()) {
                 aboutText = box->text();
+                linksAccessible = box->textInteractionFlags().testFlag(Qt::LinksAccessibleByMouse);
                 box->accept();
             }
         });
         window.findChild<QAction *>("applicationAbout")->trigger();
         QTRY_VERIFY_WITH_TIMEOUT(!aboutText.isEmpty(), 2000);
         QVERIFY(aboutText.contains("버전 " + appVersion()));
+        QVERIFY(aboutText.contains("개발자: jhoon-dev"));
+        QVERIFY(aboutText.contains("라이선스: MIT"));
+        QVERIFY(aboutText.contains("href=\"https://github.com/jhoon-dev/project-planning-manager/issues\""));
+        QVERIFY(aboutText.contains("href=\"https://jhoon-dev.github.io/project-planning-manager/\""));
+        QVERIFY(!aboutText.contains("ToolMoa", Qt::CaseInsensitive));
+        QVERIFY(linksAccessible);
     }
     void unpackagedBuildDoesNotUseReleaseUpdates() {
         const auto options = updateConfig();

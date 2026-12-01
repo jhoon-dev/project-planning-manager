@@ -1,21 +1,33 @@
-# Project Planning Manager (PPM) 개인정보 처리방침
+# Project Planning Manager 개인정보 처리방침 및 법적 안내
 
-작성일: 2026-10-29. 갱신일: 2026-11-01. 적용 대상: 이 저장소에서 제공하는 Project Planning Manager (PPM) 데스크톱 앱의 현재 버전.
+개발자 **jhoon-dev** · 갱신일 **2026-12-01**
 
-PPM 앱은 자체 계정, 광고, 사용 분석, 원격 오류 수집 또는 운영자가 관리하는 클라우드 동기화 서비스를 사용하지 않습니다. 앱이 프로젝트 내용을 운영자 서버로 전송하지 않습니다.
+## 데스크톱 앱
 
-Windows 사용자 배포는 Microsoft Store의 MSIX만 사용합니다. 앱 자체의 GitHub Release 조회, 설치 파일 다운로드·실행은 제공하지 않습니다. Microsoft Store판은 Microsoft Store API로 이 앱의 업데이트를 확인하며 다운로드·설치는 Microsoft Store에서 진행합니다. 해당 통신과 계정 처리는 Microsoft 정책에 따릅니다. 요청에는 프로젝트 내용·파일 경로·자원·원가 데이터나 계정 토큰을 넣지 않습니다.
+PPM의 로컬 기능은 계정 없이 사용할 수 있습니다. PPM은 개발자가 운영하는 서버에 프로젝트 파일을 자동으로 전송하지 않으며 광고, 이용 분석, 원격 오류 수집을 포함하지 않습니다.
 
-Microsoft Store판의 앱 시작 시 업데이트 확인은 기본적으로 켜져 있으며 **설정 → 업데이트 → 앱 시작 시 새 버전 확인**에서 해제할 수 있습니다. 해제해도 사용자가 수동 확인을 요청할 수 있습니다. 일반 개발 실행본과 개발용 MSIX는 업데이트를 자동 조회하지 않으며 스토어 업데이트 미지원 상태를 안내합니다.
+프로젝트, 작업, 자원, 비용, 실적은 사용자가 선택한 파일과 기기의 자동 복구 데이터에 저장됩니다. 보고서는 사용자가 선택한 위치로 내보냅니다. 프로젝트에 개인 이름 등을 기록하거나 동기화 폴더에 저장하는 경우 파일의 접근 권한, 공유 범위, 보관 기간은 사용자가 관리합니다.
 
-Mac App Store용 빌드는 앱 자체의 외부 서버 버전 확인이나 설치 파일 다운로드를 사용하지 않습니다. 사용자가 업데이트 버튼을 선택하면 App Store의 이 앱 페이지를 엽니다. App Store의 업데이트·계정·다운로드 처리는 Apple의 정책과 사용자의 macOS 설정에 따릅니다.
+Microsoft Store판은 패키지의 LocalState에 설정과 복구본을 보관합니다. 해당 데이터는 일반적으로 앱을 제거하면 삭제됩니다. 별도 위치에 저장한 프로젝트·작업 공간·보고서는 사용자가 직접 삭제할 수 있습니다.
 
-사용자가 입력하거나 가져온 프로젝트, 작업, 자원, 비용, 실적 및 보고서는 사용자가 선택한 파일과 앱의 로컬 복구 데이터에 저장됩니다. 자원 이름 등에 개인 정보를 입력할 수 있으므로 파일의 보관 위치와 접근 권한을 사용자가 관리해 주세요. 사용자가 동기화 폴더를 저장 위치로 선택하거나 외부 도구로 파일을 공유하면 해당 서비스의 정책이 적용됩니다.
+## 스토어 업데이트
 
-Microsoft Store/MSIX판은 패키지의 LocalState에 설정과 자동 복구 데이터를 저장합니다. 일반적인 Windows 앱 제거 시 이 앱 상태가 제거됩니다. 사용자가 별도 위치에 저장한 프로젝트·작업 영역·보고서는 앱 제거 후에도 남으며 사용자가 직접 삭제할 수 있습니다. 다른 배포판의 데이터는 자동으로 이전하거나 삭제하지 않습니다.
+Microsoft Store판은 Microsoft Store API를 통해 업데이트를 확인합니다. 요청에 프로젝트 내용이나 파일 경로를 포함하지 않습니다. 시작 시 자동 확인은 기본으로 켜져 있으며 **설정 → 업데이트 → 앱 시작 시 새 버전 확인**에서 끌 수 있습니다. 수동 확인은 계속 사용할 수 있습니다.
 
-Microsoft Store의 계정, 구매, 다운로드 및 운영체제의 진단 처리는 Microsoft의 정책과 사용자의 Windows 설정에 따릅니다. 위 설명은 PPM 앱 자체의 처리에 관한 것입니다.
+Mac App Store판은 사용자가 업데이트 버튼을 누르면 App Store의 PPM 페이지를 엽니다. 다운로드, 설치, 스토어 계정 및 운영체제 진단에는 각 플랫폼의 정책과 기기 설정이 적용됩니다. [Microsoft 개인정보처리방침](https://privacy.microsoft.com/privacystatement) · [Apple 개인정보 처리방침](https://www.apple.com/kr/legal/privacy/)
 
-문의와 결함 신고는 [프로젝트 지원 페이지](https://github.com/jhoon-dev/JOBS/issues)를 이용할 수 있습니다. GitHub의 공개 이슈에 프로젝트 원본이나 개인 정보·기밀 정보를 올리지 마세요. GitHub를 이용할 때는 GitHub의 개인정보 처리방침이 적용됩니다.
+## 선택형 협업 서버
 
-앱의 데이터 처리 방식이 바뀌면 이 문서를 갱신합니다. 최종 Store 제출 시 게시자는 계정의 법적 명칭과 연락 창구, 적용 정책의 정확성을 확인합니다.
+협업 기능에 로그인하거나 프로젝트를 등록하면 연결한 서버가 계정 정보, 접속 보안 정보, 프로젝트 파일과 변경·실행 이력을 처리합니다. 서버는 이 데이터를 인증, 프로젝트 공유, 변경 기록 및 예약 실행에 사용합니다. 서버 운영자가 계정·접근 권한·백업·보관 기간을 관리합니다. 서버 데이터의 열람·정정·삭제는 해당 서버 운영자에게 문의해 주세요.
+
+## GitHub Pages와 문의
+
+이 안내 페이지는 GitHub Pages에서 호스팅합니다. GitHub는 보안 목적으로 방문자 IP 주소를 기록합니다. 이슈 작성 등 GitHub 서비스 이용에는 GitHub의 개인정보 처리방침이 적용됩니다. [GitHub Pages 데이터 수집 안내](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) · [GitHub 개인정보 처리방침](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+
+앱 사용, 버그, 개인정보 처리에 관한 일반 문의는 GitHub Issues에 남길 수 있습니다. 이슈는 공개되므로 프로젝트 원본, 개인 정보, 기밀 정보, 계정 정보는 첨부하지 마세요. [GitHub Issues](https://github.com/jhoon-dev/project-planning-manager/issues)
+
+## 저작권 및 라이선스
+
+Copyright © 2026 jhoon-dev. PPM은 MIT 라이선스로 배포됩니다. 함께 배포되는 라이브러리와 데이터에는 각 구성요소의 라이선스와 저작권 고지가 적용됩니다. [MIT 라이선스 원문](https://jhoon-dev.github.io/project-planning-manager/LICENSE.txt) · [Windows 배포 구성요소 고지](https://jhoon-dev.github.io/project-planning-manager/NOTICE.txt)
+
+Microsoft Project와 Oracle Primavera 명칭은 지원하는 파일 형식을 설명하기 위해 사용합니다.

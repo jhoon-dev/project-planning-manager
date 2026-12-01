@@ -4,7 +4,7 @@
 
 초기 이력: 2026-10-29 사용자 승인. MSIX-01~06을 구현 전에 확정한다. 사용자는 개인 명의 배포를 선택했고 아직 Partner Center 앱 이름을 예약하지 않았다. 계정 가입/신원 확인·이름 예약·실제 패키지 ID·게시자 표시명·가격/대상 국가/연령 등급·최종 제출은 계정 소유자의 결정이다. 현 단계는 검증 패키지와 제출 자료, 실제 ID를 입력한 후 사용할 제출용 생성기까지다.
 
-Store 배포는 공인 인증서를 별도 구매하지 않는 MSIX 경로를 사용한다. 정식 Store 모드는 Partner Center의 Identity Name/Publisher/Publisher Display Name을 명시적으로 받는다. 임의의 개인명이나 ToolMoa 명칭을 검증된 게시자로 가장하지 않는다. 개발용 패키지는 이름과 publisher를 분리하고 Windows unsigned 개발 OID를 사용한다. 개발용 파일은 일반 배포/Store 업로드 대상이 아니다. 별도 인증서 설치나 OS 보안/개발자 설정 변경을 자동으로 수행하지 않는다.
+Store 배포는 공인 인증서를 별도 구매하지 않는 MSIX 경로를 사용한다. 정식 Store 모드는 Partner Center의 Identity Name/Publisher/Publisher Display Name을 명시적으로 받는다. 개발용 패키지는 이름과 publisher를 분리하고 Windows unsigned 개발 OID를 사용한다. 개발용 파일은 일반 배포/Store 업로드 대상이 아니다. 별도 인증서 설치나 OS 보안/개발자 설정 변경을 자동으로 수행하지 않는다.
 
 앱은 기존 Qt Widgets/Win32 full trust 데스크톱 형태로 x64, Windows 10 2004(10.0.19041) 이상을 대상으로 한다. manifest는 packagedClassicApp/mediumIL과 필요한 runFullTrust만 선언한다. 관리자 권한·서비스·드라이버·백그라운드 시작·외부 위치 패키지·파일 연결은 추가하지 않는다. 사용자 선택 경로의 프로젝트/내보내기와 잠금은 기존 기능을 사용한다. MSIX 설치 위치는 읽기 전용이며 실행 디렉터리를 저장 위치로 가정하지 않는다.
 
@@ -21,7 +21,7 @@ MSIX에서 앱 상태는 package family별 LocalState 아래에 둔다. 설정�
 
 ## 공개 브랜드와 Store identity
 
-Developer `jhoon-dev`, Brand `Toolmoa`, 제품 App ID `app.toolmoa.ppm`, Display Name `Project Planning Manager`를 적용한다. MSIX 안의 실행 파일 제품 이름·회사 이름·설명에 이 기준을 표시한다. `ToolMoa/JOBS` 등의 내부 저장 경로와 설치 식별자는 기존 데이터·업그레이드 호환을 위해 유지한다.
+MSIX 실행 파일은 제품명 `Project Planning Manager`, 개발자 `jhoon-dev`, MIT 라이선스를 표시한다. 내부 저장 경로와 설치 식별자는 기존 데이터·업그레이드 호환을 위해 유지한다.
 
 제품 App ID는 Microsoft가 발급하는 MSIX `IdentityName` 또는 `Store ID`를 대체하지 않는다. `store-identity.template.json`의 `PublisherDisplayName`은 개발자 핸들 `jhoon-dev`를 추정 입력하는 곳이 아니며, Partner Center에서 받은 실제 값이 필요하다. Apple Bundle ID는 제품 App ID와 같은 `app.toolmoa.ppm`을 사용한다.
 

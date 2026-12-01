@@ -38,5 +38,6 @@ Windows/macOS · C++20 / Qt 6.8 · 개발 중. 기본 작업은 계정·서버 �
 - [빌드·실행·검증](docs/development.md) · [제품 PRD](docs/planning/01-product-prd.md) · [현재 로드맵](docs/planning/06-roadmap.md)
 - [상세 기능·파일 형식·배포·구현 기록](docs/implementation-overview.md)
 
-개발자 **jhoon-dev** · 브랜드 **Toolmoa** · App ID **`app.toolmoa.ppm`**.
+개발자 **jhoon-dev** · [문의 및 버그 신고](https://github.com/jhoon-dev/project-planning-manager/issues) ·
+[개인정보 처리방침 및 법적 안내](https://jhoon-dev.github.io/project-planning-manager/) · [MIT 라이선스](LICENSE)
 Windows는 [Microsoft Store](https://apps.microsoft.com/detail/9N0PRBD80X6B)에서 배포합니다. macOS는 TestFlight 내부 테스트 빌드를 제공하며, 정식 Mac App Store 심사는 아직 제출하지 않았습니다. [Mac 배포·검증 절차](docs/store/mac-app-store.md)를 참고하세요.

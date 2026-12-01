@@ -4,7 +4,7 @@
 
 **제품명:** Project Planning Manager
 
-**개발자:** jhoon-dev · **브랜드:** Toolmoa · **제품 App ID:** `app.toolmoa.ppm`
+**개발자** jhoon-dev · **라이선스** MIT
 
 **짧은 설명:** 프로젝트 일정과 간트 차트, 자원 배정, 원가와 실적을 한곳에서 관리하세요.
 
@@ -34,9 +34,9 @@ PPM은 프로젝트 계획과 진행 상황을 관리하는 Windows 데스크톱
 
 **제출 화면 설명:** `01-schedule.png`는 샘플 프로젝트의 계산된 작업 표와 간트 차트다. 실제 패키지의 Qt UI를 1440×900으로 캡처하며 샘플 데이터에는 개인 정보가 없다. 공유 자원 대화상자 화면은 별도 검증 자료로 보관한다. 데스크톱 최소 크기에 못 미치는 보조 화면은 제출 묶음에 넣거나 인위적으로 확대하지 않는다.
 
-**지원 URL:** https://github.com/jhoon-dev/JOBS/issues
+**지원 URL** https://github.com/jhoon-dev/project-planning-manager/issues
 
-**개인정보 처리방침 URL:** https://github.com/jhoon-dev/JOBS/blob/main/docs/store/privacy-policy.ko.md
+**개인정보 처리방침 및 법적 안내 URL** https://jhoon-dev.github.io/project-planning-manager/
 
 **심사 메모 / runFullTrust 요청 사유 (영문):**
 

@@ -30,9 +30,11 @@ void attachUpdateUi(QMainWindow &window, UpdateController &controller, UpdateUiH
     about->setObjectName("applicationAbout");
     QObject::connect(about, &QAction::triggered, &window, [&window, &controller] {
         QMessageBox::about(&window, productDisplayName,
-                           QString("<h3>%1</h3><p>버전 %2</p><p>개발자: %3<br>브랜드: %4</p>")
+                           QString("<h3>%1</h3><p>버전 %2</p><p>개발자: %3<br>라이선스: MIT</p>"
+                                   "<p><a href=\"%4\">문의 · GitHub Issues</a><br>"
+                                   "<a href=\"%5\">개인정보 처리방침 및 법적 안내</a></p>")
                                .arg(productDisplayName, controller.config().currentVersion.toHtmlEscaped(),
-                                    developerName, productBrand));
+                                    developerName, supportIssuesUrl, legalNoticeUrl));
     });
     auto *banner = new QWidget(&window);
     banner->setObjectName("updateBanner");

@@ -29,6 +29,7 @@ def deploy(root, stage, executable, qt, compiler, environment, log):
         if not (stage / name).is_file():
             raise RuntimeError('Required MinGW runtime missing: ' + name)
     (stage / 'qt.conf').write_text('[Paths]\nPrefix=.\nPlugins=.\n', encoding='utf-8')
+    shutil.copyfile(root / 'LICENSE', stage / 'LICENSE')
     shutil.copyfile(root / 'packaging/NOTICE.txt', stage / 'NOTICE.txt')
     shutil.copytree(root / 'packaging/licenses/qtbase', stage / 'licenses/qtbase')
     shutil.copytree(root / 'resources/i18n', stage / 'licenses/qttranslations',

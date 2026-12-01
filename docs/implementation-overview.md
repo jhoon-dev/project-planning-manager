@@ -3,7 +3,7 @@
 README에서 옮긴 상세 기능·파일 형식·배포·증분 기록입니다. 날짜별 기록은 당시 구현 범위를 설명하며,
 현재의 개발 우선순위는 [로드맵](planning/06-roadmap.md)과 [첫 사용자 과업](planning/20-first-user-weekly-update.md)을 따릅니다.
 
-개발자 **jhoon-dev** · 브랜드 **Toolmoa** · App ID **`app.toolmoa.ppm`** · 표시 이름 **Project Planning Manager**. 앱의 **설정 → Project Planning Manager 정보…**에서 개발자와 브랜드를 확인할 수 있다. 제품군 공통 기준은 `app.toolmoa.{product-id}`이며, 스토어가 별도로 발급한 패키지 ID·Publisher·제품 번호와 구분한다.
+앱의 **설정 → Project Planning Manager 정보…**에서 개발자 **jhoon-dev**, 버전, MIT 라이선스와 문의·법적 안내 링크를 확인할 수 있다.
 
 ## 기존 구현 개요와 당시 상태
 프로젝트별 독립 PPM 파일로 새로 만들기·열기·저장·다른 이름 저장과 Windows/macOS 이동 열기를 제공하며, 기본 작업은 계정·서버 없이 수행한다.

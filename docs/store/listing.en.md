@@ -1,6 +1,6 @@
 # Project Planning Manager — English store listing
 
-Developer: jhoon-dev. Brand: Toolmoa. Product App ID: `app.toolmoa.ppm`.
+**Developer** jhoon-dev · **License** MIT
 
 Store display name: Project Planning Manager. Initial release: free in all supported markets. The application interface currently supports Korean; an English listing does not imply an English application interface.
 
@@ -26,8 +26,8 @@ Features:
 
 Category: Productivity. No advertising or in-app purchases are implemented.
 
-Support: https://github.com/jhoon-dev/JOBS/issues
+**Support** https://github.com/jhoon-dev/project-planning-manager/issues
 
-Privacy policy: https://github.com/jhoon-dev/JOBS/blob/main/docs/store/privacy-policy.ko.md
+**Privacy and legal notices** https://jhoon-dev.github.io/project-planning-manager/
 
 Platform support and minimum OS must match the actual uploaded package. Windows Store packages are x64 and require Windows 10 build 19041 or later. A Mac App Store build must separately pass signing, sandbox and runtime verification before submission.

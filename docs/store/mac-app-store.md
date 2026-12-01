@@ -4,7 +4,7 @@
 
 전용 앱은 **Project Planning Manager**, Apple 앱 ID `6829387727`, Bundle ID `app.toolmoa.ppm`, 팀 `V6445K474Q`다. 무료·지원 가능한 모든 국가에 출시한다. 다른 앱의 기록·서명 자료를 임의로 가져오지 않는다.
 
-개발자는 `jhoon-dev`, 브랜드는 `Toolmoa`, 표시 이름은 `Project Planning Manager`다. Apple 팀·인증서의 법적 소유자 이름과 개발자 핸들은 구분한다.
+개발자는 `jhoon-dev`이며 표시 이름은 `Project Planning Manager`다. Apple 팀·인증서의 법적 소유자 이름과 개발자 핸들은 구분한다. 스토어 등록에는 [GitHub Issues](https://github.com/jhoon-dev/project-planning-manager/issues)와 [개인정보 처리방침 및 법적 안내](https://jhoon-dev.github.io/project-planning-manager/) URL을 사용한다.
 
 ## 준비와 실제 제출
 

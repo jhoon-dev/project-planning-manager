@@ -22,8 +22,8 @@ https://gcc.gnu.org/releases.html
 https://github.com/niXman/mingw-builds-binaries/releases/tag/13.1.0-rt_v11-rev1
 https://www.mingw-w64.org/
 
-Third-party licenses apply to their respective components. This notice does not
-assign a license to the PPM application itself.
+The PPM application is distributed under the MIT License. See LICENSE.
+Third-party licenses apply to their respective components.
 
 PPM timezone formula extensions embed immutable transition data derived from
 IANA tzdb 2026f via Python tzdata 2026.6. UTC transition coverage for named zones
